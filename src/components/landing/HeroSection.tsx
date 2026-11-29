@@ -1,7 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { Stethoscope, Sparkles, ArrowRight, Activity, FileText, MessageSquare } from "lucide-react";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 
 export default function HeroSection() {
+  const { t } = useLocale();
+
   return (
     <section className="relative min-h-[90vh] bg-gradient-to-br from-blue-700 via-blue-600 to-teal-500 text-white overflow-hidden flex flex-col">
       
@@ -25,20 +31,21 @@ export default function HeroSection() {
               href="/auth/doctor/sign-in" 
               className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition hidden sm:block"
             >
-              Doctor Portal
+              {t("doctorPortal", "Doctor Portal")}
             </Link>
             <Link 
               href="/auth/patient/sign-in" 
               className="text-sm font-semibold text-slate-700 hover:text-blue-600 transition"
             >
-              Login
+              {t("loginButton", "Login")}
             </Link>
             <Link 
               href="/auth/patient/sign-up" 
               className="rounded-full bg-gradient-to-r from-teal-400 to-teal-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-teal-500/25 hover:from-teal-500 hover:to-teal-600 transition transform hover:-translate-y-0.5"
             >
-              Get Started
+              {t("signUpButton", "Get Started")}
             </Link>
+            <LanguageDropdown />
           </div>
         </div>
       </header>

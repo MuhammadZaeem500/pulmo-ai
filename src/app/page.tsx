@@ -1,3 +1,5 @@
+"use client";
+
 import HeroSection from "@/components/landing/HeroSection";
 import WhyChooseUs from "@/components/landing/WhyChooseUs";
 import PowerfulFeatures from "@/components/landing/PowerfulFeatures";
@@ -6,7 +8,6 @@ import NearbySpecialists from "@/components/landing/NearbySpecialists";
 import Testimonials from "@/components/landing/Testimonials";
 import CtaSection from "@/components/landing/CtaSection";
 import Footer from "@/components/landing/Footer";
-
 
 export default function LandingPage() {
   return (
@@ -19,9 +20,6 @@ export default function LandingPage() {
       {/* <Testimonials /> */}
       {/* <CtaSection /> */}
       {/* <Footer /> */}
-      
     </main>
-
-    
   );
 }
