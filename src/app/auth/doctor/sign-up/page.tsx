@@ -17,6 +17,8 @@ import {
   X,
 } from "lucide-react";
 import AuthHeroBanner from "@/components/doctor/AuthHeroBanner";
+import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { useLocale } from "@/components/providers/LocaleProvider";
 import AuthStepper from "@/components/doctor/AuthStepper";
 import {
   getAuth,
@@ -333,6 +335,9 @@ export default function DoctorRegisterPage() {
 
   return (
     <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden">
+      <div className="absolute top-4 right-4 p-4 z-20">
+        <LanguageDropdown />
+      </div>
       <div key={recaptchaKey} id="recaptcha-host" />
       <AuthHeroBanner />
 

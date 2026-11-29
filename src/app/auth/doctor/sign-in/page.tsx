@@ -6,6 +6,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Stethoscope, ArrowLeft, Eye, EyeOff, Loader2, ShieldAlert, Clock } from "lucide-react";
 import AuthHeroBanner from "@/components/doctor/AuthHeroBanner";
+import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function DoctorLoginPage() {
   const router = useRouter();
@@ -97,6 +99,9 @@ export default function DoctorLoginPage() {
 
   return (
     <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden">
+      <div className="absolute top-4 right-4 p-4 z-20">
+        <LanguageDropdown />
+      </div>
       <AuthHeroBanner />
 
       <div className="w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-12 overflow-y-auto max-h-screen">

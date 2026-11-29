@@ -6,6 +6,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Stethoscope, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import AuthHeroBanner from "@/components/admin/AuthHeroBanner";
+import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function AdminSignInPage() {
   const router = useRouter();

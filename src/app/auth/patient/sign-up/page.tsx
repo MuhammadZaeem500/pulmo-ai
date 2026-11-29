@@ -13,6 +13,8 @@ import { getApps, initializeApp } from "firebase/app";
 import axios from "axios";
 import AuthHeroBanner from "@/components/patient/AuthHeroBanner";
 import { authService } from "@/services/auth.service";
+import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 function getFirebaseClientAuth() {
   if (!getApps().length) {
@@ -124,6 +126,9 @@ export default function SignUp() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row w-full bg-white font-sans">
+      <div className="absolute top-4 right-4 p-4 z-20">
+        <LanguageDropdown />
+      </div>
       <AuthHeroBanner />
 
       <div className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-10 bg-white w-full overflow-y-auto">
