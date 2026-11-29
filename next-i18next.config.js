@@ -1,0 +1,8 @@
+module.exports = {
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en', 'es', 'fr', 'de'],
+  },
+  localeStructure: '{{lng}}/{{ns}}',
+  localePath: 'public/locales',
+};
