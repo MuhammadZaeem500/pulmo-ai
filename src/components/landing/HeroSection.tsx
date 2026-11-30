@@ -9,10 +9,8 @@ export default function HeroSection() {
   const { t } = useLocale();
 
   return (
-    <section className="relative min-h-[90vh] bg-gradient-to-br from-blue-700 via-blue-600 to-teal-500 text-white overflow-hidden flex flex-col">
-      
-     
-      <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md shadow-sm transition-all">
+    <>
+      <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white/90 backdrop-blur-md shadow-sm transition-all">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
           
          
@@ -50,6 +48,7 @@ export default function HeroSection() {
         </div>
       </header>
 
+      <section className="relative min-h-[90vh] bg-gradient-to-br from-blue-700 via-blue-600 to-teal-500 text-white overflow-hidden flex flex-col pt-20">
      
       <div className="mx-auto max-w-7xl px-6 lg:px-8 py-12 lg:py-20 my-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full">
         
@@ -185,5 +184,6 @@ export default function HeroSection() {
       </div>
 
     </section>
+    </>
   );
 }
