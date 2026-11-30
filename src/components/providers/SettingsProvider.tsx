@@ -56,10 +56,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     loadPreferencesInternal();
     
-    // Set up polling for real-time updates (every 5 seconds)
+    // Set up polling for real-time updates (every 60 seconds instead of 5 seconds to avoid excessive refreshing)
     const pollInterval = setInterval(() => {
       loadPreferencesInternal();
-    }, 5000);
+    }, 60000);
 
     return () => clearInterval(pollInterval);
   }, []);

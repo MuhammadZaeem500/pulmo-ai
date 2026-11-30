@@ -68,5 +68,12 @@
   "info": "Info",
   "noData": "No data available",
   "tryAgain": "Try Again",
-  "contactSupport": "Contact Support"
+  "contactSupport": "Contact Support",
+  "landing.breatheBetter": "Breathe Better",
+  "landing.liveHealthier": "Live Healthier",
+  "landing.whyChoosePulmoAI": "Why Choose PulmoAI?",
+  "landing.aiPoweredAnalysis": "AI-Powered Analysis",
+  "landing.secureAndPrivate": "Secure & Private",
+  "landing.instantInsights": "Instant Insights",
+  "landing.expertSpecialists": "Expert Specialists"
 }
