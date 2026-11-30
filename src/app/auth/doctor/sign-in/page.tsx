@@ -11,6 +11,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function DoctorLoginPage() {
   const router = useRouter();
+  const { t } = useLocale();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");

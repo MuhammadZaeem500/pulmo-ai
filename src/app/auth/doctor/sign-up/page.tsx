@@ -501,20 +501,20 @@ export default function DoctorRegisterPage() {
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50"
                 >
                   <option value="">Select your specialty...</option>
-                  <option value="Pulmonologist">Pulmonologist</option>
+                  <option value="Pulmonologist">{t("pulmonologist")}</option>
                   <option value="Respiratory Specialist">
                     Respiratory Specialist
                   </option>
-                  <option value="Chest Physician">Chest Physician</option>
+                  <option value="Chest Physician">{t("chestPhysician")}</option>
                   <option value="Intensivist / Critical Care">
                     Intensivist / Critical Care
                   </option>
-                  <option value="General Physician">General Physician</option>
-                  <option value="Internal Medicine">Internal Medicine</option>
+                  <option value="General Physician">{t("generalPhysician")}</option>
+                  <option value="Internal Medicine">{t("internalMedicine")}</option>
                   <option value="Paediatric Pulmonologist">
                     Paediatric Pulmonologist
                   </option>
-                  <option value="Thoracic Surgeon">Thoracic Surgeon</option>
+                  <option value="Thoracic Surgeon">{t("thoracicSurgeon")}</option>
                 </select>
               </div>
               <div>

@@ -17,9 +17,9 @@ export default function LandingPage() {
       <PowerfulFeatures />
       <HowItWorks />
       <NearbySpecialists />
-      {/* <Testimonials /> */}
-      {/* <CtaSection /> */}
-      {/* <Footer /> */}
+      <Testimonials />
+      <CtaSection />
+      <Footer />
     </main>
   );
 }

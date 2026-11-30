@@ -5,9 +5,11 @@ import DashboardCard from "@/components/common/DashboardCard";
 import { Shield, Lock, Bell, Palette, Sun, Moon, Check, Globe, Loader2 } from "lucide-react";
 import { doctorSettingsService } from "@/services/doctor.service";
 import { useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function DoctorSettingsPage() {
   const { setTheme: applyGlobalTheme } = useTheme();
+  const { t } = useLocale();
   const [activeTab, setActiveTab] = useState("account");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
