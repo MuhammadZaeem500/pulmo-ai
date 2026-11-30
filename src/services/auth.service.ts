@@ -40,12 +40,12 @@ export const authService = {
     localStorage.setItem('accessToken', token);
     localStorage.setItem('token', token);
 
-    document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=86400`;
-    document.cookie = `token=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=86400`;
+    document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=604800`;
+    document.cookie = `token=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=604800`;
 
     if (role) {
       const normalizedRole = String(role).toUpperCase();
-      document.cookie = `userRole=${encodeURIComponent(normalizedRole)}; path=/; SameSite=Lax; max-age=86400`;
+      document.cookie = `userRole=${encodeURIComponent(normalizedRole)}; path=/; SameSite=Lax; max-age=604800`;
     }
 
     if (user) {
@@ -59,6 +59,29 @@ export const authService = {
       } else if (user.uid) {
         localStorage.setItem('userId', user.uid);
       }
+    }
+  },
+
+  /**
+   * Recover auth session from storage on page refresh
+   * This prevents users from being logged out when they refresh the page
+   */
+  recoverAuthSession() {
+    if (typeof window === 'undefined') return null;
+
+    const token = localStorage.getItem('accessToken') || localStorage.getItem('token');
+    const user = localStorage.getItem('user');
+
+    if (!token) return null;
+
+    try {
+      return {
+        accessToken: token,
+        user: user ? JSON.parse(user) : null,
+      };
+    } catch (err) {
+      console.error('Error recovering auth session:', err);
+      return null;
     }
   },
 

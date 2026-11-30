@@ -24,8 +24,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const auth = getFirebaseAuth();
     if (!auth) {
+      // Try to recover session from storage even without Firebase
+      const session = authService.recoverAuthSession();
+      if (session) {
+        setUser(session.user as any);
+      }
       setLoading(false);
       return;
+    }
+
+    // First, try to recover session from storage to prevent logout on refresh
+    const session = authService.recoverAuthSession();
+    if (session) {
+      setUser(session.user as any);
     }
 
     const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
@@ -35,8 +46,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const token = await firebaseUser.getIdToken();
           localStorage.setItem('accessToken', token);
           localStorage.setItem('token', token);
-          document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=86400`;
-          document.cookie = `token=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=86400`;
+          document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=604800`;
+          document.cookie = `token=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=604800`;
 
           // If user object not yet in localStorage, create basic profile
           if (!localStorage.getItem('user')) {

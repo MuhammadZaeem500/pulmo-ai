@@ -502,17 +502,17 @@ export default function DoctorRegisterPage() {
                 >
                   <option value="">Select your specialty...</option>
                   <option value="Pulmonologist">{t("pulmonologist")}</option>
-                  <option value="Respiratory Specialist">
-                    Respiratory Specialist
+                  <option value="{t("respiratorySpecialist", "Respiratory Specialist")}">
+                    {t("respiratorySpecialist", "Respiratory Specialist")}
                   </option>
                   <option value="Chest Physician">{t("chestPhysician")}</option>
-                  <option value="Intensivist / Critical Care">
-                    Intensivist / Critical Care
+                  <option value="{t("intensivist", "Intensivist / Critical Care")}">
+                    {t("intensivist", "Intensivist / Critical Care")}
                   </option>
                   <option value="General Physician">{t("generalPhysician")}</option>
                   <option value="Internal Medicine">{t("internalMedicine")}</option>
-                  <option value="Paediatric Pulmonologist">
-                    Paediatric Pulmonologist
+                  <option value="{t("paediatricPulmonologist", "Paediatric Pulmonologist")}">
+                    {t("paediatricPulmonologist", "Paediatric Pulmonologist")}
                   </option>
                   <option value="Thoracic Surgeon">{t("thoracicSurgeon")}</option>
                 </select>
