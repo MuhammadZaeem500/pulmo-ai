@@ -300,10 +300,6 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
      // Specialty Options
      respiratorySpecialist: "Respiratory Specialist",
      paediatricPulmonologist: "Paediatric Pulmonologist",
-     // Form Labels
-     emailLabel: "Email Address",
-     passwordLabel: "Password",
-     confirmPasswordLabel: "Confirm Password",
      // Validation
      agreeToTerms: "You must agree to the Terms of Service and Privacy Policy",
      invalidResetCode: "Please enter a valid reset code",
@@ -316,7 +312,6 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
      // OAuth
      googleOption: "Google",
      githubOption: "GitHub",
-     connecting: "Connecting...",
      signingInOAuth: "Signing in...",
 
     redirecting: "Redirecting...",
@@ -589,10 +584,6 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
      // Specialty Options
      respiratorySpecialist: "Especialista Respiratorio",
      paediatricPulmonologist: "Neumólogo Pediátrico",
-     // Form Labels
-     emailLabel: "Correo Electrónico",
-     passwordLabel: "Contraseña",
-     confirmPasswordLabel: "Confirmar Contraseña",
      // Validation
      agreeToTerms: "Debes aceptar los Términos de Servicio y la Política de Privacidad",
      invalidResetCode: "Por favor, ingresa un código de reinicio válido",
@@ -605,7 +596,6 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
      // OAuth
      googleOption: "Google",
      githubOption: "GitHub",
-     connecting: "Conectando...",
      signingInOAuth: "Iniciando sesión...",
 
     redirecting: "Redirigiendo...",
@@ -878,10 +868,6 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
      // Specialty Options
      respiratorySpecialist: "Spécialiste Respiratoire",
      paediatricPulmonologist: "Pneumologue Pédiatrique",
-     // Form Labels
-     emailLabel: "Adresse E-mail",
-     passwordLabel: "Mot de passe",
-     confirmPasswordLabel: "Confirmer le Mot de passe",
      // Validation
      agreeToTerms: "Vous devez accepter les Conditions d'utilisation et la Politique de confidentialité",
      invalidResetCode: "Veuillez entrer un code de réinitialisation valide",
@@ -894,7 +880,6 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
      // OAuth
      googleOption: "Google",
      githubOption: "GitHub",
-     connecting: "Connexion en cours...",
      signingInOAuth: "Connexion en cours...",
 
     redirecting: "Redirection en cours...",
@@ -1156,10 +1141,6 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
      // Specialty Options
      respiratorySpecialist: "Atemwegspezialist",
      paediatricPulmonologist: "Pädiatrischer Pneumologe",
-     // Form Labels
-     emailLabel: "E-Mail-Adresse",
-     passwordLabel: "Passwort",
-     confirmPasswordLabel: "Passwort bestätigen",
      // Validation
      agreeToTerms: "Sie müssen den Nutzungsbedingungen und der Datenschutzrichtlinie zustimmen",
      invalidResetCode: "Bitte geben Sie einen gültigen Rücksetzcode ein",
@@ -1172,7 +1153,6 @@ const TRANSLATIONS: Record<string, Record<string, string>> = {
      // OAuth
      googleOption: "Google",
      githubOption: "GitHub",
-     connecting: "Wird verbunden...",
      signingInOAuth: "Anmeldung läuft...",
 
     redirecting: "Wird umgeleitet...",
