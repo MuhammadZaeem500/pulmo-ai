@@ -11,14 +11,14 @@ export default function NearbySpecialists() {
     {
       title: "City Medical Center",
       subtitle: t("multiSpecialtyHospital", "Multi-specialty Hospital"),
-      metaText: "2.3 km away",
+      metaText: t("kmAway23", "2.3 km away"),
       rating: "4.8/5",
       actionText: t("bookNow", "Book Now"),
     },
     {
       title: "Respiratory Care Clinic",
       subtitle: t("pulmonarySpecialists", "Pulmonary Specialists"),
-      metaText: "3.1 km away",
+      metaText: t("kmAway31", "3.1 km away"),
       rating: "4.9/5",
       actionText: t("bookNow", "Book Now"),
     },
@@ -28,19 +28,19 @@ export default function NearbySpecialists() {
     {
       title: "Dr. Sarah Johnson",
       subtitle: t("pulmonologist", "Pulmonologist"),
-      metaText: t("yearsExp", "15 years exp"),
+      metaText: t("yearsExp15", "15 years exp"),
       rating: "4.9",
     },
     {
       title: "Dr. Michael Chen",
       subtitle: t("respiratorySpecialist", "Respiratory Specialist"),
-      metaText: t("yearsExp", "12 years exp"),
+      metaText: t("yearsExp12", "12 years exp"),
       rating: "4.8",
     },
     {
       title: "Dr. Emily Williams",
       subtitle: t("pulmonologist", "Pulmonologist"),
-      metaText: t("yearsExp", "18 years exp"),
+      metaText: t("yearsExp18", "18 years exp"),
       rating: "4.9",
     },
   ];
