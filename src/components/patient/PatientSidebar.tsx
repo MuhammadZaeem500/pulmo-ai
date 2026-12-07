@@ -142,19 +142,19 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
         <div className="p-3 sm:p-4 border-t border-white/10 space-y-2">
           <button
             onClick={handleLogout}
-            title={isCollapsed ? "Logout" : ""}
+            title={isCollapsed ? t("logout", "Logout") : ""}
             className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-white/80 hover:bg-white/10 hover:text-white transition-all cursor-pointer"
           >
             <LogOut className="w-5 h-5 shrink-0" />
             {!isCollapsed && (
-              <span className="text-xs sm:text-sm font-medium">Logout</span>
+              <span className="text-xs sm:text-sm font-medium">{t("logout", "Logout")}</span>
             )}
           </button>
 
           {/* Collapse Button (Visible on large screens only) */}
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
-            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+            title={isCollapsed ? t("expandSidebar", "Expand Sidebar") : t("collapseSidebar", "Collapse Sidebar")}
             className={`w-full hidden lg:flex items-center ${isCollapsed ? "justify-center px-0" : "justify-start gap-2 px-3.5"} py-2.5 rounded-xl text-white bg-white/10 hover:bg-white/20 transition-all cursor-pointer shadow-2xs border border-white/20`}
           >
             {isCollapsed ? (
@@ -162,7 +162,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
             ) : (
               <>
                 <ChevronLeft className="w-4 h-4 text-white" />
-                <span className="text-xs sm:text-sm font-medium">Collapse</span>
+                <span className="text-xs sm:text-sm font-medium">{t("collapse", "Collapse")}</span>
               </>
             )}
           </button>

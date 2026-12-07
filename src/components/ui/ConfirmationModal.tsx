@@ -2,6 +2,7 @@
 
 import React from "react";
 import { AlertTriangle, X } from "lucide-react";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface ConfirmationModalProps {
   title: string;
@@ -19,13 +20,16 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   title,
   description,
   details,
-  confirmText = "Confirm",
-  cancelText = "Cancel",
+  confirmText,
+  cancelText,
   isDangerous = false,
   isLoading = false,
   onConfirm,
   onCancel,
 }) => {
+  const { t } = useLocale();
+  const resolvedConfirmText = confirmText ?? t("confirm", "Confirm");
+  const resolvedCancelText = cancelText ?? t("cancel", "Cancel");
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
       <div
@@ -93,7 +97,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                   : "text-blue-800 dark:text-blue-300"
               }`}
             >
-              You will lose:
+              {t("youWillLose", "You will lose:")}
             </p>
             <ul className="space-y-1">
               {details.map((detail, index) => (
@@ -120,7 +124,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             disabled={isLoading}
             className="flex-1 px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-medium text-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {cancelText}
+            {resolvedCancelText}
           </button>
           <button
             onClick={onConfirm}
@@ -148,10 +152,10 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
                     d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                   />
                 </svg>
-                Processing...
+                {t("processing", "Processing...")}
               </span>
             ) : (
-              confirmText
+              resolvedConfirmText
             )}
           </button>
         </div>

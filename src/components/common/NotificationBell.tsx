@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000";
@@ -44,19 +45,22 @@ function normalizeNotifications(payload: any): NotificationItem[] {
   }));
 }
 
-function formatRelativeTime(dateString?: string): string {
+function formatRelativeTime(
+  dateString: string | undefined,
+  t: (key: string, fallback?: string) => string
+): string {
   if (!dateString) return "";
   const date = new Date(dateString);
   if (Number.isNaN(date.getTime())) return "";
 
   const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (diffSeconds < 60) return "Just now";
+  if (diffSeconds < 60) return t("justNow", "Just now");
   const diffMinutes = Math.floor(diffSeconds / 60);
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  if (diffMinutes < 60) return `${diffMinutes}${t("minutesAgoShort", "m ago")}`;
   const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
+  if (diffHours < 24) return `${diffHours}${t("hoursAgoShort", "h ago")}`;
   const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays}d ago`;
+  return `${diffDays}${t("daysAgoShort", "d ago")}`;
 }
 
 interface NotificationBellProps {
@@ -68,6 +72,7 @@ export default function NotificationBell({
   endpoint = "/patient/notifications",
   pollIntervalMs = 30000,
 }: NotificationBellProps) {
+  const { t } = useLocale();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -171,13 +176,13 @@ export default function NotificationBell({
           setOpen((prev) => !prev);
           fetchNotifications();
         }}
-        aria-label="Notifications"
+        aria-label={t("notificationsTitle", "Notifications")}
         className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50"
       >
         <Bell className="h-5 w-5 stroke-[2]" />
         {unreadCount > 0 && (
           <span
-            aria-label={`${unreadCount} unread notifications`}
+            aria-label={`${unreadCount} ${t("unreadNotifications", "unread notifications")}`}
             className="absolute top-1.5 right-1.5 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white"
           />
         )}
@@ -189,11 +194,11 @@ export default function NotificationBell({
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-slate-900">
-                Notifications
+                {t("notificationsTitle", "Notifications")}
               </span>
               {unreadCount > 0 && (
                 <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-600">
-                  {unreadCount} new
+                  {unreadCount} {t("newLabel", "new")}
                 </span>
               )}
             </div>
@@ -205,7 +210,7 @@ export default function NotificationBell({
                 className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
-                Mark all read
+                {t("markAllRead", "Mark all read")}
               </button>
             )}
           </div>
@@ -213,11 +218,11 @@ export default function NotificationBell({
           <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
             {loading ? (
               <div className="px-4 py-6 text-center text-xs text-slate-500">
-                Loading notifications...
+                {t("loadingNotifications", "Loading notifications...")}
               </div>
             ) : notifications.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-slate-500">
-                You&apos;re all caught up! No notifications yet.
+                {t("noNotificationsYet", "You're all caught up! No notifications yet.")}
               </div>
             ) : (
               notifications.map((item) => (
@@ -241,7 +246,7 @@ export default function NotificationBell({
                       </p>
                       {item.createdAt && (
                         <span className="shrink-0 text-[11px] text-slate-400">
-                          {formatRelativeTime(item.createdAt)}
+                          {formatRelativeTime(item.createdAt, t)}
                         </span>
                       )}
                     </div>

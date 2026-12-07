@@ -129,14 +129,14 @@ export default function AdminSidebar({
             className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4 shrink-0" />
-            {(!collapsed || mobileOpen) && <span>Logout</span>}
+            {(!collapsed || mobileOpen) && <span>{t("logout", "Logout")}</span>}
           </button>
           <button
             onClick={() => setCollapsed(!collapsed)}
             className="hidden lg:flex w-full items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors cursor-pointer"
           >
             {collapsed ? <ChevronRight className="w-4 h-4 shrink-0" /> : <ChevronLeft className="w-4 h-4 shrink-0" />}
-            {!collapsed && <span>Collapse</span>}
+            {!collapsed && <span>{t("collapse", "Collapse")}</span>}
           </button>
         </div>
       </aside>

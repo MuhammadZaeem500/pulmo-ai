@@ -1,7 +1,8 @@
 "use client";
 
-import { X, Lock, Star, User, Wifi } from "lucide-react";
+import { X, Lock } from "lucide-react";
 import { SecurityAlertModalProps } from "@/types/modal.types";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function SecurityAlertModal({
   alert,
@@ -9,6 +10,7 @@ export default function SecurityAlertModal({
   onClose,
   onResolve,
 }: SecurityAlertModalProps) {
+  const { t } = useLocale();
   if (!isOpen || !alert) return null;
 
   const AlertIcon = alert.icon || Lock;
@@ -32,7 +34,7 @@ export default function SecurityAlertModal({
               {alert.title}
             </h3>
             <p className="text-xs text-slate-400 font-medium">
-              Alert #{alert.id}
+              {t("alertNumberLabel", "Alert #")}{alert.id}
             </p>
           </div>
         </div>
@@ -44,7 +46,7 @@ export default function SecurityAlertModal({
         <div className="space-y-4 text-xs">
           <div className="flex items-center justify-between py-2 border-b border-slate-100">
             <span className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">
-              Severity
+              {t("severityLabel", "Severity")}
             </span>
             <span
               className={`font-bold ${
@@ -55,13 +57,13 @@ export default function SecurityAlertModal({
                     : "text-yellow-600"
               }`}
             >
-              {alert.severity}
+              {t(alert.severity.toLowerCase(), alert.severity)}
             </span>
           </div>
 
           <div className="flex items-center justify-between py-2 border-b border-slate-100">
             <span className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">
-              Status
+              {t("statusLabel", "Status")}
             </span>
             <span
               className={`font-bold ${
@@ -72,13 +74,13 @@ export default function SecurityAlertModal({
                     : "text-teal-600"
               }`}
             >
-              {alert.status}
+              {t(alert.status.toLowerCase(), alert.status)}
             </span>
           </div>
 
           <div className="flex items-center justify-between py-2">
             <span className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">
-              Date
+              {t("dateLabel", "Date")}
             </span>
             <span className="font-semibold text-slate-800">{alert.date}</span>
           </div>
@@ -90,7 +92,7 @@ export default function SecurityAlertModal({
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition-colors cursor-pointer text-center"
           >
-            Close
+            {t("close", "Close")}
           </button>
           <button
             type="button"
@@ -100,7 +102,7 @@ export default function SecurityAlertModal({
             }}
             className="px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-600 text-white font-bold text-xs shadow-md shadow-teal-500/20 transition-all cursor-pointer text-center"
           >
-            Mark Resolved
+            {t("markResolved", "Mark Resolved")}
           </button>
         </div>
       </div>

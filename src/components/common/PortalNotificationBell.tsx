@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, Loader2, Trash2 } from "lucide-react";
 import api from "@/services/api";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export interface PortalNotification {
   id: string;
@@ -55,6 +56,7 @@ export default function PortalNotificationBell({
   baseUrl,
   viewAllHref,
 }: PortalNotificationBellProps) {
+  const { t } = useLocale();
   const [notifications, setNotifications] = useState<PortalNotification[]>([]);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -130,7 +132,7 @@ export default function PortalNotificationBell({
           setOpen(next);
           if (next) loadNotifications();
         }}
-        aria-label="Notifications"
+        aria-label={t("notifications", "Notifications")}
         className="relative p-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors cursor-pointer"
       >
         <Bell className="w-4 h-4" />
@@ -143,10 +145,10 @@ export default function PortalNotificationBell({
         <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-900">Notifications</span>
+              <span className="text-xs font-bold text-slate-900">{t("notifications", "Notifications")}</span>
               {unreadCount > 0 && (
                 <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600">
-                  {unreadCount} unread
+                  {unreadCount} {t("unread", "unread")}
                 </span>
               )}
             </div>
@@ -157,7 +159,7 @@ export default function PortalNotificationBell({
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
-                Mark all read
+                {t("markAllRead", "Mark all read")}
               </button>
             )}
           </div>
@@ -169,7 +171,7 @@ export default function PortalNotificationBell({
               </div>
             ) : notifications.length === 0 ? (
               <div className="px-4 py-8 text-center text-xs text-slate-500">
-                No notifications yet.
+                {t("noNotificationsYet", "No notifications yet.")}
               </div>
             ) : (
               notifications.map((item) => (
@@ -203,7 +205,7 @@ export default function PortalNotificationBell({
                   <button
                     type="button"
                     onClick={(e) => handleDelete(item.id, e)}
-                    aria-label="Delete notification"
+                    aria-label={t("deleteNotification", "Delete notification")}
                     className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-all cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -220,7 +222,7 @@ export default function PortalNotificationBell({
                 onClick={() => setOpen(false)}
                 className="text-[11px] font-bold text-blue-600 hover:text-blue-700"
               >
-                View all notifications
+                {t("viewAllNotifications", "View all notifications")}
               </Link>
             </div>
           )}

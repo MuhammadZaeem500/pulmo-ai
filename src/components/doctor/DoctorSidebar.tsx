@@ -106,7 +106,7 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
               </div>
               <div>
                 <span className="text-base font-bold tracking-tight text-slate-900 block leading-tight">PulmoAI</span>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">Doctor Portal</span>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">{t("doctorPortal", "Doctor Portal")}</span>
               </div>
             </div>
            
@@ -125,7 +125,7 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
             </div>
             <div className="overflow-hidden">
               <h4 className="text-xs font-bold text-slate-800 truncate">
-                {loading ? "Loading..." : doctor.name}
+                {loading ? t("loading", "Loading...") : doctor.name}
               </h4>
               <p className="text-[11px] text-slate-400 truncate">
                 {loading ? "..." : doctor.specialty}
@@ -184,7 +184,7 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4 text-rose-500" />
-            Log Out
+            {t("logOut", "Log Out")}
           </button>
         </div>
       </aside>

@@ -3,6 +3,7 @@
 import React from "react";
 import { X, CheckCircle2, Clock, XCircle } from "lucide-react";
 import { UserDetailsModalProps } from "@/types/modal.types";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function UserDetailsModal({
   user,
@@ -10,6 +11,7 @@ export default function UserDetailsModal({
   onClose,
   onToggleSuspend,
 }: UserDetailsModalProps) {
+  const { t } = useLocale();
   if (!isOpen || !user) return null;
 
   return (
@@ -39,16 +41,16 @@ export default function UserDetailsModal({
         <div className="space-y-4 text-xs">
           <div className="flex items-center justify-between py-2 border-b border-slate-100">
             <span className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">
-              Role
+              {t("roleLabel", "Role")}
             </span>
             <span className="font-semibold text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">
-              {user.role}
+              {t(user.role.toLowerCase(), user.role)}
             </span>
           </div>
 
           <div className="flex items-center justify-between py-2 border-b border-slate-100">
             <span className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">
-              Status
+              {t("statusLabel", "Status")}
             </span>
             <span
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-bold text-[11px] ${
@@ -62,13 +64,13 @@ export default function UserDetailsModal({
               {user.status === "Active" && <CheckCircle2 className="w-3 h-3" />}
               {user.status === "Pending" && <Clock className="w-3 h-3" />}
               {user.status === "Suspended" && <XCircle className="w-3 h-3" />}
-              {user.status}
+              {t(user.status.toLowerCase(), user.status)}
             </span>
           </div>
 
           <div className="flex items-center justify-between py-2 border-b border-slate-100">
             <span className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">
-              Registered
+              {t("registeredLabel", "Registered")}
             </span>
             <span className="font-semibold text-slate-800">
               {user.registered}
@@ -77,7 +79,7 @@ export default function UserDetailsModal({
 
           <div className="flex items-center justify-between py-2">
             <span className="font-bold text-slate-400 uppercase tracking-wider text-[11px]">
-              Last Login
+              {t("lastLoginLabel", "Last Login")}
             </span>
             <span className="font-semibold text-slate-800">
               {user.lastLogin}
@@ -91,7 +93,7 @@ export default function UserDetailsModal({
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold text-xs hover:bg-slate-50 transition-colors cursor-pointer text-center"
           >
-            Close
+            {t("close", "Close")}
           </button>
           <button
             type="button"
@@ -105,7 +107,7 @@ export default function UserDetailsModal({
                 : "bg-rose-500 hover:bg-rose-600 shadow-rose-500/20"
             }`}
           >
-            {user.status === "Suspended" ? "Activate User" : "Suspend User"}
+            {user.status === "Suspended" ? t("activateUser", "Activate User") : t("suspendUser", "Suspend User")}
           </button>
         </div>
       </div>

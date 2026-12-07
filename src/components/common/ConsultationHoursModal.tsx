@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { X, Save, Loader2, Calendar, Clock, CheckCircle2 } from "lucide-react";
+import { X, Save, Loader2, Calendar, Clock } from "lucide-react";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface ConsultationHoursModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export default function ConsultationHoursModal({
   currentHoursString,
   onSave,
 }: ConsultationHoursModalProps) {
+  const { t } = useLocale();
   const [loading, setLoading] = useState(false);
   
   // State storing schedule per day: { Monday: { active: true, open: "09:00", close: "17:00" }, ... }
@@ -94,8 +96,8 @@ export default function ConsultationHoursModal({
               <Calendar className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-extrabold text-slate-900">Manage Consultation Hours</h3>
-              <p className="text-[11px] text-slate-400 font-medium">Set daily working hours visible to patients</p>
+              <h3 className="text-sm font-extrabold text-slate-900">{t("manageConsultationHours", "Manage Consultation Hours")}</h3>
+              <p className="text-[11px] text-slate-400 font-medium">{t("setDailyWorkingHours", "Set daily working hours visible to patients")}</p>
             </div>
           </div>
           <button
@@ -126,7 +128,7 @@ export default function ConsultationHoursModal({
                     className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer"
                   />
                   <span className={`text-xs font-bold ${dayData.active ? "text-slate-800" : "text-slate-400 line-through"}`}>
-                    {day}
+                    {t(day.toLowerCase(), day)}
                   </span>
                 </div>
 
@@ -135,7 +137,7 @@ export default function ConsultationHoursModal({
                   <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
                     <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
                       <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="text-[10px] uppercase font-bold text-slate-400">From</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400">{t("fromLabel", "From")}</span>
                       <input
                         type="time"
                         value={dayData.open}
@@ -147,7 +149,7 @@ export default function ConsultationHoursModal({
                     <span className="text-xs text-slate-400 font-bold hidden sm:inline">-</span>
 
                     <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 shadow-2xs">
-                      <span className="text-[10px] uppercase font-bold text-slate-400">To</span>
+                      <span className="text-[10px] uppercase font-bold text-slate-400">{t("toLabel", "To")}</span>
                       <input
                         type="time"
                         value={dayData.close}
@@ -158,7 +160,7 @@ export default function ConsultationHoursModal({
                   </div>
                 ) : (
                   <span className="text-xs font-semibold text-slate-400 italic px-2">
-                    Unavailable (Closed)
+                    {t("unavailableClosed", "Unavailable (Closed)")}
                   </span>
                 )}
               </div>
@@ -173,7 +175,7 @@ export default function ConsultationHoursModal({
             disabled={loading}
             className="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold text-xs transition-colors shadow-2xs cursor-pointer"
           >
-            Cancel
+            {t("cancel", "Cancel")}
           </button>
           <button
             onClick={handleSaveSchedule}
@@ -181,7 +183,7 @@ export default function ConsultationHoursModal({
             className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors shadow-sm cursor-pointer disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-            Save Schedule
+            {t("saveSchedule", "Save Schedule")}
           </button>
         </div>
 
