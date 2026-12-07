@@ -9,6 +9,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function Login() {
   const router = useRouter();
+  const { t } = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -29,7 +30,7 @@ export default function Login() {
       const response = await authService.login({ email, password, expectedRole: "PATIENT" });
       if (response?.user?.role && response.user.role !== "PATIENT") {
         authService.clearAuthSession();
-        setError("Access denied. This portal is for patients only.");
+        setError(t("accessDeniedPatientOnly", "Access denied. This portal is for patients only."));
         return;
       }
       router.push("/patient/dashboard");
@@ -86,12 +87,12 @@ export default function Login() {
 
   const handleForgotPassword = async () => {
     if (!email) {
-      setError("Please enter your email in the field above, then click 'Forgot password?'.");
+      setError(t("forgotPasswordEmailPrompt", "Please enter your email in the field above, then click 'Forgot password?'."));
       return;
     }
     try {
       await authService.resetPassword(email);
-      setSuccessMessage(`Password reset link sent to ${email}. Please check your inbox.`);
+      setSuccessMessage(`${t("passwordResetSent", "Password reset link sent to")} ${email}. ${t("checkInbox", "Please check your inbox.")}`);
       setError("");
     } catch (err: any) {
       setError(authService.formatAuthError(err));
@@ -110,11 +111,10 @@ export default function Login() {
             <Activity className="w-12 h-12 xl:w-20 xl:h-20" />
           </div>
           <h2 className="text-2xl xl:text-4xl font-bold mb-3 xl:mb-4">
-            Welcome Back to PulmoAI
+            {t("welcomeBack", "Welcome Back to PulmoAI")}
           </h2>
           <p className="text-base xl:text-xl opacity-90 leading-relaxed">
-            Access your AI-powered health dashboard and continue your wellness
-            journey
+            {t("welcomeBackDesc", "Access your AI-powered health dashboard and continue your wellness journey")}
           </p>
         </div>
       </div>
@@ -131,10 +131,10 @@ export default function Login() {
               </span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">
-              Login to your account
+              {t("loginTitle", "Login to your account")}
             </h1>
             <p className="text-sm sm:text-base text-gray-500">
-              Enter your credentials to continue
+              {t("loginSubtitle", "Enter your credentials to continue")}
             </p>
           </div>
 
@@ -150,7 +150,7 @@ export default function Login() {
               </div>
             )}
             <div>
-              <label className="block text-sm mb-2 text-gray-700 font-medium">Email</label>
+              <label className="block text-sm mb-2 text-gray-700 font-medium">{t("emailLabel", "Email")}</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -158,7 +158,7 @@ export default function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 transition-all text-slate-900 bg-white"
-                  placeholder="Enter your email"
+                  placeholder={t("enterEmail", "Enter your email")}
                   required
                 />
               </div>
@@ -166,7 +166,7 @@ export default function Login() {
 
             <div>
               <label className="block text-sm mb-2 text-gray-700 font-medium">
-                Password
+                {t("passwordLabel", "Password")}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -175,7 +175,7 @@ export default function Login() {
                    value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 transition-all text-slate-900 bg-white"
-                  placeholder="Enter your password"
+                  placeholder={t("enterPassword", "Enter your password")}
                   required
                 />
               </div>
@@ -189,14 +189,14 @@ export default function Login() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 accent-[#2F80ED]"
                 />
-                <span className="text-sm text-gray-700">Remember me</span>
+                <span className="text-sm text-gray-700">{t("rememberMe", "Remember me")}</span>
               </label>
               <button
                 type="button"
                 onClick={handleForgotPassword}
                 className="text-sm text-[#2F80ED] hover:underline cursor-pointer font-medium"
               >
-                Forgot password?
+                {t("forgotPassword", "Forgot password?")}
               </button>
             </div>
 
@@ -206,7 +206,7 @@ export default function Login() {
               className="w-full py-3 bg-linear-to-r from-[#2F80ED] to-[#14B8A6] text-white rounded-lg hover:opacity-90 transition-opacity shadow-lg shadow-[#2F80ED]/20 cursor-pointer font-medium disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-              <span>{loading ? "Logging in..." : "Login"}</span>
+              <span>{loading ? t("loggingIn", "Logging in...") : t("loginButton", "Login")}</span>
             </button>
           </form>
 
@@ -217,7 +217,7 @@ export default function Login() {
               </div>
               <div className="relative flex justify-center text-sm">
                 <span className="px-4 bg-[#F8FAFC] text-gray-500">
-                  Or continue with
+                  {t("continueWith", "Or continue with")}
                 </span>
               </div>
             </div>
@@ -252,7 +252,7 @@ export default function Login() {
                   </svg>
                 )}
                 <span className="text-sm font-medium text-gray-700">
-                  {socialLoading === "google" ? "Connecting..." : "Google"}
+                  {socialLoading === "google" ? t("connecting", "Connecting...") : t("google", "Google")}
                 </span>
               </button>
 
@@ -273,20 +273,20 @@ export default function Login() {
                   </svg>
                 )}
                 <span className="text-sm font-medium text-gray-700">
-                  {socialLoading === "github" ? "Connecting..." : "GitHub"}
+                  {socialLoading === "github" ? t("connecting", "Connecting...") : t("github", "GitHub")}
                 </span>
               </button>
             </div>
           </div>
 
           <p className="mt-6 text-center text-sm text-gray-600">
-            Don't have an account?{" "}
+            {t("noAccount", "Don't have an account?")}{" "}
             <button
               type="button"
               onClick={() => router.push("/auth/patient/sign-up")}
               className="text-[#2F80ED] hover:underline font-medium cursor-pointer"
             >
-              Sign up
+              {t("signUpLink", "Sign up")}
             </button>
           </p>
         </div>

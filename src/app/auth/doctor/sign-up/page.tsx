@@ -35,6 +35,7 @@ type DocFieldKey =
   | "pmdcCertificate";
 
 export default function DoctorRegisterPage() {
+  const { t } = useLocale();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [step, setStep] = useState(1);
@@ -349,24 +350,24 @@ export default function DoctorRegisterPage() {
               className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to Login
+              {t("backToLogin", "Back to Login")}
             </Link>
 
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-semibold border border-blue-100">
               <Stethoscope className="w-3.5 h-3.5" />
-              Doctor Registration
+              {t("doctorRegistrationBadge", "Doctor Registration")}
             </div>
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Create Doctor Account
+            {t("createDoctorAccount", "Create Doctor Account")}
           </h2>
           <p className="text-sm text-slate-500 mt-1">
-            {step === 1 && "Start with your personal information."}
-            {step === 2 && "Enter your professional credentials."}
-            {step === 3 && "Upload your verification documents."}
+            {step === 1 && t("doctorStep1Subtitle", "Start with your personal information.")}
+            {step === 2 && t("doctorStep2Subtitle", "Enter your professional credentials.")}
+            {step === 3 && t("doctorStep3Subtitle", "Upload your verification documents.")}
             {step === 4 &&
-              `Enter the 6-digit OTP sent to ${formatE164Phone(formData.phone || "") || formData.email}`}
+              `${t("doctorStep4SubtitlePrefix", "Enter the 6-digit OTP sent to")} ${formatE164Phone(formData.phone || "") || formData.email}`}
           </p>
 
           <AuthStepper currentStep={step} />
@@ -382,7 +383,7 @@ export default function DoctorRegisterPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    First Name *
+                    {t("firstName", "First Name")} *
                   </label>
                   <input
                     type="text"
@@ -395,7 +396,7 @@ export default function DoctorRegisterPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Last Name *
+                    {t("lastName", "Last Name")} *
                   </label>
                   <input
                     type="text"
@@ -409,12 +410,12 @@ export default function DoctorRegisterPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Email Address *
+                  {t("emailAddress", "Email Address")} *
                 </label>
                 <input
                   type="email"
                   name="email"
-                  placeholder="doctor@hospital.com"
+                  placeholder={t("emailPlaceholder", "doctor@hospital.com")}
                   value={formData.email}
                   onChange={handleChange}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50"
@@ -422,7 +423,7 @@ export default function DoctorRegisterPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Phone Number *
+                  {t("phoneNumber", "Phone Number")} *
                 </label>
                 <input
                   type="tel"
@@ -435,13 +436,13 @@ export default function DoctorRegisterPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Password *
+                  {t("passwordLabel", "Password")} *
                 </label>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     name="password"
-                    placeholder="Min. 8 characters"
+                    placeholder={t("passwordTooShort", "Password must be at least 8 characters")}
                     value={formData.password}
                     onChange={handleChange}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50 pr-10"
@@ -461,13 +462,13 @@ export default function DoctorRegisterPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Confirm Password *
+                  {t("confirmPasswordLabel", "Confirm Password")} *
                 </label>
                 <div className="relative">
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     name="confirmPassword"
-                    placeholder="Re-enter password"
+                    placeholder={t("confirmPasswordPlaceholder", "Confirm your password")}
                     value={formData.confirmPassword}
                     onChange={handleChange}
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50 pr-10"
@@ -492,7 +493,7 @@ export default function DoctorRegisterPage() {
             <div className={step !== 2 ? "hidden" : "space-y-4"}>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Specialty *
+                  {t("specialty", "Specialty")} *
                 </label>
                 <select
                   name="specialty"
@@ -500,26 +501,26 @@ export default function DoctorRegisterPage() {
                   onChange={handleChange}
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50"
                 >
-                  <option value="">Select your specialty...</option>
-                  <option value="Pulmonologist">{t("pulmonologist")}</option>
-                  <option value="{t("respiratorySpecialist", "Respiratory Specialist")}">
+                  <option value="">{t("selectSpecialtyPlaceholder", "Select your specialty...")}</option>
+                  <option value="Pulmonologist">{t("pulmonologist", "Pulmonologist")}</option>
+                  <option value="Respiratory Specialist">
                     {t("respiratorySpecialist", "Respiratory Specialist")}
                   </option>
-                  <option value="Chest Physician">{t("chestPhysician")}</option>
-                  <option value="{t("intensivist", "Intensivist / Critical Care")}">
+                  <option value="Chest Physician">{t("chestPhysician", "Chest Physician")}</option>
+                  <option value="Intensivist / Critical Care">
                     {t("intensivist", "Intensivist / Critical Care")}
                   </option>
-                  <option value="General Physician">{t("generalPhysician")}</option>
-                  <option value="Internal Medicine">{t("internalMedicine")}</option>
-                  <option value="{t("paediatricPulmonologist", "Paediatric Pulmonologist")}">
+                  <option value="General Physician">{t("generalPhysician", "General Physician")}</option>
+                  <option value="Internal Medicine">{t("internalMedicine", "Internal Medicine")}</option>
+                  <option value="Paediatric Pulmonologist">
                     {t("paediatricPulmonologist", "Paediatric Pulmonologist")}
                   </option>
-                  <option value="Thoracic Surgeon">{t("thoracicSurgeon")}</option>
+                  <option value="Thoracic Surgeon">{t("thoracicSurgeon", "Thoracic Surgeon")}</option>
                 </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Hospital / Clinic Affiliation *
+                  {t("hospitalAffiliation", "Hospital Affiliation")} *
                 </label>
                 <input
                   type="text"
@@ -532,7 +533,7 @@ export default function DoctorRegisterPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  PMDC Registration Number *
+                  {t("pmdcRegNumberLabel", "PMDC Registration Number *")}
                 </label>
                 <input
                   type="text"
@@ -543,13 +544,13 @@ export default function DoctorRegisterPage() {
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">
-                  As shown on your PMDC registration certificate.
+                  {t("pmdcRegNumberHint", "As shown on your PMDC registration certificate.")}
                 </p>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Medical Registration Number{" "}
-                  <span className="text-slate-400 font-normal">(optional)</span>
+                  {t("medicalRegNumberLabel", "Medical Registration Number")}{" "}
+                  <span className="text-slate-400 font-normal">{t("optionalParens", "(optional)")}</span>
                 </label>
                 <input
                   type="text"
@@ -562,7 +563,7 @@ export default function DoctorRegisterPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Qualifications
+                  {t("qualifications", "Qualifications")}
                 </label>
                 <input
                   type="text"
@@ -575,7 +576,7 @@ export default function DoctorRegisterPage() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Years of Experience
+                  {t("yearsOfExperience", "Years of Experience")}
                 </label>
                 <input
                   type="number"
@@ -590,31 +591,30 @@ export default function DoctorRegisterPage() {
 
             <div className={step !== 3 ? "hidden" : "space-y-4"}>
               <div className="p-4 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-800 text-xs leading-relaxed">
-                <span className="font-semibold">Verification required.</span> All
-                documents are encrypted and reviewed by our medical compliance
-                team within 24–48 hours. Accepted formats: JPG, PNG, PDF.
+                <span className="font-semibold">{t("verificationRequiredTitle", "Verification required.")}</span>{" "}
+                {t("verificationRequiredBody", "All documents are encrypted and reviewed by our medical compliance team within 24–48 hours. Accepted formats: JPG, PNG, PDF.")}
               </div>
               {(
                 [
                   {
-                    label: "CNIC — Front Side *",
+                    label: t("cnicFrontLabel", "CNIC — Front Side *"),
                     key: "cnicFront",
-                    desc: "Clear photo of your national ID (front)",
+                    desc: t("cnicFrontDesc", "Clear photo of your national ID (front)"),
                   },
                   {
-                    label: "CNIC — Back Side *",
+                    label: t("cnicBackLabel", "CNIC — Back Side *"),
                     key: "cnicBack",
-                    desc: "Clear photo of your national ID (back)",
+                    desc: t("cnicBackDesc", "Clear photo of your national ID (back)"),
                   },
                   {
-                    label: "Approved Medical Practice License *",
+                    label: t("practiceLicenseLabel", "Approved Medical Practice License *"),
                     key: "practiceLicense",
-                    desc: "Current, valid practice license issued by PMDC or provincial authority",
+                    desc: t("practiceLicenseDesc", "Current, valid practice license issued by PMDC or provincial authority"),
                   },
                   {
-                    label: "PMDC Registration Certificate",
+                    label: t("pmdcCertificateLabel", "PMDC Registration Certificate"),
                     key: "pmdcCertificate",
-                    desc: "Official PMDC certificate (optional but recommended)",
+                    desc: t("pmdcCertificateDesc", "Official PMDC certificate (optional but recommended)"),
                   },
                 ] as const
               ).map((doc) => {
@@ -647,7 +647,7 @@ export default function DoctorRegisterPage() {
                           type="button"
                           onClick={() => handleFileChange(doc.key, null)}
                           className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                          title="Remove file"
+                          title={t("removeFile", "Remove file")}
                         >
                           <X className="w-4 h-4" />
                         </button>
@@ -660,7 +660,7 @@ export default function DoctorRegisterPage() {
                           </div>
                           <div>
                             <p className="text-xs font-semibold text-slate-800">
-                              Click to upload
+                              {t("clickToUpload", "Click to upload")}
                             </p>
                             <p className="text-[11px] text-slate-500">
                               {doc.desc}
@@ -691,13 +691,13 @@ export default function DoctorRegisterPage() {
                   <ShieldCheck className="w-6 h-6" />
                 </div>
                 <h3 className="text-sm font-bold text-slate-800">
-                  OTP sent via SMS to your phone
+                  {t("otpSentViaSms", "OTP sent via SMS to your phone")}
                 </h3>
                 <p className="text-xs text-blue-600 font-medium mt-0.5">
-                  {formatE164Phone(formData.phone || "") || "No phone entered"}
+                  {formatE164Phone(formData.phone || "") || t("noPhoneEntered", "No phone entered")}
                 </p>
                 <p className="text-xs text-slate-400 mt-1">
-                  Account email: {formData.email || "No email entered"}
+                  {t("accountEmailPrefix", "Account email:")} {formData.email || t("noEmailEntered", "No email entered")}
                 </p>
               </div>
               <div className="flex justify-between gap-2">
@@ -720,7 +720,7 @@ export default function DoctorRegisterPage() {
               <div className="text-center text-xs text-slate-500">
                 {resendTimer > 0 ? (
                   <>
-                    Resend OTP in{" "}
+                    {t("resendOtpIn", "Resend OTP in")}{" "}
                     <span className="text-blue-600 font-semibold">
                       {resendTimer}s
                     </span>
@@ -732,7 +732,7 @@ export default function DoctorRegisterPage() {
                     onClick={() => triggerSendOtp()}
                     className="text-blue-600 font-semibold hover:underline cursor-pointer disabled:opacity-50"
                   >
-                    {sendingOtp ? "Sending..." : "Resend OTP"}
+                    {sendingOtp ? t("sendingOTP", "Sending...") : t("resendOTP", "Resend OTP")}
                   </button>
                 )}
               </div>
@@ -745,7 +745,7 @@ export default function DoctorRegisterPage() {
                   onClick={handleBack}
                   className="w-1/3 py-3 px-4 rounded-xl border border-slate-200 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors"
                 >
-                  Back
+                  {t("back", "Back")}
                 </button>
               )}
               <button
@@ -754,12 +754,12 @@ export default function DoctorRegisterPage() {
                 className={`${step > 1 ? "w-2/3" : "w-full"} py-3 px-4 rounded-xl bg-linear-to-r from-blue-600 to-teal-500 text-white font-semibold text-sm hover:opacity-95 transition-opacity flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 disabled:opacity-50`}
               >
                 {loading
-                  ? "Processing..."
+                  ? t("processing", "Processing...")
                   : sendingOtp
-                    ? "Sending OTP..."
+                    ? t("sendingOTP", "Sending...")
                     : step === 4
-                      ? "Complete Registration"
-                      : "Continue"}
+                      ? t("completeRegistration", "Complete Registration")
+                      : t("continueButton", "Continue")}
                 {step < 4 && <ChevronRight className="w-4 h-4" />}
               </button>
             </div>
@@ -767,12 +767,12 @@ export default function DoctorRegisterPage() {
         </div>
 
         <div className="mt-8 w-full max-w-md flex items-center justify-center gap-1.5 text-xs text-slate-500">
-          <span>Already registered?</span>
+          <span>{t("alreadyRegistered", "Already registered?")}</span>
           <Link
             href="/auth/doctor/sign-in"
             className="text-blue-600 font-semibold hover:underline"
           >
-            Sign in here
+            {t("signInHere", "Sign in here")}
           </Link>
         </div>
       </div>

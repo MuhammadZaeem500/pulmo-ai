@@ -32,6 +32,7 @@ function getFirebaseClientAuth() {
 
 export default function SignUp() {
   const router = useRouter();
+  const { t } = useLocale();
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -52,12 +53,12 @@ export default function SignUp() {
     setError("");
 
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match!");
+      setError(t("passwordMismatch", "Passwords do not match"));
       return;
     }
 
     if (formData.password.length < 6) {
-      setError("Password must be at least 6 characters long.");
+      setError(t("passwordMin6", "Password must be at least 6 characters long."));
       return;
     }
 
@@ -143,10 +144,10 @@ export default function SignUp() {
               </span>
             </div>
             <h1 className="text-xl sm:text-2xl mb-2 font-extrabold text-slate-900 tracking-tight">
-              Create your account
+              {t("signUpTitle", "Create your account")}
             </h1>
             <p className="text-gray-500 text-xs">
-              Join us and start your healthcare journey
+              {t("signUpSubtitle", "Join us and start your healthcare journey")}
             </p>
           </div>
 
@@ -160,7 +161,7 @@ export default function SignUp() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
-                  Full Name
+                  {t("fullNameLabel", "Full Name")}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
@@ -178,7 +179,7 @@ export default function SignUp() {
 
               <div>
                 <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
-                  Email
+                  {t("emailLabel", "Email")}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
@@ -196,7 +197,7 @@ export default function SignUp() {
 
               <div>
                 <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
-                  Age
+                  {t("ageLabel", "Age")}
                 </label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
@@ -214,7 +215,7 @@ export default function SignUp() {
 
               <div>
                 <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
-                  Gender
+                  {t("genderLabel", "Gender")}
                 </label>
                 <select
                   name="gender"
@@ -223,16 +224,16 @@ export default function SignUp() {
                   className="w-full px-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 text-slate-900 text-xs bg-slate-50/50"
                   required
                 >
-                  <option value="">Select gender</option>
-                  <option value="MALE">Male</option>
-                  <option value="FEMALE">Female</option>
-                  <option value="OTHER">Other</option>
+                  <option value="">{t("selectGender", "Select gender")}</option>
+                  <option value="MALE">{t("maleOption", "Male")}</option>
+                  <option value="FEMALE">{t("femaleOption", "Female")}</option>
+                  <option value="OTHER">{t("otherOption", "Other")}</option>
                 </select>
               </div>
 
               <div className="sm:col-span-2">
                 <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
-                  Blood Group
+                  {t("bloodGroupLabel", "Blood Group")}
                 </label>
                 <select
                   name="bloodGroup"
@@ -254,7 +255,7 @@ export default function SignUp() {
 
               <div className="sm:col-span-2">
                 <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
-                  Phone Number
+                  {t("phoneLabel", "Phone Number")}
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
@@ -272,7 +273,7 @@ export default function SignUp() {
 
               <div>
                 <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
-                  Password
+                  {t("passwordLabel", "Password")}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
@@ -290,7 +291,7 @@ export default function SignUp() {
 
               <div>
                 <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
-                  Confirm Password
+                  {t("confirmPasswordLabel", "Confirm Password")}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
@@ -313,13 +314,13 @@ export default function SignUp() {
               className="w-full py-2.5 bg-linear-to-r from-[#2F80ED] to-[#14B8A6] text-white font-bold text-xs rounded-xl hover:opacity-90 transition-opacity shadow-md shadow-[#2F80ED]/20 cursor-pointer mt-2 disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading && <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />}
-              <span>{loading ? "Creating Account..." : "Create Account"}</span>
+              <span>{loading ? t("creatingAccount", "Creating Account...") : t("createAccountButton", "Create Account")}</span>
             </button>
 
             <div className="relative my-3 flex items-center">
               <div className="grow border-t border-gray-200" />
               <span className="mx-3 text-[10px] font-semibold uppercase tracking-wider text-gray-400">
-                Or continue with
+                {t("continueWith", "Or continue with")}
               </span>
               <div className="grow border-t border-gray-200" />
             </div>
@@ -353,7 +354,7 @@ export default function SignUp() {
                     />
                   </svg>
                 )}
-                <span>{socialLoading === "google" ? "Signing in..." : "Google"}</span>
+                <span>{socialLoading === "google" ? t("signingInOAuth", "Signing in...") : t("googleOption", "Google")}</span>
               </button>
 
               <button
@@ -373,18 +374,18 @@ export default function SignUp() {
                     />
                   </svg>
                 )}
-                <span>{socialLoading === "github" ? "Signing in..." : "GitHub"}</span>
+                <span>{socialLoading === "github" ? t("signingInOAuth", "Signing in...") : t("githubOption", "GitHub")}</span>
               </button>
             </div>
 
             <p className="text-center text-xs text-gray-500 pt-1">
-              Already have an account?{" "}
+              {t("haveAccount", "Already have an account?")}{" "}
               <button
                 type="button"
                 onClick={() => router.push("/auth/patient/sign-in")}
                 className="text-[#2F80ED] hover:underline font-bold cursor-pointer"
               >
-                Sign In
+                {t("signInLink", "Sign In")}
               </button>
             </p>
           </form>

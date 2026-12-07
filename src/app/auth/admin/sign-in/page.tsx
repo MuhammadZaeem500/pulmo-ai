@@ -11,6 +11,7 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function AdminSignInPage() {
   const router = useRouter();
+  const { t } = useLocale();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -28,7 +29,7 @@ export default function AdminSignInPage() {
     try {
       const response = await authService.login({ email, password, expectedRole: "ADMIN" });
       if (response?.user?.role && response.user.role !== "ADMIN") {
-        setError("Access denied. This portal is for administrators only.");
+        setError(t("accessDeniedAdminOnly", "Access denied. This portal is for administrators only."));
         return;
       }
       router.push("/admin/dashboard");
@@ -41,12 +42,12 @@ export default function AdminSignInPage() {
 
   const handleForgotPassword = async () => {
     if (!email) {
-      setError("Please enter your admin email address to reset your password.");
+      setError(t("adminResetEmailPrompt", "Please enter your admin email address to reset your password."));
       return;
     }
     try {
       await authService.resetPassword(email);
-      setSuccessMessage(`Password reset email sent to ${email}. Please check your inbox.`);
+      setSuccessMessage(`${t("passwordResetSent", "Password reset link sent to")} ${email}. ${t("checkInbox", "Please check your inbox.")}`);
       setError("");
     } catch (err: any) {
       setError(authService.formatAuthError(err));
@@ -54,8 +55,10 @@ export default function AdminSignInPage() {
   };
 
   return (
-    <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden">
-     
+    <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden relative">
+      <div className="absolute top-4 right-4 p-4 z-20">
+        <LanguageDropdown />
+      </div>
       <AuthHeroBanner />
 
      
@@ -67,10 +70,10 @@ export default function AdminSignInPage() {
             </div>
             <div>
               <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-                Welcome back
+                {t("welcomeBackAdmin", "Welcome back")}
               </h2>
               <p className="text-xs text-slate-400 font-medium mt-1">
-                Sign in to your admin account
+                {t("signInAdminDesc", "Sign in to your admin account")}
               </p>
             </div>
           </div>
@@ -91,7 +94,7 @@ export default function AdminSignInPage() {
             {" "}
             <div>
               <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
-                Email Address
+                {t("emailAddress", "Email Address")}
               </label>
               <input
                 type="email"
@@ -103,13 +106,13 @@ export default function AdminSignInPage() {
             </div>
             <div>
               <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
-                Password
+                {t("passwordLabel", "Password")}
               </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
                   required
-                  placeholder="Enter your password"
+                  placeholder={t("enterPassword", "Enter your password")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
@@ -135,14 +138,14 @@ export default function AdminSignInPage() {
                   onChange={(e) => setRememberMe(e.target.checked)}
                   className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500/20"
                 />
-                <span className="font-medium text-slate-600">Remember me</span>
+                <span className="font-medium text-slate-600">{t("rememberMe", "Remember me")}</span>
               </label>
               <button
                 type="button"
                 onClick={handleForgotPassword}
                 className="font-semibold text-blue-600 hover:underline cursor-pointer"
               >
-                Forgot password?
+                {t("forgotPassword", "Forgot password?")}
               </button>
             </div>
             <button
@@ -150,7 +153,7 @@ export default function AdminSignInPage() {
               disabled={loading}
               className="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all disabled:opacity-50"
             >
-              {loading ? "Signing In..." : "Sign In"}
+              {loading ? t("signingInAdmin", "Signing In...") : t("signInButton", "Sign In")}
             </button>
             <p className="text-center text-xs text-slate-500">
               {/* Don&apos;t have an account?{" "} */}
@@ -167,10 +170,9 @@ export default function AdminSignInPage() {
             <ShieldCheck className="w-5 h-5 text-teal-600 shrink-0 mt-0.5" />
             <p className="text-[11px] text-slate-500 leading-relaxed">
               <strong className="text-slate-700 font-bold">
-                Secure Admin Access
+                {t("secureAdminAccess", "Secure Admin Access")}
               </strong>{" "}
-              — This portal is restricted to authorized administrators only. All
-              sessions are encrypted and monitored.
+              {t("secureAdminAccessDesc", "— This portal is restricted to authorized administrators only. All sessions are encrypted and monitored.")}
             </p>
           </div>
         </div>

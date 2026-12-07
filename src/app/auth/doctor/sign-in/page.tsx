@@ -53,7 +53,7 @@ export default function DoctorLoginPage() {
       });
 
       if (response.user && response.user.role && response.user.role !== "DOCTOR") {
-        setError("Access denied. This portal is for doctors only.");
+        setError(t("accessDeniedDoctorOnly", "Access denied. This portal is for doctors only."));
         setLoading(false);
         return;
       }
@@ -86,12 +86,12 @@ export default function DoctorLoginPage() {
 
   const handleForgotPassword = async () => {
     if (!formData.email) {
-      setError("Please enter your doctor email address to reset your password.");
+      setError(t("resetPasswordPrompt", "Please enter your doctor email address to reset your password."));
       return;
     }
     try {
       await authService.resetPassword(formData.email);
-      setSuccessMessage(`Password reset link sent to ${formData.email}. Please check your inbox.`);
+      setSuccessMessage(`${t("passwordResetSent", "Password reset link sent to")} ${formData.email}. ${t("checkInbox", "Please check your inbox.")}`);
       setError("");
     } catch (err: any) {
       setError(authService.formatAuthError(err));
@@ -113,20 +113,20 @@ export default function DoctorLoginPage() {
               className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-slate-800 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              Back to Home
+              {t("backToHome", "Back to Home")}
             </Link>
 
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-600 text-xs font-semibold border border-blue-100">
               <Stethoscope className="w-3.5 h-3.5" />
-              Doctor Portal
+              {t("doctorPortalBadge", "Doctor Portal")}
             </div>
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-            Welcome back, Doctor
+            {t("welcomeBackDoctor", "Welcome back, Doctor")}
           </h2>
           <p className="text-sm text-slate-500 mt-1 mb-6">
-            Sign in to access your patient management dashboard.
+            {t("signInDoctorDesc", "Sign in to access your patient management dashboard.")}
           </p>
 
           {pendingVerification && (
@@ -136,11 +136,9 @@ export default function DoctorLoginPage() {
                   <Clock className="w-4 h-4 text-amber-600" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-amber-800">Verification Pending</h4>
+                  <h4 className="text-sm font-bold text-amber-800">{t("verificationPending", "Verification Pending")}</h4>
                   <p className="text-xs text-amber-700 mt-1 leading-relaxed">
-                    Your doctor account is currently being reviewed by an administrator.
-                    You will be able to sign in once your credentials and submitted documents
-                    have been verified and approved. This typically takes 1–2 business days.
+                    {t("verificationPendingDesc", "Your doctor account is currently being reviewed by an administrator. You will be able to sign in once your credentials and submitted documents have been verified and approved. This typically takes 1–2 business days.")}
                   </p>
                 </div>
               </div>
@@ -162,13 +160,13 @@ export default function DoctorLoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Email Address
+                {t("emailAddress", "Email Address")}
               </label>
               <input
                 type="email"
                 name="email"
                 required
-                placeholder="doctor@hospital.com"
+                placeholder={t("emailPlaceholder", "doctor@hospital.com")}
                 value={formData.email}
                 onChange={handleChange}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 bg-slate-50/50"
@@ -177,7 +175,7 @@ export default function DoctorLoginPage() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Password
+                {t("passwordLabel", "Password")}
               </label>
               <div className="relative">
                 <input
@@ -208,14 +206,14 @@ export default function DoctorLoginPage() {
                   onChange={handleChange}
                   className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
                 />
-                <span className="text-slate-600 font-medium">Keep me signed in</span>
+                <span className="text-slate-600 font-medium">{t("keepMeSignedIn", "Keep me signed in")}</span>
               </label>
               <button
                 type="button"
                 onClick={handleForgotPassword}
                 className="text-blue-600 font-semibold hover:underline cursor-pointer"
               >
-                Forgot password?
+                {t("forgotPassword", "Forgot password?")}
               </button>
             </div>
 
@@ -225,17 +223,17 @@ export default function DoctorLoginPage() {
               className="w-full py-3 px-4 rounded-xl bg-linear-to-r from-blue-600 to-teal-500 text-white font-semibold text-sm hover:opacity-95 transition-opacity flex items-center justify-center gap-2 shadow-lg shadow-blue-500/25 disabled:opacity-50 cursor-pointer"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin text-white" />}
-              <span>{loading ? "Signing in..." : "Sign In to Doctor Portal"}</span>
+              <span>{loading ? t("signingInButton", "Signing in...") : t("signInToDoctorPortal", "Sign In to Doctor Portal")}</span>
             </button>
           </form>
 
           <div className="mt-6 max-w-md flex items-center justify-center gap-1.5 text-xs text-slate-500">
-            <span>New doctor?</span>
+            <span>{t("newDoctorText", "New doctor?")}</span>
             <Link
               href="/auth/doctor/sign-up"
               className="text-blue-600 font-semibold hover:underline"
             >
-              Register here
+              {t("registerHereLink", "Register here")}
             </Link>
           </div>
 
@@ -245,14 +243,14 @@ export default function DoctorLoginPage() {
           >
             <div className="flex items-center justify-between mb-1">
               <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors">
-                Demo Access
+                {t("demoAccessTitle", "Demo Access")}
               </span>
               <span className="text-[11px] font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
-                Quick Fill
+                {t("quickFillBadge", "Quick Fill")}
               </span>
             </div>
             <p className="text-xs text-slate-500">
-              Click here to auto-fill demo credentials and test the portal instantly.
+              {t("demoAccessDesc", "Click here to auto-fill demo credentials and test the portal instantly.")}
             </p>
           </div>
         </div>

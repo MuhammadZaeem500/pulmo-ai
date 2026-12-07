@@ -6,8 +6,11 @@ import { authService } from "@/services/auth.service";
 import { useRouter } from "next/navigation";
 import { Stethoscope, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import AuthHeroBanner from "@/components/admin/AuthHeroBanner";
+import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function AdminSignUpPage() {
+  const { t } = useLocale();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -27,15 +30,15 @@ export default function AdminSignUpPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!agreed) {
-      setError("You must agree to the Terms of Service and Privacy Policy");
+      setError(t("agreeToTerms", "You must agree to the Terms of Service and Privacy Policy"));
       return;
     }
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match!");
+      setError(t("passwordMismatch", "Passwords do not match"));
       return;
     }
     if (formData.password.length < 6) {
-      setError("Password must be at least 6 characters long.");
+      setError(t("passwordMin6", "Password must be at least 6 characters long."));
       return;
     }
     setLoading(true);
@@ -52,8 +55,10 @@ export default function AdminSignUpPage() {
   };
 
   return (
-    <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden">
-     
+    <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden relative">
+      <div className="absolute top-4 right-4 p-4 z-20">
+        <LanguageDropdown />
+      </div>
       <AuthHeroBanner />
 
      
@@ -62,7 +67,7 @@ export default function AdminSignUpPage() {
          
           <Link href="/auth/admin/sign-in" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors">
             <ArrowLeft className="w-4 h-4" />
-            Back to login
+            {t("backToLogin", "Back to Login")}
           </Link>
 
           <div>
@@ -70,9 +75,9 @@ export default function AdminSignUpPage() {
               <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white lg:hidden">
                 <Stethoscope className="w-5 h-5" />
               </div>
-              <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Create an account</h2>
+              <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">{t("createAnAccount", "Create an account")}</h2>
             </div>
-            <p className="text-xs text-slate-400 font-medium">Register as an administrator to access the platform.</p>
+            <p className="text-xs text-slate-400 font-medium">{t("registerAsAdmin", "Register as an administrator to access the platform.")}</p>
           </div>
 
          {error && (
@@ -85,7 +90,7 @@ export default function AdminSignUpPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
-                  Full Name
+                  {t("fullName", "Full Name")}
                 </label>
                 <input
                   type="text"
@@ -99,7 +104,7 @@ export default function AdminSignUpPage() {
 
               <div>
                 <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
-                  Email Address
+                  {t("emailAddress", "Email Address")}
                 </label>
                 <input
                   type="email"
@@ -114,7 +119,7 @@ export default function AdminSignUpPage() {
 
             <div>
               <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
-                Organization / Institution
+                {t("orgInstitution", "Organization / Institution")}
               </label>
               <input
                 type="text"
@@ -128,7 +133,7 @@ export default function AdminSignUpPage() {
 
             <div>
               <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
-                Admin Role
+                {t("adminRoleLabel", "Admin Role")}
               </label>
               <select
                 required
@@ -136,22 +141,22 @@ export default function AdminSignUpPage() {
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
               >
-                <option value="">Select a role</option>
-                <option value="super-admin">Super Administrator</option>
-                <option value="clinical-admin">Clinical Administrator</option>
-                <option value="it-security">IT & Security Administrator</option>
+                <option value="">{t("selectARole", "Select a role")}</option>
+                <option value="super-admin">{t("superAdministrator", "Super Administrator")}</option>
+                <option value="clinical-admin">{t("clinicalAdministrator", "Clinical Administrator")}</option>
+                <option value="it-security">{t("itSecurityAdministrator", "IT & Security Administrator")}</option>
               </select>
             </div>
 
             <div>
               <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
-                Password
+                {t("passwordLabel", "Password")}
               </label>
               <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
                   required
-                  placeholder="Create a strong password"
+                  placeholder={t("createStrongPassword", "Create a strong password")}
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
@@ -168,13 +173,13 @@ export default function AdminSignUpPage() {
 
             <div>
               <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
-                Confirm Password
+                {t("confirmPasswordLabel", "Confirm Password")}
               </label>
               <div className="relative">
                 <input
                   type={showConfirmPassword ? "text" : "password"}
                   required
-                  placeholder="Repeat your password"
+                  placeholder={t("repeatPassword", "Repeat your password")}
                   value={formData.confirmPassword}
                   onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
                   className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
@@ -198,7 +203,7 @@ export default function AdminSignUpPage() {
                 className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500/20"
               />
               <span className="font-medium text-slate-600">
-                I agree to the <a href="#" className="text-blue-600 font-semibold hover:underline">Terms of Service</a> and <a href="#" className="text-blue-600 font-semibold hover:underline">Privacy Policy</a>
+                {t("iAgreeTo", "I agree to the")} <a href="#" className="text-blue-600 font-semibold hover:underline">{t("termsOfService", "Terms of Service")}</a> {t("andWord", "and")} <a href="#" className="text-blue-600 font-semibold hover:underline">{t("privacyPolicyWord", "Privacy Policy")}</a>
               </span>
             </div>
 
@@ -207,13 +212,13 @@ export default function AdminSignUpPage() {
               disabled={loading}
               className="w-full py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all disabled:opacity-50"
             >
-              {loading ? "Creating Account..." : "Create Account"}
+              {loading ? t("creatingAccount", "Creating Account...") : t("createAccountButton", "Create Account")}
             </button>
 
             <p className="text-center text-xs text-slate-500">
-              Already have an account?{" "}
+              {t("haveAccount", "Already have an account?")}{" "}
               <Link href="/auth/admin/sign-in" className="font-bold text-blue-600 hover:underline">
-                Sign in
+                {t("signInHere", "Sign in here")}
               </Link>
             </p>
           </form>
