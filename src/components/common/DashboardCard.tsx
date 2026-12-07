@@ -1,7 +1,10 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { LucideIcon, ArrowRight } from "lucide-react";
 import { DashboardCardProps } from "@/types/common.types";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function DashboardCard({
   title,
@@ -13,6 +16,7 @@ export default function DashboardCard({
   children,
   className = "",
 }: DashboardCardProps) {
+  const { t } = useLocale();
   return (
     <div className={`bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between ${className}`}>
       <div>
@@ -42,7 +46,7 @@ export default function DashboardCard({
             </div>
             {viewAllLink && (
               <Link href={viewAllLink} className="text-[11px] sm:text-xs font-semibold text-blue-600 hover:underline">
-                View all &gt;
+                {t("viewAll", "View All")} &gt;
               </Link>
             )}
           </div>

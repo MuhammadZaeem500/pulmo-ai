@@ -1,6 +1,9 @@
+"use client";
+
 import React from 'react';
 import { FileText, User, Calendar, Download } from 'lucide-react';
 import { PrescriptionCardProps } from '@/types/common.types';
+import { useLocale } from '@/components/providers/LocaleProvider';
 
 export default function PrescriptionCard({
   medicine,
@@ -11,6 +14,8 @@ export default function PrescriptionCard({
   onDownload,
   onViewFull,
 }: PrescriptionCardProps) {
+  const { t } = useLocale();
+
   return (
     <div className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-gray-100 shadow-xs hover:shadow-md transition-all w-full overflow-hidden">
       {/* Top Header Section */}
@@ -26,7 +31,7 @@ export default function PrescriptionCard({
             <div className="space-y-1">
               <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500 min-w-0">
                 <User className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0" />
-                <span className="truncate">Prescribed by {doctor}</span>
+                <span className="truncate">{t("prescribedBy", "Prescribed by")} {doctor}</span>
               </div>
               <div className="flex items-center gap-1.5 text-xs sm:text-sm text-gray-500">
                 <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0" />
@@ -41,18 +46,18 @@ export default function PrescriptionCard({
           className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 text-gray-700 font-medium text-xs sm:text-sm hover:bg-gray-50 transition-all cursor-pointer shrink-0"
         >
           <Download className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0" />
-          Download
+          {t("download", "Download")}
         </button>
       </div>
 
       {/* Dosage & Duration Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-3 sm:pt-4 border-t border-gray-100">
         <div>
-          <p className="text-[10px] sm:text-xs font-semibold text-gray-400 tracking-wider uppercase mb-0.5">Dosage</p>
+          <p className="text-[10px] sm:text-xs font-semibold text-gray-400 tracking-wider uppercase mb-0.5">{t("dosage", "Dosage")}</p>
           <p className="text-xs sm:text-sm font-medium text-gray-800 break-words">{dosage}</p>
         </div>
         <div>
-          <p className="text-[10px] sm:text-xs font-semibold text-gray-400 tracking-wider uppercase mb-0.5">Duration</p>
+          <p className="text-[10px] sm:text-xs font-semibold text-gray-400 tracking-wider uppercase mb-0.5">{t("duration", "Duration")}</p>
           <p className="text-xs sm:text-sm font-medium text-gray-800 break-words">{duration}</p>
         </div>
       </div>
@@ -63,7 +68,7 @@ export default function PrescriptionCard({
           onClick={onViewFull}
           className="text-xs sm:text-sm font-medium text-[#2F80ED] hover:underline cursor-pointer"
         >
-          View Full Prescription
+          {t("viewPrescription", "View Full Prescription")}
         </button>
       </div>
     </div>

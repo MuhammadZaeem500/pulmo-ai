@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import api from "@/services/api";
 import DashboardCard from "@/components/common/DashboardCard";
 import MetricCard from "@/components/common/MetricCard";
-import { Activity, Wind, Users, TrendingUp, ShieldCheck, FileText, Image as ImageIcon } from "lucide-react";
+import {ShieldCheck, FileText, Image as ImageIcon } from "lucide-react";
 
 export default function AdminAnalyticsPage() {
   const [activeTab, setActiveTab] = useState<"Symptom Trends" | "Conditions" | "Seasonal Trends" | "User Engagement">("Symptom Trends");
@@ -29,8 +29,9 @@ export default function AdminAnalyticsPage() {
           activeApprovedDoctors: payload.activeApprovedDoctors ?? 0,
           totalPrescriptionsIssued: payload.totalPrescriptionsIssued ?? 0,
         });
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Failed to load healthcare analytics.");
+      } catch (err: unknown) {
+        const errorObj = err as { response?: { data?: { message?: string } } };
+        setError(errorObj.response?.data?.message || "Failed to load healthcare analytics.");
       } finally {
         setLoading(false);
       }

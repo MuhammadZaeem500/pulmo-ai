@@ -4,6 +4,7 @@ import React from 'react';
 import { useRouter } from 'next/navigation';
 import { Calendar, Clock, MapPin, MessageCircle } from 'lucide-react';
 import { PreviousAppointmentCardProps } from '@/types/common.types';
+import { useLocale } from '@/components/providers/LocaleProvider';
 
 export default function PreviousAppointmentCard({
   doctor,
@@ -17,6 +18,7 @@ export default function PreviousAppointmentCard({
   onChat,
 }: PreviousAppointmentCardProps) {
   const router = useRouter();
+  const { t } = useLocale();
 
   const handleChat = () => {
     if (onChat) {
@@ -63,7 +65,7 @@ export default function PreviousAppointmentCard({
           className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2F80ED] text-white text-xs sm:text-sm font-medium rounded-xl hover:bg-[#2668c7] transition-colors cursor-pointer shadow-xs"
         >
           <MessageCircle className="w-4 h-4" />
-          Chat with Doctor
+          {t("chatWithDoctor", "Chat with Doctor")}
         </button>
       </div>
     </div>

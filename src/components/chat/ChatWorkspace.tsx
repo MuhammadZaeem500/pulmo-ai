@@ -8,6 +8,7 @@ import {
   ChatThread,
   DirectMessage,
 } from "@/services/doctor-chat.service";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface ChatWorkspaceProps {
   role: "PATIENT" | "DOCTOR";
@@ -20,6 +21,7 @@ export default function ChatWorkspace({
   title,
   peerLabel,
 }: ChatWorkspaceProps) {
+  const { t, localeTag } = useLocale();
   const searchParams = useSearchParams();
   const initialPeerId =
     searchParams.get("peerId") || searchParams.get("doctorId");
@@ -50,9 +52,9 @@ export default function ChatWorkspace({
         } else if (initialPeerId) {
           const placeholder: ChatThread = {
             peerId: initialPeerId,
-            name: peerLabel === "Doctor" ? "Doctor" : "Patient",
-            subtitle: "Direct Consultation",
-            lastMessage: "Start a conversation",
+            name: peerLabel === "Doctor" ? t("appointmentDoctor", "Doctor") : t("patientLabel", "Patient"),
+            subtitle: t("directConsultation", "Direct Consultation"),
+            lastMessage: t("startConversation", "Start a conversation"),
             lastMessageAt: null,
             hasRelation: true,
           };
@@ -148,7 +150,9 @@ export default function ChatWorkspace({
           {title}
         </h1>
         <p className="text-xs sm:text-sm text-slate-400 font-medium">
-          Direct messages with your {peerLabel.toLowerCase()}s
+          {role === "PATIENT"
+            ? t("directMessagesDoctors", "Direct messages with your doctors")
+            : t("directMessagesPatients", "Direct messages with your patients")}
         </p>
       </div>
 
@@ -162,7 +166,11 @@ export default function ChatWorkspace({
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={`Search ${peerLabel.toLowerCase()}s...`}
+                placeholder={
+                  role === "PATIENT"
+                    ? t("searchDoctorsPlaceholder", "Search doctors...")
+                    : t("searchPatientsPlaceholder", "Search patients...")
+                }
                 className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500"
               />
             </div>
@@ -175,7 +183,9 @@ export default function ChatWorkspace({
               </div>
             ) : filteredThreads.length === 0 ? (
               <div className="text-center py-12 px-4 text-xs text-slate-400">
-                No {peerLabel.toLowerCase()}s found.
+                {role === "PATIENT"
+                  ? t("noDoctorsFound", "No doctors found.")
+                  : t("noPatientsFoundChat", "No patients found.")}
               </div>
             ) : (
               filteredThreads.map((thread) => {
@@ -226,7 +236,9 @@ export default function ChatWorkspace({
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
               <MessageSquare className="w-8 h-8 mb-2 text-slate-300" />
               <p className="text-xs font-medium">
-                Select a {peerLabel.toLowerCase()} to start messaging.
+                {role === "PATIENT"
+                  ? t("selectDoctorToMessage", "Select a doctor to start messaging.")
+                  : t("selectPatientToMessage", "Select a patient to start messaging.")}
               </p>
             </div>
           ) : (
@@ -249,7 +261,7 @@ export default function ChatWorkspace({
                   </div>
                 ) : messages.length === 0 ? (
                   <div className="text-center py-12 text-xs text-slate-400">
-                    No messages yet. Say hello to {activeThread.name}.
+                    {t("sayHelloTo", "No messages yet. Say hello to")} {activeThread.name}.
                   </div>
                 ) : (
                   messages.map((msg) => {
@@ -272,7 +284,7 @@ export default function ChatWorkspace({
                               isMine ? "text-blue-100" : "text-slate-400"
                             }`}
                           >
-                            {new Date(msg.createdAt).toLocaleTimeString([], {
+                            {new Date(msg.createdAt).toLocaleTimeString(localeTag, {
                               hour: "2-digit",
                               minute: "2-digit",
                             })}
@@ -293,7 +305,7 @@ export default function ChatWorkspace({
                   type="text"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder={`Message ${activeThread.name}...`}
+                  placeholder={`${t("messagePlaceholder", "Message")} ${activeThread.name}...`}
                   className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs text-slate-800 focus:outline-none focus:border-blue-500"
                 />
                 <button
@@ -306,7 +318,7 @@ export default function ChatWorkspace({
                   ) : (
                     <Send className="w-3.5 h-3.5" />
                   )}
-                  Send
+                  {t("send", "Send")}
                 </button>
               </form>
             </>
