@@ -40,7 +40,8 @@ export function LanguageDropdown() {
       >
         <Globe className="w-4 h-4" />
         <span className="text-xs sm:text-sm font-medium hidden sm:inline">
-          {LANGUAGE_OPTIONS.find((l) => l.code === language)?.label || language}
+          {LANGUAGE_OPTIONS.find((l) => l.code === language)?.label ||
+            (language === "English (US)" ? "English" : language)}
         </span>
         <ChevronDown className={`w-4 h-4 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -51,19 +52,20 @@ export function LanguageDropdown() {
           {LANGUAGE_OPTIONS.map((lang) => (
             <button
               key={lang.code}
+              type="button"
               onClick={() => {
                 setLanguage(lang.code);
                 setIsOpen(false);
               }}
-              className={`flex items-center gap-2 w-full px-3 py-2 text-sm transition-colors ${
-                language === lang.code
+              className={`flex items-center gap-2 w-full px-3 py-2 text-sm transition-colors cursor-pointer ${
+                language === lang.code || (language === "English (US)" && lang.code === "English")
                   ? "bg-blue-50 text-blue-600"
                   : "text-slate-600 hover:bg-slate-100"
               }`}
             >
               <span>{lang.flag}</span>
               <span>{lang.label}</span>
-              {language === lang.code && (
+              {(language === lang.code || (language === "English (US)" && lang.code === "English")) && (
                 <span className="ml-auto text-xs text-blue-600">
                   ✓
                 </span>
