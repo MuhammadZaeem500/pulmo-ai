@@ -8,6 +8,7 @@ import api from "@/services/api";
 import { settingsService } from "@/services/settings.service";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 
 interface PatientNotification {
   id: string;
@@ -126,8 +127,12 @@ export default function PatientLayout({
             if (prefs?.darkMode !== undefined) {
               setTheme(prefs.darkMode ? "dark" : "light");
             }
-            if (prefs?.language) setLanguage(prefs.language);
-            if (prefs?.timeZone) setTimeZone(prefs.timeZone);
+            if (prefs?.language && !localStorage.getItem("pulmoai-language")) {
+              setLanguage(prefs.language);
+            }
+            if (prefs?.timeZone && !localStorage.getItem("pulmoai-timezone")) {
+              setTimeZone(prefs.timeZone);
+            }
           })
           .catch(() => {});
       } catch (err: any) {
@@ -209,7 +214,7 @@ export default function PatientLayout({
         <div className="flex flex-col items-center gap-2">
           <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
           <p className="text-xs font-semibold text-slate-500">
-            Verifying session...
+            {t("verifyingSession", "Verifying session...")}
           </p>
         </div>
       </div>
@@ -234,7 +239,8 @@ export default function PatientLayout({
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <LanguageDropdown />
             <div ref={notifRef} className="relative">
               <button
                 type="button"
@@ -243,7 +249,7 @@ export default function PatientLayout({
                   setNotifOpen(nextOpen);
                   if (nextOpen) loadNotifications();
                 }}
-                aria-label="Notifications"
+                aria-label={t("notifications", "Notifications")}
                 className="relative p-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors cursor-pointer"
               >
                 <Bell className="w-4 h-4" />
@@ -257,11 +263,11 @@ export default function PatientLayout({
                   <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-slate-900">
-                        Notifications
+                        {t("notifications", "Notifications")}
                       </span>
                       {unreadCount > 0 && (
                         <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-600">
-                          {unreadCount} unread
+                          {unreadCount} {t("unread", "unread")}
                         </span>
                       )}
                     </div>
@@ -272,7 +278,7 @@ export default function PatientLayout({
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
                       >
                         <CheckCheck className="w-3.5 h-3.5" />
-                        Mark all read
+                        {t("markAllRead", "Mark all read")}
                       </button>
                     )}
                   </div>
@@ -280,11 +286,11 @@ export default function PatientLayout({
                   <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
                     {notifLoading && notifications.length === 0 ? (
                       <div className="py-6 text-center text-xs text-slate-500">
-                        Loading notifications...
+                        {t("loadingNotifications", "Loading notifications...")}
                       </div>
                     ) : notifications.length === 0 ? (
                       <div className="py-8 text-center text-xs text-slate-500">
-                        No notifications yet.
+                        {t("noNotificationsYet", "No notifications yet.")}
                       </div>
                     ) : (
                       notifications.map((item) => (

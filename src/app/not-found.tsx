@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, ArrowLeft, Home } from "lucide-react";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function NotFound() {
   const router = useRouter();
+  const { t } = useLocale();
 
   const handleGoBack = () => {
 
@@ -39,12 +41,12 @@ export default function NotFound() {
 
         {/* Title */}
         <h2 className="text-xl sm:text-2xl font-bold text-slate-900 mb-3 tracking-tight">
-          Page Not Found
+          {t("pageNotFound", "Page Not Found")}
         </h2>
 
         {/* Description */}
         <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-8 max-w-sm mx-auto">
-          The medical record, link, or page you are trying to access might have been moved, deleted, or is temporarily unavailable.
+          {t("pageNotFoundDesc", "The medical record, link, or page you are trying to access might have been moved, deleted, or is temporarily unavailable.")}
         </p>
 
         {/* Action Buttons */}
@@ -54,7 +56,7 @@ export default function NotFound() {
             className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs sm:text-sm uppercase bg-linear-to-r from-[#2F80ED] to-[#14B8A6] hover:opacity-95 text-white font-bold py-3.5 px-6 rounded-xl shadow-lg shadow-blue-500/25 transition-all duration-200 cursor-pointer"
           >
             <Home className="w-4 h-4" />
-            Go To Home
+            {t("goToHome", "Go To Home")}
           </Link>
           
           <button
@@ -62,7 +64,7 @@ export default function NotFound() {
             className="w-full sm:w-auto flex items-center justify-center gap-2 text-xs sm:text-sm uppercase bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 px-6 rounded-xl transition-all duration-200 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            Go Back
+            {t("goBack", "Go Back")}
           </button>
         </div>
 

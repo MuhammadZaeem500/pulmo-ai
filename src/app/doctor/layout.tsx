@@ -9,6 +9,7 @@ import { authService } from "@/services/auth.service";
 import PortalNotificationBell from "@/components/common/PortalNotificationBell";
 import { useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 
 export default function DoctorLayout({
   children,
@@ -63,8 +64,12 @@ export default function DoctorLayout({
             if (prefs?.theme || prefs?.darkMode !== undefined) {
               setTheme((prefs.theme || (prefs.darkMode ? "dark" : "light")) as AppTheme);
             }
-            if (prefs?.language) setLanguage(prefs.language);
-            if (prefs?.timeZone) setTimeZone(prefs.timeZone);
+            if (prefs?.language && !localStorage.getItem("pulmoai-language")) {
+              setLanguage(prefs.language);
+            }
+            if (prefs?.timeZone && !localStorage.getItem("pulmoai-timezone")) {
+              setTimeZone(prefs.timeZone);
+            }
           })
           .catch(() => {});
       } catch (err) {
@@ -80,7 +85,7 @@ export default function DoctorLayout({
       <div className="flex h-screen w-screen items-center justify-center bg-white">
         <div className="flex flex-col items-center gap-2">
           <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
-          <p className="text-xs font-semibold text-slate-500">Verifying session...</p>
+          <p className="text-xs font-semibold text-slate-500">{t("verifyingSession", "Verifying session...")}</p>
         </div>
       </div>
     );
@@ -105,7 +110,8 @@ export default function DoctorLayout({
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <LanguageDropdown />
             <PortalNotificationBell baseUrl="/doctor/notifications" />
             
             {/* Live Doctor Initials Avatar */}

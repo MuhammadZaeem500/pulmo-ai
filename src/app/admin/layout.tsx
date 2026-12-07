@@ -8,6 +8,7 @@ import PortalNotificationBell from "@/components/common/PortalNotificationBell";
 import api from "@/services/api";
 import { useTheme, type AppTheme, type SidebarWidthMode } from "@/components/providers/ThemeProvider";
 import { useLocale, type AppDateFormat } from "@/components/providers/LocaleProvider";
+import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 
 export default function AdminLayout({
   children,
@@ -34,9 +35,15 @@ export default function AdminLayout({
           const s = res?.data?.settings || res?.data;
           if (s?.theme) setTheme(s.theme as AppTheme);
           if (s?.sidebarWidth) setSidebarWidth(s.sidebarWidth as SidebarWidthMode);
-          if (s?.language) setLanguage(s.language);
-          if (s?.timeZone) setTimeZone(s.timeZone);
-          if (s?.dateFormat) setDateFormat(s.dateFormat as AppDateFormat);
+          if (s?.language && !localStorage.getItem("pulmoai-language")) {
+            setLanguage(s.language);
+          }
+          if (s?.timeZone && !localStorage.getItem("pulmoai-timezone")) {
+            setTimeZone(s.timeZone);
+          }
+          if (s?.dateFormat && !localStorage.getItem("pulmoai-dateformat")) {
+            setDateFormat(s.dateFormat as AppDateFormat);
+          }
         })
         .catch(() => {});
     }
@@ -48,7 +55,7 @@ export default function AdminLayout({
       <div className="flex h-screen w-screen items-center justify-center bg-[#F8FAFC]">
         <div className="flex flex-col items-center gap-2">
           <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <p className="text-xs font-semibold text-slate-500">Verifying session...</p>
+          <p className="text-xs font-semibold text-slate-500">{t("verifyingSession", "Verifying session...")}</p>
         </div>
       </div>
     );
@@ -76,16 +83,17 @@ export default function AdminLayout({
               <Menu className="w-5 h-5" />
             </button>
             <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-slate-500">
-              <span>Admin</span>
+              <span>{t("adminLabel", "Admin")}</span>
               <span className="text-slate-300">/</span>
-              <span className="text-slate-900">Dashboard</span>
+              <span className="text-slate-900">{t("dashboard", "Dashboard")}</span>
             </div>
             <span className="sm:hidden font-extrabold text-slate-900 text-sm tracking-tight">
               {t("adminPortal", "PulmoAI Admin")}
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
+            <LanguageDropdown />
             <PortalNotificationBell
               baseUrl="/admin/notifications"
               viewAllHref="/admin/notifications"
@@ -95,8 +103,8 @@ export default function AdminLayout({
                 AD
               </div>
               <div className="hidden sm:block">
-                <h4 className="text-xs font-bold text-slate-900 leading-tight">Admin User</h4>
-                <p className="text-[10px] text-slate-400 font-semibold tracking-wide uppercase">Super Admin</p>
+                <h4 className="text-xs font-bold text-slate-900 leading-tight">{t("adminUser", "Admin User")}</h4>
+                <p className="text-[10px] text-slate-400 font-semibold tracking-wide uppercase">{t("superAdmin", "Super Admin")}</p>
               </div>
             </div>
           </div>
