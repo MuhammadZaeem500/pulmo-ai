@@ -15,14 +15,14 @@ export const consultationService = {
     return response.data;
   },
 
-  async createNote(noteData: any) {
+  async createNote(noteData: Record<string, unknown>) {
     const response = await api.post('/doctor/consultation-notes', noteData, {
       headers: getAuthHeader(),
     });
     return response.data;
   },
 
-  async updateNote(id: string, noteData: any) {
+  async updateNote(id: string, noteData: Record<string, unknown>) {
     const response = await api.patch(`/doctor/consultation-notes/${id}`, noteData, {
       headers: getAuthHeader(),
     });

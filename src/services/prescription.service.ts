@@ -29,7 +29,7 @@ export const prescriptionService = {
     return response.data;
   },
 
-  async createPrescription(data: any) {
+  async createPrescription(data: Record<string, unknown>) {
     const response = await api.post('/doctor/prescriptions', data, {
       headers: getAuthHeader(),
     });

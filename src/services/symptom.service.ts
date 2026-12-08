@@ -6,7 +6,7 @@ export const symptomService = {
     return response.data; 
   },
 
-  async createAssessment(dto: any) {
+  async createAssessment(dto: Record<string, unknown>) {
     const response = await api.post('/patient/symptoms', dto);
     return response.data;
   },

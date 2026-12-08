@@ -12,12 +12,12 @@ export const medicalRecordsService = {
     return response.data;
   },
 
-  async createRecord(dto: any) {
+  async createRecord(dto: Record<string, unknown>) {
     const response = await api.post('/medical-records/intake', dto);
     return response.data;
   },
 
-  async updateRecord(id: string, dto: any) {
+  async updateRecord(id: string, dto: Record<string, unknown>) {
     const response = await api.patch(`/medical-records/records/${id}`, dto);
     return response.data;
   },

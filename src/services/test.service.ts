@@ -6,7 +6,7 @@ export const testService = {
     return response.data;
   },
 
-  async createTest(data: any) {
+  async createTest(data: Record<string, unknown>) {
     const response = await api.post('/doctor/tests', data);
     return response.data;
   },

@@ -17,8 +17,8 @@ export async function resolveBearerToken(forceRefresh = false): Promise<string |
     const auth = getFirebaseAuth();
     if (auth) {
       // Wait for Firebase to finish restoring authenticated user from storage
-      if (typeof (auth as any).authStateReady === 'function') {
-        await (auth as any).authStateReady();
+      if ('authStateReady' in auth && typeof auth.authStateReady === 'function') {
+        await auth.authStateReady();
       }
       const currentUser = auth.currentUser;
       if (currentUser) {

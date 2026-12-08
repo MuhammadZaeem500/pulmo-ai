@@ -1,3 +1,5 @@
+import type { LucideIcon } from "lucide-react";
+
 export interface Clinic {
   id: number;
   name: string;
@@ -28,7 +30,7 @@ export interface Notification {
   type: "Verification" | "Security" | "System" | "Update";
   isRead: boolean;
   isUrgent?: boolean;
-  icon: any;
+  icon: LucideIcon;
   badgeBg: string;
   borderColor?: string;
 }
@@ -40,7 +42,7 @@ export interface ReportItem {
   lastDate: string;
   fileSize: string;
   status: string;
-  icon: any;
+  icon: LucideIcon;
   buttonBg: string;
   buttonText: string;
 }
@@ -59,7 +61,7 @@ export interface SecurityAlert {
   status: "Open" | "Investigating" | "Resolved";
   description: string;
   date: string;
-  icon: any;
+  icon: LucideIcon;
 }
 
 export interface User {
@@ -100,7 +102,7 @@ export interface SecurityAlert {
   status: "Open" | "Investigating" | "Resolved";
   description: string;
   date: string;
-  icon: any;
+  icon: LucideIcon;
 }
 
 export interface User {

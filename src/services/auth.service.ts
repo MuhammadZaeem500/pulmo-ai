@@ -17,7 +17,7 @@ export interface AuthUser {
   email?: string | null;
   fullName?: string | null;
   role?: 'ADMIN' | 'DOCTOR' | 'PATIENT' | 'USER';
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface LoginParams {
@@ -30,11 +30,80 @@ export interface SocialLoginParams {
   expectedRole?: 'ADMIN' | 'DOCTOR' | 'PATIENT';
 }
 
+export interface PatientSignupInput {
+  fullName: string;
+  email: string;
+  phone?: string;
+  gender?: string;
+  bloodGroup?: string;
+  age?: string | number;
+  password: string;
+}
+
+export interface DoctorSignupInput {
+  firstName?: string;
+  lastName?: string;
+  email: string;
+  phone?: string;
+  password: string;
+  pmdcNumber?: string;
+  specialty?: string;
+  hospital?: string;
+  qualifications?: string;
+  experience?: string | number;
+  medicalRegNumber?: string;
+  firebaseUid?: string;
+  idToken?: string;
+  otp?: string;
+  cnicFront?: File | null;
+  cnicBack?: File | null;
+  practiceLicense?: File | null;
+  pmdcCertificate?: File | null;
+}
+
+export interface AdminSignupInput {
+  fullName: string;
+  email: string;
+  organization?: string;
+  role?: string;
+  password: string;
+}
+
+interface AuthErrorLike {
+  code?: string;
+  message?: string;
+  response?: {
+    status?: number;
+    data?: {
+      message?: string;
+    };
+  };
+}
+
+interface BackendAuthPayload {
+  user?: AuthUser;
+  role?: string;
+  accessToken?: string;
+  [key: string]: unknown;
+}
+
+function asAuthError(error: unknown): AuthErrorLike {
+  return typeof error === 'object' && error !== null ? (error as AuthErrorLike) : {};
+}
+
+function normalizeAuthRole(role: string): AuthUser['role'] {
+  const upper = role.toUpperCase();
+  if (upper === 'ADMIN' || upper === 'DOCTOR' || upper === 'PATIENT' || upper === 'USER') {
+    return upper;
+  }
+  return 'PATIENT';
+}
+
 export const authService = {
   /**
    * Synchronize auth tokens and roles across cookies and localStorage
    */
-  setAuthSession(token: string, role?: string, user?: any) {
+  setAuthSession(token: string, role?: string, user?: AuthUser | null) {
     if (typeof window === 'undefined') return;
 
     localStorage.setItem('accessToken', token);
@@ -105,11 +174,12 @@ export const authService = {
   /**
    * Friendly error translation for Firebase Auth error codes and API errors
    */
-  formatAuthError(error: any): string {
+  formatAuthError(error: unknown): string {
     if (!error) return 'An unexpected error occurred.';
 
-    const code = error.code || '';
-    const message = error.response?.data?.message || error.message || '';
+    const err = asAuthError(error);
+    const code = err.code || '';
+    const message = err.response?.data?.message || err.message || '';
 
     // Check for "user not found" in various places
     const isUserNotFound =
@@ -117,7 +187,7 @@ export const authService = {
       message.toLowerCase().includes('user not found') ||
       message.toLowerCase().includes('account does not exist') ||
       message.toLowerCase().includes('account was deleted') ||
-      (error.response?.status === 400 && message.includes('User not found'));
+      (err.response?.status === 400 && message.includes('User not found'));
 
     switch (code) {
       case 'auth/invalid-credential':
@@ -156,17 +226,17 @@ export const authService = {
    */
   async login({ email, password, expectedRole }: LoginParams) {
     const auth = getFirebaseAuth();
-    let firebaseUser: any = null;
+    let firebaseUser: Awaited<ReturnType<typeof signInWithEmailAndPassword>>['user'] | null = null;
     let idToken = '';
-    let firebaseAuthError: any = null;
+    let firebaseAuthError: unknown = null;
 
     if (auth) {
       try {
         const credential = await signInWithEmailAndPassword(auth, email, password);
         firebaseUser = credential.user;
         idToken = await firebaseUser.getIdToken();
-      } catch (err: any) {
-        const code = err?.code || '';
+      } catch (err: unknown) {
+        const code = asAuthError(err).code || '';
         const canFallbackToBackend =
           code === 'auth/invalid-credential' ||
           code === 'auth/user-not-found' ||
@@ -179,9 +249,9 @@ export const authService = {
     }
 
     // 2. Synchronize / authenticate with backend API
-    let backendData: any = null;
+    let backendData: BackendAuthPayload | null = null;
     try {
-      const response = await api.post(
+      const response = await api.post<BackendAuthPayload>(
         '/auth/sign-in',
         {
           email,
@@ -199,14 +269,15 @@ export const authService = {
           : undefined,
       );
       backendData = response.data;
-    } catch (err: any) {
-      if (err.response?.status === 401 || err.response?.status === 403) {
-        throw firebaseAuthError && !err.response?.data?.message ? firebaseAuthError : err;
+    } catch (err: unknown) {
+      const parsedErr = asAuthError(err);
+      if (parsedErr.response?.status === 401 || parsedErr.response?.status === 403) {
+        throw firebaseAuthError && !parsedErr.response?.data?.message ? firebaseAuthError : err;
       }
       if (!firebaseUser) {
         throw firebaseAuthError || err;
       }
-      console.warn('Backend /auth/sign-in notice:', err?.response?.data || err?.message);
+      console.warn('Backend /auth/sign-in notice:', parsedErr.response?.data || parsedErr.message);
     }
 
     const role =
@@ -225,7 +296,7 @@ export const authService = {
       uid: firebaseUser?.uid,
       email: firebaseUser?.email || email,
       fullName: firebaseUser?.displayName || email.split('@')[0],
-      role: role as any,
+      role: normalizeAuthRole(role),
     };
 
     // 3. Persist session for middleware and API clients
@@ -254,9 +325,9 @@ export const authService = {
     const firebaseUser = credential.user;
     const idToken = await firebaseUser.getIdToken();
 
-    let backendData: any = null;
+    let backendData: BackendAuthPayload | null = null;
     try {
-      const response = await api.post(
+      const response = await api.post<BackendAuthPayload>(
         '/auth/social-sync',
         {
           idToken,
@@ -272,11 +343,12 @@ export const authService = {
         },
       );
       backendData = response.data;
-    } catch (err: any) {
-      if (err.response?.status === 401 || err.response?.status === 403) {
+    } catch (err: unknown) {
+      const parsedErr = asAuthError(err);
+      if (parsedErr.response?.status === 401 || parsedErr.response?.status === 403) {
         throw err;
       }
-      console.warn('Backend /auth/social-sync notice:', err?.response?.data || err?.message);
+      console.warn('Backend /auth/social-sync notice:', parsedErr.response?.data || parsedErr.message);
     }
 
     const role =
@@ -291,16 +363,16 @@ export const authService = {
       uid: firebaseUser.uid,
       email: firebaseUser.email,
       fullName: firebaseUser.displayName,
-      role: role as any,
+      role: normalizeAuthRole(role),
     };
 
     this.setAuthSession(activeToken, role, userProfile);
 
     return {
+      ...backendData,
       user: userProfile,
       accessToken: activeToken,
       idToken,
-      ...backendData,
     };
   },
 
@@ -318,9 +390,9 @@ export const authService = {
     const firebaseUser = credential.user;
     const idToken = await firebaseUser.getIdToken();
 
-    let backendData: any = null;
+    let backendData: BackendAuthPayload | null = null;
     try {
-      const response = await api.post(
+      const response = await api.post<BackendAuthPayload>(
         '/auth/social-sync',
         {
           idToken,
@@ -336,11 +408,12 @@ export const authService = {
         },
       );
       backendData = response.data;
-    } catch (err: any) {
-      if (err.response?.status === 401 || err.response?.status === 403) {
+    } catch (err: unknown) {
+      const parsedErr = asAuthError(err);
+      if (parsedErr.response?.status === 401 || parsedErr.response?.status === 403) {
         throw err;
       }
-      console.warn('Backend /auth/social-sync notice:', err?.response?.data || err?.message);
+      console.warn('Backend /auth/social-sync notice:', parsedErr.response?.data || parsedErr.message);
     }
 
     const role =
@@ -355,23 +428,23 @@ export const authService = {
       uid: firebaseUser.uid,
       email: firebaseUser.email,
       fullName: firebaseUser.displayName,
-      role: role as any,
+      role: normalizeAuthRole(role),
     };
 
     this.setAuthSession(activeToken, role, userProfile);
 
     return {
+      ...backendData,
       user: userProfile,
       accessToken: activeToken,
       idToken,
-      ...backendData,
     };
   },
 
   /**
    * Register a new patient
    */
-  async signupPatient(data: any) {
+  async signupPatient(data: PatientSignupInput) {
     const auth = getFirebaseAuth();
     if (!auth) {
       throw new Error('Firebase Auth is not available.');
@@ -421,7 +494,7 @@ export const authService = {
         },
       });
       return response.data;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Backend patient signup error:', err);
       throw err;
     }
@@ -458,7 +531,7 @@ export const authService = {
   /**
    * Register a new doctor with verification documents
    */
-  async signupDoctor(data: any) {
+  async signupDoctor(data: DoctorSignupInput) {
     const auth = getFirebaseAuth();
     if (!auth) {
       throw new Error('Firebase Auth is not available.');
@@ -538,7 +611,7 @@ export const authService = {
       this.clearAuthSession();
 
       return response.data;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Backend doctor signup error:', err);
       throw err;
     }
@@ -547,7 +620,7 @@ export const authService = {
   /**
    * Register a new admin
    */
-  async signupAdmin(data: any) {
+  async signupAdmin(data: AdminSignupInput) {
     const auth = getFirebaseAuth();
     if (!auth) {
       throw new Error('Firebase Auth is not available.');
@@ -593,7 +666,7 @@ export const authService = {
         },
       });
       return response.data;
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Backend admin signup error:', err);
       throw err;
     }

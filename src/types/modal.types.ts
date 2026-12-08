@@ -14,9 +14,38 @@ export interface ModalProps {
   maxWidth?: string;
 }
 
+export interface ConsultationNoteRecord {
+  id: string;
+  patientId?: string;
+  patientName?: string;
+  diagnosis?: string;
+  primarySymptom?: string;
+  status?: string;
+  urgency?: string;
+  medicalHistory?: string;
+  notes?: string;
+  date?: string;
+  [key: string]: unknown;
+}
+
+export interface MedicalRecordEntry {
+  id: string;
+  primarySymptom?: string;
+  durationInDays?: number;
+  diagnosis?: string;
+  symptomsDiscussed?: string;
+  recommendations?: string;
+  confidenceScore?: number;
+  urgencyLevel?: string;
+  urgency?: string;
+  medicalHistory?: string;
+  createdAt?: string;
+  [key: string]: unknown;
+}
+
 export interface EditNoteModalProps extends BaseModalProps {
-  onSave: (savedNote: any) => void;
-  noteToEdit?: any | null;
+  onSave: (savedNote: ConsultationNoteRecord) => void;
+  noteToEdit?: ConsultationNoteRecord | null;
 }
 
 export interface ActionModalProps extends BaseModalProps {
@@ -24,14 +53,14 @@ export interface ActionModalProps extends BaseModalProps {
 }
 
 export interface AddMedicalRecordModalProps extends BaseModalProps {
-  onSave: (newRecord: any) => void;
+  onSave: (newRecord: MedicalRecordEntry) => void;
 }
 
 export interface ConsultationNoteModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (savedNote: any) => void;
-  noteToEdit?: any | null;
+  onSave: (savedNote: ConsultationNoteRecord) => void;
+  noteToEdit?: ConsultationNoteRecord | null;
 }
 
 export interface SecurityAlertModalProps {

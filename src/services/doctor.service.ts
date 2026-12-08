@@ -70,7 +70,7 @@ export const doctorSettingsService = {
     return response.data.data;
   },
 
-  async updatePreferences(dto: any) {
+  async updatePreferences(dto: Record<string, unknown>) {
     const response = await api.patch('/doctor/settings/preferences', dto, {
       headers: getAuthHeader(),
     });

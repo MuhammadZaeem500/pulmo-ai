@@ -6,7 +6,7 @@ export const profileService = {
     return response.data;
   },
 
-  async updateProfile(data: any) {
+  async updateProfile(data: Record<string, unknown>) {
     const response = await api.patch('/doctor/profile', data);
     return response.data;
   },
