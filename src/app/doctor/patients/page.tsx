@@ -5,15 +5,36 @@ import DashboardCard from "@/components/common/DashboardCard";
 import Modal from "@/components/common/Modal";
 import { Search, ChevronRight, Loader2, Calendar, Activity, User, Heart, Cake } from "lucide-react";
 import { doctorService } from "@/services/doctor.service";
+import { getErrorMessage } from "@/lib/error";
+
+interface DoctorPatientRecord {
+  id?: string;
+  name: string;
+  initials?: string;
+  details?: string;
+  primarySymptom?: string;
+  severity?: string;
+  statusColor?: string;
+  status?: string;
+  age?: number | string;
+  gender?: string;
+  dateOfBirth?: string;
+  lastVisit?: string;
+  condition?: string;
+  email?: string;
+  phone?: string;
+  bloodGroup?: string;
+  recentNotes?: string;
+}
 
 export default function DoctorPatientsPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [patients, setPatients] = useState<any[]>([]);
+  const [patients, setPatients] = useState<DoctorPatientRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   // Modal State
-  const [selectedPatient, setSelectedPatient] = useState<any | null>(null);
+  const [selectedPatient, setSelectedPatient] = useState<DoctorPatientRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
@@ -23,8 +44,8 @@ export default function DoctorPatientsPage() {
         const data = await doctorService.getPatients(searchQuery);
         setPatients(data);
         setError("");
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Failed to load patients.");
+      } catch (err: unknown) {
+        setError(getErrorMessage(err, "Failed to load patients."));
       } finally {
         setLoading(false);
       }
@@ -37,7 +58,7 @@ export default function DoctorPatientsPage() {
     return () => clearTimeout(timeoutId);
   }, [searchQuery]);
 
-  const handleOpenPatientDetails = (patient: any) => {
+  const handleOpenPatientDetails = (patient: DoctorPatientRecord) => {
     setSelectedPatient(patient);
     setIsModalOpen(true);
   };

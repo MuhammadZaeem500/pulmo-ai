@@ -15,6 +15,17 @@ import {
 } from "lucide-react";
 import { Notification } from "@/types/admin.types";
 import api from "@/services/api";
+import { getErrorMessage } from "@/lib/error";
+
+interface RawAdminNotification {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  type: Notification["type"];
+  isRead: boolean;
+  isUrgent?: boolean;
+}
 
 export default function AdminNotificationsPage() {
   const [activeTab, setActiveTab] = useState<"All" | "Unread" | "Read" | "Verification" | "Security" | "System" | "Update">("All");
@@ -29,7 +40,7 @@ export default function AdminNotificationsPage() {
         const res = await api.get('/admin/notifications');
         const data = res.data.notifications || res.data;
 
-        const mapped = data.map((item: any) => {
+        const mapped = (data as RawAdminNotification[]).map((item) => {
           let icon = Info;
           let badgeBg = "bg-teal-50 text-teal-600";
           let borderColor = "";
@@ -56,8 +67,8 @@ export default function AdminNotificationsPage() {
         });
 
         setNotifications(mapped);
-      } catch (err: any) {
-        setError(err.message || "Failed to load notifications.");
+      } catch (err: unknown) {
+        setError(getErrorMessage(err, "Failed to load notifications."));
       } finally {
         setLoading(false);
       }

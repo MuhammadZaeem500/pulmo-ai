@@ -6,7 +6,7 @@ import SettingSectionCard from "@/components/common/SettingSectionCard";
 import SettingToggleItem from "@/components/common/SettingToggleItem";
 import { authService } from "@/services/auth.service";
 import { useTheme } from "@/components/providers/ThemeProvider";
-import { useSettings } from "@/components/providers/SettingsProvider";
+import { useSettings, type UserPreferences } from "@/components/providers/SettingsProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useToast } from "@/hooks/useToast";
 import { ToastContainer } from "@/components/ui/ToastContainer";
@@ -20,7 +20,7 @@ function ChangePasswordModal({
   onClose: () => void;
   onSuccess: (title: string, message?: string) => void;
 }) {
-  const { changePassword, saving, error: contextError } = useSettings();
+  const { changePassword, saving } = useSettings();
   const [current, setCurrent] = useState("");
   const [next, setNext]       = useState("");
   const [confirm, setConfirm] = useState("");
@@ -43,8 +43,9 @@ function ChangePasswordModal({
       await changePassword(current, next);
       onSuccess("Password Changed", "Your password has been updated successfully!");
       onClose();
-    } catch (err: any) {
-      setLocalError(err?.message || "Failed to change password.");
+    } catch (err: unknown) {
+      const errorObj = err as { message?: string };
+      setLocalError(errorObj?.message || "Failed to change password.");
     }
   };
 
@@ -82,8 +83,8 @@ function ChangePasswordModal({
             </div>
           ))}
 
-          {(localError || contextError) && (
-            <p className="text-xs text-rose-600 font-medium">{localError || contextError}</p>
+          {localError && (
+            <p className="text-xs text-rose-600 font-medium">{localError}</p>
           )}
 
           <div className="flex gap-3 pt-1">
@@ -115,29 +116,29 @@ export default function SettingsPage() {
   const { setTheme } = useTheme();
   const { preferences, loading, saving, updatePreference, deleteAccount } = useSettings();
   const { setLanguage, setTimeZone } = useLocale();
-  const { toasts, removeToast, success, error, warning, loading: showLoading } = useToast();
+  const { toasts, removeToast, success, error, loading: showLoading } = useToast();
   const [showPwModal, setShowPwModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showFinalConfirm, setShowFinalConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // ── Handle preference toggle ───────────────────────────────────────────────
-  const handleToggle = async (key: string, currentValue: boolean) => {
+  const handleToggle = async (key: keyof UserPreferences, currentValue: boolean) => {
     try {
-      await updatePreference(key as any, !currentValue);
+      await updatePreference(key, !currentValue);
       // Update theme globally if darkMode changed
       if (key === "darkMode") {
         setTheme(!currentValue ? "dark" : "light");
       }
-    } catch (error) {
-      console.error("Failed to toggle preference", error);
+    } catch (err) {
+      console.error("Failed to toggle preference", err);
     }
   };
 
   // ── Handle dropdown change ─────────────────────────────────────────────────
-  const handleSelectChange = async (key: string, value: string) => {
+  const handleSelectChange = async (key: keyof UserPreferences, value: string) => {
     try {
-      await updatePreference(key as any, value);
+      await updatePreference(key, value as UserPreferences[typeof key]);
       
       // Update locale providers for real-time translation updates
       if (key === "language") {
@@ -145,8 +146,8 @@ export default function SettingsPage() {
       } else if (key === "timeZone") {
         setTimeZone(value);
       }
-    } catch (error) {
-      console.error("Failed to update preference", error);
+    } catch (err) {
+      console.error("Failed to update preference", err);
     }
   };
 
@@ -184,12 +185,13 @@ export default function SettingsPage() {
       setTimeout(() => {
         window.location.href = "/auth/patient/sign-in";
       }, 2000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to delete account", err);
       setIsDeleting(false);
+      const errorObj = err as { message?: string };
       error(
         "Failed to Delete Account",
-        err?.message || "An error occurred while deleting your account. Please try again or contact support."
+        errorObj?.message || "An error occurred while deleting your account. Please try again or contact support."
       );
     }
   };

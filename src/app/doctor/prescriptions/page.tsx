@@ -1,18 +1,37 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
 import { Search, Plus, Pill, CheckCircle2, Loader2, Trash2 } from "lucide-react";
 import { prescriptionService } from "@/services/prescription.service";
 import AddPrescriptionModal from "@/components/common/AddPrescriptionModal";
+import { getErrorMessage } from "@/lib/error";
+
+interface DoctorMedicationItem {
+  name: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+}
+
+interface DoctorPrescriptionItem {
+  id: string;
+  initials?: string;
+  patient: string;
+  date: string;
+  medsCount: string;
+  status: string;
+  note?: string;
+  medicationsList?: DoctorMedicationItem[];
+}
 
 export default function DoctorPrescriptionsPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [prescriptions, setPrescriptions] = useState<any[]>([]);
+  const [prescriptions, setPrescriptions] = useState<DoctorPrescriptionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const fetchPrescriptions = async () => {
+  const fetchPrescriptions = useCallback(async () => {
     try {
       setLoading(true);
       console.log("-> Fetching prescriptions for query:", searchQuery);
@@ -24,25 +43,27 @@ export default function DoctorPrescriptionsPage() {
       console.log("-> Processed prescription items to display:", items);
 
       setPrescriptions(items);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("-> Failed to load prescriptions:", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchQuery]);
 
   useEffect(() => {
-    const timer = setTimeout(fetchPrescriptions, 300);
+    const timer = setTimeout(() => {
+      void fetchPrescriptions();
+    }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [fetchPrescriptions]);
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this prescription?")) {
       try {
         await prescriptionService.deletePrescription(id);
         setPrescriptions((prev) => prev.filter((rx) => rx.id !== id));
-      } catch (err: any) {
-        alert(err.response?.data?.message || "Failed to delete prescription.");
+      } catch (err: unknown) {
+        alert(getErrorMessage(err, "Failed to delete prescription."));
       }
     }
   };
@@ -108,7 +129,7 @@ export default function DoctorPrescriptionsPage() {
               </div>
 
               <div className="space-y-3 mb-4">
-                {rx.medicationsList?.map((med: any, medIdx: number) => (
+                {rx.medicationsList?.map((med, medIdx: number) => (
                   <div key={medIdx} className="flex items-start justify-between p-2.5 rounded-xl bg-slate-50/60 border border-slate-100">
                     <div className="flex items-start gap-2.5">
                       <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 mt-0.5">

@@ -15,46 +15,84 @@ import {
   Trash2,
 } from "lucide-react";
 import { medicalRecordsService } from "@/services/medical-records.service";
+import { MedicalRecordEntry } from "@/types/modal.types";
+import { getErrorMessage } from "@/lib/error";
+
+interface ConsultationHistoryItem {
+  id: string;
+  diagnosis?: string;
+  notes?: string;
+  chiefComplaint?: string;
+  visitNotes?: string;
+  primarySymptom?: string;
+  doctor?: string;
+  createdAt?: string;
+}
+
+interface DiagnosticTestHistoryItem {
+  id: string;
+  testName?: string;
+  name?: string;
+  description?: string;
+  status?: string;
+  createdAt?: string;
+}
+
+interface HistoryModalItem {
+  id: string;
+  type: string;
+  createdAt?: string;
+  diagnosis?: string;
+  primarySymptom?: string;
+  chiefComplaint?: string;
+  visitNotes?: string;
+  testName?: string;
+  status?: string;
+  description?: string;
+  urgencyLevel?: string;
+  urgency?: string;
+  recommendations?: string;
+  medicalHistory?: string;
+}
 
 export default function MedicalHistory() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [medicalRecords, setMedicalRecords] = useState<any[]>([]);
-  const [consultations, setConsultations] = useState<any[]>([]);
-  const [tests, setTests] = useState<any[]>([]);
-  const [medicalFiles, setMedicalFiles] = useState<any[]>([]);
+  const [medicalRecords, setMedicalRecords] = useState<MedicalRecordEntry[]>([]);
+  const [consultations, setConsultations] = useState<ConsultationHistoryItem[]>([]);
+  const [tests, setTests] = useState<DiagnosticTestHistoryItem[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   // Modals state
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<any | null>(null);
+  const [selectedItem, setSelectedItem] = useState<HistoryModalItem | null>(null);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
-  const [recordToEdit, setRecordToEdit] = useState<any | null>(null);
+  const [recordToEdit, setRecordToEdit] = useState<MedicalRecordEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchHistory = async () => {
-    try {
-      setLoading(true);
-      const data = await medicalRecordsService.getCompleteHistory();
-      setMedicalRecords(data?.medicalRecords || []);
-      setConsultations(data?.consultations || []);
-      setTests(data?.tests || []);
-      setMedicalFiles(data?.medicalFiles || []);
-    } catch (err: any) {
-      setError(
-        err.response?.data?.message || "Failed to load medical history.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchHistory();
+    let active = true;
+    (async () => {
+      try {
+        const data = await medicalRecordsService.getCompleteHistory();
+        if (active) {
+          setMedicalRecords(data?.medicalRecords || []);
+          setConsultations(data?.consultations || []);
+          setTests(data?.tests || []);
+        }
+      } catch (err: unknown) {
+        if (active) setError(getErrorMessage(err, "Failed to load medical history."));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleSaveRecord = (savedRecord: any) => {
+  const handleSaveRecord = (savedRecord: MedicalRecordEntry) => {
     setMedicalRecords((prevRecords) => {
       const index = prevRecords.findIndex((r) => r.id === savedRecord.id);
       if (index >= 0) {
@@ -66,8 +104,59 @@ export default function MedicalHistory() {
     });
   };
 
-  const handleOpenDetails = (item: any, type: string) => {
-    setSelectedItem({ ...item, type });
+  const handleOpenDetails = (
+    item: MedicalRecordEntry | ConsultationHistoryItem | DiagnosticTestHistoryItem,
+    type: string
+  ) => {
+    setSelectedItem({
+      id: item.id,
+      type,
+      createdAt: typeof item.createdAt === "string" ? item.createdAt : undefined,
+      diagnosis:
+        "diagnosis" in item && typeof item.diagnosis === "string"
+          ? item.diagnosis
+          : undefined,
+      primarySymptom:
+        "primarySymptom" in item && typeof item.primarySymptom === "string"
+          ? item.primarySymptom
+          : undefined,
+      chiefComplaint:
+        "chiefComplaint" in item && typeof item.chiefComplaint === "string"
+          ? item.chiefComplaint
+          : undefined,
+      visitNotes:
+        "visitNotes" in item && typeof item.visitNotes === "string"
+          ? item.visitNotes
+          : undefined,
+      testName:
+        "testName" in item && typeof item.testName === "string"
+          ? item.testName
+          : undefined,
+      status:
+        "status" in item && typeof item.status === "string"
+          ? item.status
+          : undefined,
+      description:
+        "description" in item && typeof item.description === "string"
+          ? item.description
+          : undefined,
+      urgencyLevel:
+        "urgencyLevel" in item && typeof item.urgencyLevel === "string"
+          ? item.urgencyLevel
+          : undefined,
+      urgency:
+        "urgency" in item && typeof item.urgency === "string"
+          ? item.urgency
+          : undefined,
+      recommendations:
+        "recommendations" in item && typeof item.recommendations === "string"
+          ? item.recommendations
+          : undefined,
+      medicalHistory:
+        "medicalHistory" in item && typeof item.medicalHistory === "string"
+          ? item.medicalHistory
+          : undefined,
+    });
     setIsDetailsModalOpen(true);
   };
 
@@ -80,14 +169,15 @@ export default function MedicalHistory() {
       await medicalRecordsService.deleteRecord(recordId);
       setMedicalRecords((prev) => prev.filter((r) => r.id !== recordId));
       setIsDetailsModalOpen(false);
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to delete medical record.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to delete medical record."));
     } finally {
       setDeleting(false);
     }
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString?: string) => {
+    if (!dateString) return "—";
     return new Date(dateString).toLocaleDateString("en-US", {
       month: "short",
       day: "numeric",
@@ -189,8 +279,8 @@ export default function MedicalHistory() {
                 <MedicalRecordCard
                   key={record.id}
                   date={formatDate(record.createdAt)}
-                  diagnosis={record.diagnosis || record.primarySymptom}
-                  symptoms={record.primarySymptom}
+                  diagnosis={record.diagnosis || record.primarySymptom || "Medical Record"}
+                  symptoms={record.primarySymptom || "None specified"}
                   urgency={record.urgencyLevel || record.urgency || "Normal"}
                   urgencyLabel="Urgency Level"
                   recommendations={
@@ -269,7 +359,7 @@ export default function MedicalHistory() {
                 <MedicalRecordCard
                   key={test.id}
                   date={formatDate(test.createdAt)}
-                  diagnosis={test.testName}
+                  diagnosis={test.testName || test.name || "Diagnostic Test"}
                   symptoms={test.description || "No description provided"}
                   urgency={test.status || "Pending"}
                   urgencyLabel="Test Status"

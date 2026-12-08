@@ -20,19 +20,46 @@ import {
   Edit3
 } from "lucide-react";
 import api from "@/services/api";
+import { getErrorMessage } from "@/lib/error";
+
+interface AdminClinicRecord {
+  id: string;
+  name: string;
+  phone: string;
+  address: string;
+  city: string;
+  location: string;
+  status: "Verified" | "Pending" | "Suspended";
+  specialists: number;
+  type: string;
+  since: string;
+}
+
+interface RawAdminClinic {
+  id: string;
+  name: string;
+  phone?: string;
+  address: string;
+  city: string;
+  isActive: boolean;
+  _count?: { doctors?: number };
+  specialists?: number;
+  type?: string;
+  createdAt?: string;
+}
 
 export default function AdminClinicsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | "Verified" | "Pending" | "Suspended">("All");
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [clinics, setClinics] = useState<any[]>([]);
+  const [clinics, setClinics] = useState<AdminClinicRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [activeDropdownId, setActiveDropdownId] = useState<string | null>(null);
 
   // Edit Facility Modal State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [selectedClinic, setSelectedClinic] = useState<any>(null);
+  const [selectedClinic, setSelectedClinic] = useState<AdminClinicRecord | null>(null);
   const [editName, setEditName] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editAddress, setEditAddress] = useState("");
@@ -61,7 +88,7 @@ export default function AdminClinicsPage() {
       const res = await api.get('/admin/clinics');
       const data = res.data?.data || res.data || res;
       if (Array.isArray(data)) {
-        setClinics(data.map((c: any) => ({
+        setClinics((data as RawAdminClinic[]).map((c) => ({
           id: c.id,
           name: c.name,
           phone: c.phone || 'Not provided',
@@ -74,8 +101,8 @@ export default function AdminClinicsPage() {
           since: new Date(c.createdAt || Date.now()).toLocaleDateString("en-US", { month: 'short', year: 'numeric' })
         })));
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to load clinics.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to load clinics."));
     } finally {
       setLoading(false);
     }
@@ -101,8 +128,8 @@ export default function AdminClinicsPage() {
 
       setIsModalOpen(false);
       fetchClinics();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to create clinic.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to create clinic."));
     }
   };
 
@@ -112,8 +139,8 @@ export default function AdminClinicsPage() {
       await api.patch(`/admin/clinics/${clinicId}/status`, { isActive: newActiveState });
       setActiveDropdownId(null);
       fetchClinics();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to update clinic status.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to update clinic status."));
     }
   };
 
@@ -123,8 +150,8 @@ export default function AdminClinicsPage() {
       await api.delete(`/admin/clinics/${clinicId}`);
       setActiveDropdownId(null);
       fetchClinics();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to delete clinic.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to delete clinic."));
     }
   };
 
@@ -142,7 +169,7 @@ export default function AdminClinicsPage() {
       setIsEditModalOpen(false);
       setSelectedClinic(null);
       fetchClinics();
-    } catch (err: any) {
+    } catch {
       alert("Failed to update facility details.");
     }
   };

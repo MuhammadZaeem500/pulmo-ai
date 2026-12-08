@@ -13,9 +13,49 @@ import {
 } from "lucide-react";
 import api from "@/services/api"; 
 
+interface DoctorScheduleItem {
+  time: string;
+  name: string;
+  type: string;
+  color: string;
+  status: string;
+}
+
+interface DoctorPatientItem {
+  name: string;
+  details: string;
+  color: string;
+  status: string;
+}
+
+interface DoctorPendingNoteItem {
+  name: string;
+  diagnosis: string;
+  date: string;
+}
+
+interface DoctorRecentPrescriptionItem {
+  name: string;
+  meds: string;
+  date: string;
+}
+
+interface DoctorDashboardData {
+  metrics: {
+    todayAppointmentsCount: number;
+    activePatientsCount: number;
+    pendingNotesCount: number;
+    prescriptionsTodayCount: number;
+  };
+  appointments: DoctorScheduleItem[];
+  recentPatients: DoctorPatientItem[];
+  pendingNotes: DoctorPendingNoteItem[];
+  prescriptions: DoctorRecentPrescriptionItem[];
+}
+
 export default function DoctorDashboardPage() {
   const [loading, setLoading] = useState(true);
-  const [dashboardData, setDashboardData] = useState({
+  const [dashboardData, setDashboardData] = useState<DoctorDashboardData>({
     metrics: {
       todayAppointmentsCount: 0,
       activePatientsCount: 0,
@@ -137,7 +177,7 @@ export default function DoctorDashboardPage() {
             {dashboardData.appointments.length === 0 ? (
               <p className="text-xs text-slate-400 py-4 text-center">No appointments scheduled for today.</p>
             ) : (
-              dashboardData.appointments.map((item: any, idx: number) => (
+              dashboardData.appointments.map((item, idx: number) => (
                 <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-slate-50/60 border border-slate-100">
                   <div className="flex items-center gap-3">
                     <span className="text-xs font-bold text-slate-500 w-16">{item.time}</span>
@@ -161,7 +201,7 @@ export default function DoctorDashboardPage() {
             {dashboardData.recentPatients.length === 0 ? (
               <p className="text-xs text-slate-400 py-4 text-center">No recent patients found.</p>
             ) : (
-              dashboardData.recentPatients.map((item: any, idx: number) => (
+              dashboardData.recentPatients.map((item, idx: number) => (
                 <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-slate-50/60 border border-slate-100">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
@@ -187,7 +227,7 @@ export default function DoctorDashboardPage() {
             {dashboardData.pendingNotes.length === 0 ? (
               <p className="text-xs text-slate-400 py-4 text-center">No Clinical notes.</p>
             ) : (
-              dashboardData.pendingNotes.map((item: any, idx: number) => (
+              dashboardData.pendingNotes.map((item, idx: number) => (
                 <div key={idx} className="flex items-center justify-between p-3.5 rounded-xl bg-amber-50/30 border border-amber-100/60">
                   <div className="flex items-start gap-3">
                     <div className="p-2 rounded-lg bg-amber-100 text-amber-700 mt-0.5">
@@ -209,7 +249,7 @@ export default function DoctorDashboardPage() {
             {dashboardData.prescriptions.length === 0 ? (
               <p className="text-xs text-slate-400 py-4 text-center">No recent prescriptions.</p>
             ) : (
-              dashboardData.prescriptions.map((item: any, idx: number) => (
+              dashboardData.prescriptions.map((item, idx: number) => (
                 <div key={idx} className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50/60 border border-slate-100">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs">

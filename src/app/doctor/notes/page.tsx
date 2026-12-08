@@ -1,19 +1,20 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import DashboardCard from "@/components/common/DashboardCard";
-import { Search, ChevronRight, FileText, Plus, Loader2, Edit2, Trash2 } from "lucide-react"; // 1. Import Trash2 icon
+import { useState, useEffect, useCallback } from "react";
+import { Search, FileText, Plus, Loader2, Edit2, Trash2 } from "lucide-react";
 import { consultationService } from "@/services/consultation.service";
 import AddConsultationNoteModal from "@/components/common/AddConsultationNoteModal";
+import { ConsultationNoteRecord } from "@/types/modal.types";
+import { getErrorMessage } from "@/lib/error";
 
 export default function ConsultationNotesPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [notes, setNotes] = useState<any[]>([]);
+  const [notes, setNotes] = useState<ConsultationNoteRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedNote, setSelectedNote] = useState<any | null>(null);
+  const [selectedNote, setSelectedNote] = useState<ConsultationNoteRecord | null>(null);
 
-  const fetchNotes = async () => {
+  const fetchNotes = useCallback(async () => {
     try {
       setLoading(true);
       const data = await consultationService.getNotes(searchQuery);
@@ -23,25 +24,27 @@ export default function ConsultationNotesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchQuery]);
 
   useEffect(() => {
-    const timer = setTimeout(fetchNotes, 300);
+    const timer = setTimeout(() => {
+      void fetchNotes();
+    }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [fetchNotes]);
 
   const handleOpenCreateModal = () => {
     setSelectedNote(null);
     setIsModalOpen(true);
   };
 
-  const handleOpenEditModal = (note: any) => {
+  const handleOpenEditModal = (note: ConsultationNoteRecord) => {
     setSelectedNote(note);
     setIsModalOpen(true);
   };
 
   const handleNoteSaved = () => {
-    fetchNotes();
+    void fetchNotes();
   };
 
   // 2. Add delete note handler function
@@ -51,8 +54,8 @@ export default function ConsultationNotesPage() {
     try {
       await consultationService.deleteNote(noteId); // Ensure this method exists in your consultation.service.ts
       setNotes(notes.filter((note) => note.id !== noteId));
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to delete consultation note.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to delete consultation note."));
     }
   };
 
@@ -116,7 +119,7 @@ export default function ConsultationNotesPage() {
                 
                 {/* Delete Button */}
                 <button
-                  onClick={() => handleDeleteNote(note.id, note.patientName)}
+                  onClick={() => handleDeleteNote(note.id, note.patientName || "patient")}
                   className="p-2 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
                   title="Delete Note"
                 >

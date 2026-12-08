@@ -7,7 +7,7 @@ import Modal from "@/components/common/Modal";
 import { symptomService } from "@/services/symptom.service";
 
 export default function SymptomTrackerPage() {
-  const [symptoms, setSymptoms] = useState<any[]>([]);
+  const [symptoms, setSymptoms] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   
@@ -21,26 +21,26 @@ export default function SymptomTrackerPage() {
   });
 
   // View History Modal state
-  const [selectedAssessment, setSelectedAssessment] = useState<any | null>(null);
+  const [selectedAssessment, setSelectedAssessment] = useState<Record<string, unknown> | null>(null);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    async function fetchSymptoms() {
+      try {
+        setLoading(true);
+        const data = await symptomService.getAssessments();
+        setSymptoms(Array.isArray(data) ? data : (data as { data?: unknown[] })?.data || []);
+      } catch (err: unknown) {
+        const errorObj = err as { response?: { data?: { message?: string } } };
+        setError(errorObj.response?.data?.message || "Failed to load symptom history");
+        setSymptoms([]);
+      } finally {
+        setLoading(false);
+      }
+    }
     fetchSymptoms();
   }, []);
-
-  async function fetchSymptoms() {
-    try {
-      setLoading(true);
-      const data = await symptomService.getAssessments();
-      setSymptoms(Array.isArray(data) ? data : data?.data || []);
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to load symptom history");
-      setSymptoms([]);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   const handleLogSymptomSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,8 +67,9 @@ export default function SymptomTrackerPage() {
         urgency: "MEDIUM", 
         recommendedSpecialist: "Pulmonologist" 
       });
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to log symptom");
+    } catch (err: unknown) {
+      const errorObj = err as { response?: { data?: { message?: string } } };
+      alert(errorObj.response?.data?.message || "Failed to log symptom");
     } finally {
       setSubmitting(false);
     }
@@ -83,14 +84,15 @@ export default function SymptomTrackerPage() {
       setSymptoms((prev) => (prev || []).filter((s) => s?.id !== id));
       setIsHistoryModalOpen(false);
       setSelectedAssessment(null);
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to delete symptom record");
+    } catch (err: unknown) {
+      const errorObj = err as { response?: { data?: { message?: string } } };
+      alert(errorObj.response?.data?.message || "Failed to delete symptom record");
     } finally {
       setDeleting(false);
     }
   };
 
-  const openHistoryModal = (assessment: any) => {
+  const openHistoryModal = (assessment: Record<string, unknown>) => {
     setSelectedAssessment(assessment);
     setIsHistoryModalOpen(true);
   };
@@ -174,14 +176,14 @@ export default function SymptomTrackerPage() {
           </div>
         ) : (
           <div className="space-y-2.5 sm:space-y-3">
-            {safeSymptoms.map((item) => (
+            {safeSymptoms.map((item, idx) => (
               item ? (
                 <SymptomCard
-                  key={item.id}
-                  symptom={item.symptomText}
-                  severity={formatSeverityLabel(item.urgency)}
-                  date={item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : ""}
-                  trendIcon={getTrendIconType(item.urgency)}
+                  key={String(item.id || idx)}
+                  symptom={String(item.symptomText || "")}
+                  severity={formatSeverityLabel(String(item.urgency || "MEDIUM"))}
+                  date={item.createdAt ? new Date(String(item.createdAt)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : ""}
+                  trendIcon={getTrendIconType(String(item.urgency || "MEDIUM"))}
                   onViewHistory={() => openHistoryModal(item)}
                 />
               ) : null
@@ -228,7 +230,7 @@ export default function SymptomTrackerPage() {
             </label>
             <select
               value={formData.urgency}
-              onChange={(e) => setFormData({ ...formData, urgency: e.target.value as any })}
+              onChange={(e) => setFormData({ ...formData, urgency: e.target.value as "LOW" | "MEDIUM" | "HIGH" | "EMERGENCY" })}
               className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-[10px] sm:text-sm text-gray-900 bg-gray-50/50"
             >
               <option value="LOW">Low</option>
@@ -281,15 +283,15 @@ export default function SymptomTrackerPage() {
           <div className="space-y-4 sm:space-y-6 text-xs sm:text-sm">
             <div className="bg-slate-50 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-gray-100 space-y-2">
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                Logged on {selectedAssessment.createdAt ? new Date(selectedAssessment.createdAt).toLocaleString() : ""}
+                Logged on {selectedAssessment.createdAt ? new Date(String(selectedAssessment.createdAt)).toLocaleString() : ""}
               </span>
               <p className="text-gray-900 font-medium text-sm sm:text-base">
-                "{selectedAssessment.symptomText}"
+                &ldquo;{String(selectedAssessment.symptomText || "")}&rdquo;
               </p>
               <div className="flex items-center gap-2 sm:gap-3 pt-1">
                 <span className="text-xs text-gray-500">Urgency:</span>
                 <span className="px-2.5 py-0.5 sm:py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
-                  {selectedAssessment.urgency}
+                  {String(selectedAssessment.urgency || "")}
                 </span>
               </div>
             </div>
@@ -299,13 +301,13 @@ export default function SymptomTrackerPage() {
               <h4 className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700">
                 AI Diagnostic Predictions
               </h4>
-              {selectedAssessment.predictions && selectedAssessment.predictions.length > 0 ? (
+              {selectedAssessment.predictions && (selectedAssessment.predictions as unknown[]).length > 0 ? (
                 <div className="space-y-2">
-                  {selectedAssessment.predictions.map((pred: any, idx: number) => (
+                  {(selectedAssessment.predictions as Array<Record<string, unknown>>).map((pred, idx) => (
                     <div key={idx} className="flex items-center justify-between p-3 border border-gray-100 rounded-xl bg-white shadow-2xs">
-                      <span className="text-xs sm:text-sm font-medium text-gray-800">{pred?.condition}</span>
+                      <span className="text-xs sm:text-sm font-medium text-gray-800">{String(pred?.condition || "")}</span>
                       <span className="text-xs font-bold text-teal-600">
-                        {pred?.confidence ? Math.round(pred.confidence * 100) : 0}% Match
+                        {pred?.confidence ? Math.round(Number(pred.confidence) * 100) : 0}% Match
                       </span>
                     </div>
                   ))}
@@ -314,10 +316,10 @@ export default function SymptomTrackerPage() {
                 <p className="text-xs text-gray-500">No AI predictions attached.</p>
               )}
 
-              {selectedAssessment.recommendedSpecialist && (
+              {Boolean(selectedAssessment.recommendedSpecialist) && (
                 <div className="pt-1 text-xs text-gray-600 flex items-center gap-1.5">
                   <AlertCircle className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span>Recommended Specialist: <strong>{selectedAssessment.recommendedSpecialist}</strong></span>
+                  <span>Recommended Specialist: <strong>{String(selectedAssessment.recommendedSpecialist)}</strong></span>
                 </div>
               )}
             </div>
@@ -325,7 +327,7 @@ export default function SymptomTrackerPage() {
             <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 sm:pt-4 border-t border-gray-100">
               <button
                 type="button"
-                onClick={() => handleDeleteAssessment(selectedAssessment.id)}
+                onClick={() => handleDeleteAssessment(String(selectedAssessment.id || ""))}
                 disabled={deleting}
                 className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
               >

@@ -14,10 +14,23 @@ import {
 } from "lucide-react";
 import api from "@/services/api";
 import { useTheme, type AppTheme, type SidebarWidthMode } from "@/components/providers/ThemeProvider";
+import { getErrorMessage } from "@/lib/error";
+
+type AdminSettingsTab = "Account" | "Security" | "Notification" | "Language" | "Theme";
+type AdminThemeOption = "Light" | "Blue Dark" | "Teal";
+
+interface AdminSecurityPayload {
+  twoFactor: boolean;
+  autoSession: boolean;
+  loginAlerts: boolean;
+  apiAccess: boolean;
+  currentPassword?: string;
+  newPassword?: string;
+}
 
 export default function AdminSettingsPage() {
   const { setTheme: applyGlobalTheme, setSidebarWidth: applyGlobalSidebarWidth } = useTheme();
-  const [activeTab, setActiveTab] = useState<"Account" | "Security" | "Notification" | "Language" | "Theme">("Account");
+  const [activeTab, setActiveTab] = useState<AdminSettingsTab>("Account");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -52,7 +65,7 @@ export default function AdminSettingsPage() {
   const [timeZone, setTimeZone] = useState("UTC");
 
   // Theme State
-  const [selectedTheme, setSelectedTheme] = useState<"Light" | "Blue Dark" | "Teal">("Light");
+  const [selectedTheme, setSelectedTheme] = useState<AdminThemeOption>("Light");
   const [sidebarWidth, setSidebarWidth] = useState<"Compact" | "Default" | "Wide">("Default");
 
   useEffect(() => {
@@ -99,8 +112,8 @@ export default function AdminSettingsPage() {
             applyGlobalSidebarWidth(settings.sidebarWidth as SidebarWidthMode);
           }
         }
-      } catch (err: any) {
-        setMessage({ type: 'error', text: err.response?.data?.message || "Failed to load settings." });
+      } catch (err: unknown) {
+        setMessage({ type: 'error', text: getErrorMessage(err, "Failed to load settings.") });
       } finally {
         setLoading(false);
       }
@@ -137,7 +150,7 @@ const handleSave = async () => {
           }
         }
 
-        const payload: any = {
+        const payload: AdminSecurityPayload = {
           twoFactor,
           autoSession,
           loginAlerts,
@@ -190,23 +203,23 @@ const handleSave = async () => {
       }
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Settings save error details:", err);
-      const errorMsg = err.response?.data?.message || err.message || "Failed to save changes.";
-      alert(`Error: ${typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg)}`);
-      setMessage({ type: 'error', text: typeof errorMsg === 'string' ? errorMsg : JSON.stringify(errorMsg) });
+      const errorMsg = getErrorMessage(err, "Failed to save changes.");
+      alert(`Error: ${errorMsg}`);
+      setMessage({ type: 'error', text: errorMsg });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
     }
   };
-  const navItems = [
+  const navItems: ReadonlyArray<{ name: AdminSettingsTab; icon: typeof User }> = [
     { name: "Account", icon: User },
     { name: "Security", icon: Shield },
     { name: "Notification", icon: Bell },
     { name: "Language", icon: Globe },
     { name: "Theme", icon: Monitor },
-  ] as const;
+  ];
 
   if (loading) {
     return (
@@ -233,7 +246,7 @@ const handleSave = async () => {
                 return (
                   <button
                     key={item.name}
-                    onClick={() => setActiveTab(item.name as any)}
+                    onClick={() => setActiveTab(item.name)}
                     className={`flex items-center justify-between px-3 sm:px-4 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 lg:shrink lg:w-full ${
                       isActive
                         ? "bg-blue-50 text-blue-600 shadow-xs"
@@ -502,17 +515,17 @@ const handleSave = async () => {
                 <div className="space-y-3">
                   <label className="text-xs font-bold text-slate-700">Color Theme</label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {[
+                    {([
                       { name: "Light", previewBg: "bg-white", accent: "bg-blue-500" },
                       { name: "Blue Dark", previewBg: "bg-slate-900", accent: "bg-blue-500" },
                       { name: "Teal", previewBg: "bg-emerald-50/50", accent: "bg-teal-500" },
-                    ].map((theme) => {
+                    ] as const).map((theme) => {
                       const isSelected = selectedTheme === theme.name;
                       return (
                         <div
                           key={theme.name}
                           onClick={() => {
-                            setSelectedTheme(theme.name as any);
+                            setSelectedTheme(theme.name);
                             applyGlobalTheme(theme.name as AppTheme);
                           }}
                           className={`rounded-2xl border-2 p-4 cursor-pointer transition-all flex flex-col items-center gap-3 ${

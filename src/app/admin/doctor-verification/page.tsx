@@ -2,14 +2,47 @@
 
 import React, { useState, useEffect } from "react";
 import api from "@/services/api";
-import { ShieldCheck, UserCheck, XCircle, Stethoscope, Mail, Eye, X, FileText, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { ShieldCheck, UserCheck, XCircle, Stethoscope, Mail, Eye, X, FileText, ExternalLink } from "lucide-react";
+import { getErrorMessage } from "@/lib/error";
+
+interface PendingDoctorProfile {
+  id: string;
+  fullName?: string;
+  specialization?: string;
+  specialty?: string;
+  licenseNumber?: string;
+  pmdcNumber?: string;
+  hospital?: string;
+  hospitalAffiliation?: string;
+  phone?: string;
+  phoneNumber?: string;
+  qualifications?: string[];
+  experience?: number;
+  yearsOfExperience?: string | number;
+  verificationStatus?: string;
+  consultationHours?: string;
+  createdAt?: string;
+  cnicFrontUrl?: string | null;
+  cnicBackUrl?: string | null;
+  practiceLicenseUrl?: string | null;
+  pmdcCertificateUrl?: string | null;
+  user?: {
+    email?: string;
+  };
+}
+
+type VerificationDocKey =
+  | "cnicFrontUrl"
+  | "cnicBackUrl"
+  | "practiceLicenseUrl"
+  | "pmdcCertificateUrl";
 
 export default function DoctorVerificationPage() {
-  const [pendingDoctors, setPendingDoctors] = useState<any[]>([]);
+  const [pendingDoctors, setPendingDoctors] = useState<PendingDoctorProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [selectedDoctor, setSelectedDoctor] = useState<any | null>(null);
+  const [selectedDoctor, setSelectedDoctor] = useState<PendingDoctorProfile | null>(null);
   const [previewDoc, setPreviewDoc] = useState<{ url: string; label: string } | null>(null);
 
   useEffect(() => {
@@ -18,14 +51,14 @@ export default function DoctorVerificationPage() {
         setLoading(true);
         const response = await api.get("/admin/doctors");
         
-        const data = response.data || response;
+        const data = (response.data || response) as PendingDoctorProfile[];
 
         const pending = data.filter(
-          (doc: any) => doc.verificationStatus === "PENDING"
+          (doc) => doc.verificationStatus === "PENDING"
         );
         setPendingDoctors(pending);
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Failed to load pending doctor requests.");
+      } catch (err: unknown) {
+        setError(getErrorMessage(err, "Failed to load pending doctor requests."));
       } finally {
         setLoading(false);
       }
@@ -43,8 +76,8 @@ export default function DoctorVerificationPage() {
       setPendingDoctors((prev) => prev.filter((doc) => doc.id !== doctorId));
       setSelectedDoctor(null);
       
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to update doctor status. Please try again.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to update doctor status. Please try again."));
     } finally {
       setActionLoading(null);
     }
@@ -140,9 +173,13 @@ export default function DoctorVerificationPage() {
                   </div>
                   <div className="bg-slate-50 px-4 py-2.5 rounded-lg border border-slate-100 sm:bg-transparent sm:border-none sm:px-0 sm:py-0">
                     <span className="text-slate-500 text-xs block sm:hidden">Submitted Date</span>
-                    {new Date(doc.createdAt).toLocaleDateString("en-US", {
-                      year: 'numeric', month: 'short', day: 'numeric'
-                    })}
+                    {doc.createdAt
+                      ? new Date(doc.createdAt).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })
+                      : "—"}
                   </div>
                 </div>
 
@@ -257,12 +294,12 @@ export default function DoctorVerificationPage() {
                   <span className="text-blue-700 font-bold text-xs uppercase tracking-wider">Submitted Verification Documents</span>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  {[
+                  {([
                     { key: 'cnicFrontUrl', label: 'CNIC Front' },
                     { key: 'cnicBackUrl', label: 'CNIC Back' },
                     { key: 'practiceLicenseUrl', label: 'Practice License' },
                     { key: 'pmdcCertificateUrl', label: 'PMDC Certificate' },
-                  ].map(({ key, label }) => {
+                  ] as ReadonlyArray<{ key: VerificationDocKey; label: string }>).map(({ key, label }) => {
                     const docUrl = selectedDoctor[key];
                     const apiBase = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
                     const fullUrl = docUrl?.startsWith('data:') ? docUrl : docUrl ? `${apiBase}${docUrl}` : null;
@@ -274,6 +311,7 @@ export default function DoctorVerificationPage() {
                           <div className="space-y-2">
                             {/* Thumbnail preview for image documents */}
                             {(docUrl.startsWith('data:image') || docUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i)) && (
+                              // eslint-disable-next-line @next/next/no-img-element -- User-uploaded preview (data/remote URL) is not suitable for next/image optimisation
                               <img
                                 src={fullUrl!}
                                 alt={label}
@@ -373,6 +411,7 @@ export default function DoctorVerificationPage() {
                   title={previewDoc.label}
                 />
               ) : (
+                // eslint-disable-next-line @next/next/no-img-element -- User-uploaded document preview (data/remote URL) is not suitable for next/image optimisation
                 <img
                   src={previewDoc.url}
                   alt={previewDoc.label}

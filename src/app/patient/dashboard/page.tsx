@@ -19,14 +19,48 @@ function getAuthToken(): string | null {
   );
 }
 
-function extractList(payload: any, keys: string[]): any[] {
+interface DashboardListItem {
+  id?: string;
+  title?: string;
+  lastMessage?: string;
+  summary?: string;
+  name?: string;
+  symptom?: string;
+  severity?: string;
+  loggedAt?: string;
+  date?: string;
+  createdAt?: string;
+  consultationDate?: string;
+  diagnosis?: string;
+  condition?: string;
+  status?: string;
+  doctorName?: string;
+  doctor?: {
+    name?: string;
+    fullName?: string;
+  };
+  scheduledAt?: string;
+  appointmentDate?: string;
+  medicationName?: string;
+  medication?: string;
+  prescribedAt?: string;
+}
+
+function extractList<T = DashboardListItem>(payload: unknown, keys: string[]): T[] {
   if (!payload) return [];
-  if (Array.isArray(payload)) return payload;
-  for (const key of keys) {
-    if (Array.isArray(payload?.[key])) return payload[key];
-    if (Array.isArray(payload?.data?.[key])) return payload.data[key];
+  if (Array.isArray(payload)) return payload as T[];
+  if (typeof payload === "object") {
+    const obj = payload as Record<string, unknown>;
+    const nestedData =
+      typeof obj.data === "object" && obj.data !== null
+        ? (obj.data as Record<string, unknown>)
+        : null;
+    for (const key of keys) {
+      if (Array.isArray(obj[key])) return obj[key] as T[];
+      if (nestedData && Array.isArray(nestedData[key])) return nestedData[key] as T[];
+    }
+    if (Array.isArray(obj.data)) return obj.data as T[];
   }
-  if (Array.isArray(payload?.data)) return payload.data;
   return [];
 }
 

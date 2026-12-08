@@ -37,8 +37,24 @@ const statusStyle = (status: string): string => {
   }
 };
 
+interface DoctorAppointmentItem {
+  id: string;
+  patientId?: string;
+  patient?: string;
+  patientName?: string;
+  patientInitials?: string;
+  initials?: string;
+  date?: string;
+  scheduledAt?: string;
+  time?: string;
+  reason?: string;
+  type?: string;
+  status: string;
+  notes?: string;
+}
+
 // Extract a clean YYYY-MM-DD key from appointment date or scheduledAt
-const getDateKey = (appt: any): string => {
+const getDateKey = (appt: DoctorAppointmentItem): string => {
   if (typeof appt.date === "string" && /^\d{4}-\d{2}-\d{2}/.test(appt.date)) {
     return appt.date.slice(0, 10);
   }
@@ -82,31 +98,33 @@ const formatDateHeading = (dateKey: string): { title: string; subtitle: string }
 
 export default function DoctorAppointmentsPage() {
   const router = useRouter();
-  const [appointments, setAppointments] = useState<any[]>([]);
+  const [appointments, setAppointments] = useState<DoctorAppointmentItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [completing, setCompleting] = useState<string | null>(null);
 
-  const fetchAppointments = async () => {
-    try {
-      setLoading(true);
-      const res = await appointmentService.getAppointments();
-      const list = Array.isArray(res) ? res : res?.data || [];
-      // Normalize statuses from DB enum → display labels
-      setAppointments(
-        list.map((appt: any) => ({
-          ...appt,
-          status: normalizeStatus(appt.status),
-        })),
-      );
-    } catch (err) {
-      console.error("Failed to load appointments", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchAppointments();
+    let active = true;
+    (async () => {
+      try {
+        const res = await appointmentService.getAppointments();
+        const list = (Array.isArray(res) ? res : res?.data || []) as DoctorAppointmentItem[];
+        if (active) {
+          setAppointments(
+            list.map((appt) => ({
+              ...appt,
+              status: normalizeStatus(appt.status),
+            })),
+          );
+        }
+      } catch (err) {
+        console.error("Failed to load appointments", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleComplete = async (id: string) => {
@@ -118,10 +136,9 @@ export default function DoctorAppointmentsPage() {
           appt.id === id ? { ...appt, status: "Completed" } : appt,
         ),
       );
-    } catch (err: any) {
-      alert(
-        err.response?.data?.message || "Failed to update appointment status.",
-      );
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      alert(msg || "Failed to update appointment status.");
     } finally {
       setCompleting(null);
     }
@@ -129,7 +146,7 @@ export default function DoctorAppointmentsPage() {
 
   // Group appointments by date (YYYY-MM-DD) and sort dates ascending
   const groupedAppointments = useMemo(() => {
-    const map = new Map<string, any[]>();
+    const map = new Map<string, DoctorAppointmentItem[]>();
 
     for (const appt of appointments) {
       const key = getDateKey(appt);

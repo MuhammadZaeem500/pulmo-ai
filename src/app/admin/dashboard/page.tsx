@@ -2,19 +2,45 @@
 
 import React, { useState, useEffect } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
+import type { ElementType } from "react";
 import {
   Users,
   Activity,
   Building2,
   ShieldAlert,
   CheckCircle2,
-  AlertTriangle,
   FileText,
   Send,
   Plus,
   Loader2,
 } from "lucide-react";
 import api from "@/services/api";
+
+interface AdminDashboardActivity {
+  title: string;
+  desc: string;
+  time: string;
+  icon: ElementType;
+  color: string;
+}
+
+interface AdminDashboardNotification {
+  id: string;
+  title?: string;
+  description?: string;
+  time?: string;
+  message?: string;
+  type?: string;
+  isRead?: boolean;
+  createdAt?: string;
+}
+
+interface RawAuditLog {
+  action: string;
+  metadata?: { description?: string };
+  user?: { email?: string };
+  createdAt: string;
+}
 
 export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
@@ -24,8 +50,8 @@ export default function AdminDashboardPage() {
     totalClinics: 0,
     totalConsultations: 0,
   });
-  const [activities, setActivities] = useState<any[]>([]);
-  const [notifications, setNotifications] = useState<any[]>([]);
+  const [activities, setActivities] = useState<AdminDashboardActivity[]>([]);
+  const [notifications, setNotifications] = useState<AdminDashboardNotification[]>([]);
 
   useEffect(() => {
     async function fetchDashboardData() {
@@ -48,7 +74,7 @@ export default function AdminDashboardPage() {
         const auditRes = await api.get("/admin/security/audit-logs");
         const audits = auditRes.data || auditRes;
         if (Array.isArray(audits)) {
-          const formattedActivities = audits.slice(0, 6).map((log: any) => ({
+          const formattedActivities = (audits as RawAuditLog[]).slice(0, 6).map((log) => ({
             title: log.action.replace(/_/g, " "),
             desc:
               log.metadata?.description ||

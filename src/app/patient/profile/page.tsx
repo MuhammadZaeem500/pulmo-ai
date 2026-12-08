@@ -6,13 +6,44 @@ import ProfileField from "@/components/common/ProfileField";
 import MetricCard from "@/components/common/MetricCard";
 import ProfilePrescriptionItem from "@/components/common/ProfilePrescriptionItem";
 import { patientProfileService } from "@/services/profile.service";
+import { getErrorMessage } from "@/lib/error";
+
+interface PatientProfileData {
+  fullName?: string;
+  phoneNumber?: string;
+  phone?: string;
+  gender?: string | null;
+  address?: string;
+  dateOfBirth?: string;
+  bloodGroup?: string;
+}
+
+interface PatientProfileResponse {
+  email?: string;
+  patientProfile?: PatientProfileData;
+  recentPrescriptions?: PatientRecentPrescription[];
+  summary?: PatientProfileSummary;
+}
+
+interface PatientRecentPrescription {
+  id: string;
+  medicationName?: string;
+  createdAt: string;
+  status?: string;
+}
+
+interface PatientProfileSummary {
+  lastConsultation?: string;
+  totalAppointments?: number;
+  [key: string]: unknown;
+}
 
 function EditProfileModal({
   initial,
   onClose,
   onSaved,
 }: {
-  initial: any;
+  initial: PatientProfileData;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -35,8 +66,8 @@ function EditProfileModal({
       await patientProfileService.updateProfile(form);
       onSaved();
       onClose();
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to save profile.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to save profile."));
     } finally {
       setSaving(false);
     }
@@ -153,9 +184,9 @@ const formatGender = (g: string | null): string => {
 export default function ProfilePage() {
   const [loading,       setLoading]       = useState(true);
   const [showEdit,      setShowEdit]      = useState(false);
-  const [profile,       setProfile]       = useState<any>(null);
-  const [prescriptions, setPrescriptions] = useState<any[]>([]);
-  const [summary,       setSummary]       = useState<any>({});
+  const [profile,       setProfile]       = useState<PatientProfileResponse | null>(null);
+  const [prescriptions, setPrescriptions] = useState<PatientRecentPrescription[]>([]);
+  const [summary,       setSummary]       = useState<PatientProfileSummary>({});
 
   const fetchProfile = async () => {
     try {
@@ -171,7 +202,26 @@ export default function ProfilePage() {
     }
   };
 
-  useEffect(() => { fetchProfile(); }, []);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const data = await patientProfileService.getProfile();
+        if (active) {
+          setProfile(data);
+          setPrescriptions(data.recentPrescriptions || []);
+          setSummary(data.summary || {});
+        }
+      } catch (err) {
+        console.error("Failed to load patient profile", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (loading) {
     return (
@@ -185,10 +235,10 @@ export default function ProfilePage() {
   const name       = p?.fullName    || profile?.email || "Patient";
   const email      = profile?.email || "—";
   const phone      = p?.phone       || "—";
-  const gender     = formatGender(p?.gender);
-  const dob        = formatDob(p?.dateOfBirth);
+  const gender     = formatGender(p?.gender ?? null);
+  const dob        = formatDob(p?.dateOfBirth ?? null);
   const address    = p?.address     || "—";
-  const bloodGroup = formatBloodGroup(p?.bloodGroup);
+  const bloodGroup = formatBloodGroup(p?.bloodGroup ?? null);
   const initials   = name.split(" ").map((n: string) => n[0]).join("").substring(0, 2).toUpperCase();
 
   const lastConsultation  = summary.lastConsultation
@@ -286,7 +336,7 @@ export default function ProfilePage() {
           <h3 className="text-lg font-bold text-gray-900">Recent Prescriptions</h3>
           {prescriptions.length > 0 ? (
             <div className="space-y-3">
-              {prescriptions.map((item: any) => (
+              {prescriptions.map((item) => (
                 <ProfilePrescriptionItem
                   key={item.id}
                   medicine={item.medicationName || "Medication"}

@@ -5,11 +5,10 @@ import DashboardCard from "@/components/common/DashboardCard";
 import { Shield, Lock, Bell, Palette, Sun, Moon, Check, Globe, Loader2 } from "lucide-react";
 import { doctorSettingsService } from "@/services/doctor.service";
 import { useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
-import { useLocale } from "@/components/providers/LocaleProvider";
+import { getErrorMessage } from "@/lib/error";
 
 export default function DoctorSettingsPage() {
   const { setTheme: applyGlobalTheme } = useTheme();
-  const { t } = useLocale();
   const [activeTab, setActiveTab] = useState("account");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -93,8 +92,8 @@ export default function DoctorSettingsPage() {
     try {
       await doctorSettingsService.updateProfile(accountData);
       setSuccessMsg("Account profile updated successfully!");
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to update profile.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to update profile."));
     } finally {
       setSaving(false);
     }
@@ -122,8 +121,8 @@ export default function DoctorSettingsPage() {
       );
       setSuccessMsg("Password changed successfully!");
       setSecurityData({ currentPassword: "", newPassword: "", confirmPassword: "" });
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to change password.");
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, "Failed to change password."));
     } finally {
       setSaving(false);
     }

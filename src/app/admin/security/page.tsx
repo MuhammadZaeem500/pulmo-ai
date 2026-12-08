@@ -12,12 +12,21 @@ import {
   Lock, 
   Star, 
   User, 
-  Wifi, 
   Eye, 
   Loader2 
 } from "lucide-react";
 import { SecurityAlert } from "@/types/admin.types";
 import { fetchSecurityDashboardData } from "@/services/admin.service"; // Import your API helper
+import { getErrorMessage } from "@/lib/error";
+
+interface RawSecurityAlert {
+  id: number;
+  title: string;
+  description: string;
+  isResolved: boolean;
+  severity: string;
+  createdAt: string;
+}
 
 export default function SecurityCenterPage() {
   const [selectedFilter, setSelectedFilter] = useState<string>("All");
@@ -36,18 +45,21 @@ export default function SecurityCenterPage() {
         setLoading(true);
         const data = await fetchSecurityDashboardData();
         
-        const mappedAlerts = data.alerts.map((alert: any) => ({
-          ...alert,
-          icon: alert.title.includes("Access") ? Lock : alert.title.includes("Review") ? Star : User,
-          status: alert.isResolved ? "Resolved" : "Open", // Align database boolean flag with UI status labels
-          severity: alert.severity.charAt(0) + alert.severity.slice(1).toLowerCase(), // Capitalize format
-          date: new Date(alert.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-        }));
+        const mappedAlerts = (data.alerts as RawSecurityAlert[]).map((alert) => {
+          const normalizedSeverity = (alert.severity.charAt(0) + alert.severity.slice(1).toLowerCase()) as SecurityAlert["severity"];
+          return {
+            ...alert,
+            icon: alert.title.includes("Access") ? Lock : alert.title.includes("Review") ? Star : User,
+            status: (alert.isResolved ? "Resolved" : "Open") as SecurityAlert["status"],
+            severity: normalizedSeverity,
+            date: new Date(alert.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          };
+        });
 
         setAlerts(mappedAlerts);
         setStats(data.stats);
-      } catch (err: any) {
-        setError(err.message || "Failed to load security center data.");
+      } catch (err: unknown) {
+        setError(getErrorMessage(err, "Failed to load security center data."));
       } finally {
         setLoading(false);
       }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import type { FormEvent, MouseEvent } from "react";
 import {
   Plus,
@@ -102,44 +102,16 @@ export default function ChatbotPage() {
     {},
   );
   const [slotLoading, setSlotLoading] = useState<Record<string, boolean>>({});
-  const [slotErrors, setSlotErrors] = useState<Record<string, string>>({});
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const requestedDoctorsRef = useRef<Set<string>>(new Set());
 
-  const getToken = () => {
+  const getToken = useCallback(() => {
     if (typeof window === "undefined") return "";
     return localStorage.getItem("accessToken") || localStorage.getItem("token") || "";
-  };
-
-  useEffect(() => {
-    fetchChatSessions();
   }, []);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, isLoading]);
-
-  useEffect(() => {
-    const doctors = messages.flatMap((msg) => msg.doctors || []);
-
-    doctors.forEach((doctor) => {
-      const docId = doctor.id || doctor.doctorId;
-      if (docId && !requestedDoctorsRef.current.has(docId)) {
-        fetchDoctorSlots(docId);
-      }
-    });
-  }, [messages]);
-
-  useEffect(() => {
-    return () => {
-      if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
-      }
-    };
-  }, [previewUrl]);
-
-  const fetchChatSessions = async () => {
+  const fetchChatSessions = useCallback(async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/patient/chatbot/sessions`, {
         headers: {
@@ -156,13 +128,12 @@ export default function ChatbotPage() {
     } catch (err) {
       console.error("Failed to fetch chat history:", err);
     }
-  };
+  }, [getToken]);
 
-  const fetchDoctorSlots = async (doctorId: string) => {
+  const fetchDoctorSlots = useCallback(async (doctorId: string) => {
     requestedDoctorsRef.current.add(doctorId);
 
     setSlotLoading((prev) => ({ ...prev, [doctorId]: true }));
-    setSlotErrors((prev) => ({ ...prev, [doctorId]: "" }));
 
     try {
       const response = await fetch(AVAILABILITY_URL(doctorId), {
@@ -173,10 +144,19 @@ export default function ChatbotPage() {
       });
 
       const responseText = await response.text();
-      let data: any = {};
+      interface AvailabilityResponse {
+        message?: string;
+        consultationHours?: string;
+        bookedSlots?: string[];
+        data?: {
+          consultationHours?: string;
+          bookedSlots?: string[];
+        };
+      }
+      let data: AvailabilityResponse = {};
 
       try {
-        data = responseText ? JSON.parse(responseText) : {};
+        data = responseText ? (JSON.parse(responseText) as AvailabilityResponse) : {};
       } catch {
         throw new Error("Invalid availability response from server.");
       }
@@ -211,17 +191,55 @@ export default function ChatbotPage() {
       );
     } catch (err) {
       console.error("Availability fetch failed:", err);
-      setSlotErrors((prev) => ({
-        ...prev,
-        [doctorId]:
-          err instanceof Error
-            ? err.message
-            : "Unable to load consultation hours.",
-      }));
     } finally {
       setSlotLoading((prev) => ({ ...prev, [doctorId]: false }));
     }
-  };
+  }, [getToken]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_BASE_URL}/patient/chatbot/sessions`, {
+      headers: {
+        Authorization: `Bearer ${getToken()}`,
+      },
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("Unable to load chat history.");
+        return response.json();
+      })
+      .then((data) => {
+        if (active) setChatHistory(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        console.error("Failed to fetch chat history:", err);
+      });
+    return () => {
+      active = false;
+    };
+  }, [getToken]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isLoading]);
+
+  useEffect(() => {
+    const doctors = messages.flatMap((msg) => msg.doctors || []);
+
+    doctors.forEach((doctor) => {
+      const docId = doctor.id || doctor.doctorId;
+      if (docId && !requestedDoctorsRef.current.has(docId)) {
+        void fetchDoctorSlots(docId);
+      }
+    });
+  }, [messages, fetchDoctorSlots]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   const handleRefreshSlots = async (doctorId: string) => {
     requestedDoctorsRef.current.delete(doctorId);
@@ -275,7 +293,6 @@ export default function ChatbotPage() {
     setSelectedSlots({});
     setSelectedDates({});
     setBookingStatus({});
-    setSlotErrors({});
     requestedDoctorsRef.current.clear();
 
     try {
@@ -313,7 +330,6 @@ export default function ChatbotPage() {
     setSelectedSlots({});
     setSelectedDates({});
     setBookingStatus({});
-    setSlotErrors({});
     requestedDoctorsRef.current.clear();
 
     if (fileInputRef.current) {
@@ -485,10 +501,18 @@ export default function ChatbotPage() {
       );
 
       const responseText = await response.text();
-      let data: any = {};
+      interface AnalyzePayload {
+        message?: string;
+        sessionId?: string;
+        content?: string;
+        specialization?: string;
+        doctors?: Doctor[];
+        attachment?: Attachment | null;
+      }
+      let data: AnalyzePayload = {};
 
       try {
-        data = responseText ? JSON.parse(responseText) : {};
+        data = responseText ? (JSON.parse(responseText) as AnalyzePayload) : {};
       } catch {
         throw new Error("The server returned an invalid response.");
       }
@@ -497,7 +521,7 @@ export default function ChatbotPage() {
 
       if (data.sessionId && activeSessionId !== data.sessionId) {
         setActiveSessionId(data.sessionId);
-        fetchChatSessions();
+        void fetchChatSessions();
       }
 
       setMessages((prev) => {
@@ -526,9 +550,9 @@ export default function ChatbotPage() {
             content: data.content || "I could not generate a response.",
             specialization: data.specialization,
             doctors: Array.isArray(data.doctors)
-              ? data.doctors.map((doctor: any) => ({
+              ? data.doctors.map((doctor) => ({
                   ...doctor,
-                  id: doctor.id || doctor.doctorId,
+                  id: doctor.id || doctor.doctorId || "",
                 }))
               : [],
           },
@@ -578,10 +602,10 @@ export default function ChatbotPage() {
       });
 
       const responseText = await response.text();
-      let data: any = {};
+      let data: { message?: string } = {};
 
       try {
-        data = responseText ? JSON.parse(responseText) : {};
+        data = responseText ? (JSON.parse(responseText) as { message?: string }) : {};
       } catch {
         throw new Error("The server returned an invalid response.");
       }
@@ -1204,6 +1228,7 @@ export default function ChatbotPage() {
                   className="h-full w-full rounded-lg bg-white"
                 />
               ) : isImageFile(previewFile) ? (
+                // eslint-disable-next-line @next/next/no-img-element -- User-uploaded file preview (blob/data URL) is not suitable for next/image optimisation
                 <img
                   src={previewUrl}
                   alt={previewFile.name}

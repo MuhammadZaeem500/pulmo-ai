@@ -9,6 +9,21 @@ import { Circle, Pill, Tablet, Disc, Loader2 } from "lucide-react";
 import api from "@/services/api";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useToast } from "@/hooks/useToast";
+import axios from "axios";
+
+interface MedicineIdentificationResult {
+  id?: string;
+  name?: string;
+  genericName?: string;
+  color?: string;
+  shape?: string;
+  dosage?: string;
+  purpose?: string;
+  description?: string;
+  warnings?: string;
+  manufacturer?: string;
+  imprint?: string;
+}
 
 export default function KnowYourMedicinePage() {
   const { t } = useLocale();
@@ -17,7 +32,7 @@ export default function KnowYourMedicinePage() {
   const [selectedColor, setSelectedColor] = useState(t("white", "White"));
   const [imprint, setImprint] = useState("");
   
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<MedicineIdentificationResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
 
@@ -52,12 +67,13 @@ export default function KnowYourMedicinePage() {
       });
 
       setResults(response.data || []);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setLoading(false);
       console.error("Error identifying medicine:", error);
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
       showError(
         t("error", "Error"),
-        error?.response?.status === 401
+        status === 401
           ? t("sessionExpired", "Your session has expired or you are not logged in. Please log in again.")
           : t("fetchError", "Failed to fetch medicine identification. Please try again.")
       );

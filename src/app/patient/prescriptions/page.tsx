@@ -5,36 +5,53 @@ import PrescriptionCard from "@/components/common/PrescriptionCard";
 import Modal from "@/components/common/Modal";
 import { Loader2, Calendar, User, Clock, Pill } from "lucide-react";
 import { prescriptionService } from "@/services/prescription.service";
+import { getErrorMessage } from "@/lib/error";
+
+interface PatientPrescriptionItem {
+  id: string;
+  medicationName?: string;
+  dosage?: string;
+  frequency?: string;
+  duration?: string;
+  instructions?: string;
+  status?: string;
+  doctorName?: string;
+  doctor?: {
+    fullName?: string;
+    specialization?: string;
+  };
+  date?: string;
+  createdAt?: string;
+}
 
 export default function PrescriptionsPage() {
-  const [prescriptions, setPrescriptions] = useState<any[]>([]);
+  const [prescriptions, setPrescriptions] = useState<PatientPrescriptionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [selectedPrescription, setSelectedPrescription] = useState<any | null>(null);
+  const [selectedPrescription, setSelectedPrescription] = useState<PatientPrescriptionItem | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
-    fetchPrescriptions();
+    let active = true;
+    (async () => {
+      try {
+        const data = await prescriptionService.getMyPrescriptions();
+        const items = (Array.isArray(data) ? data : data?.data || []) as PatientPrescriptionItem[];
+        if (active) setPrescriptions(items);
+      } catch (err: unknown) {
+        console.error("-> Error loading prescriptions:", err);
+        if (active) setError(getErrorMessage(err, "Failed to load prescriptions"));
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  async function fetchPrescriptions() {
-    try {
-      setLoading(true);
-      const data = await prescriptionService.getMyPrescriptions();
-      const items = Array.isArray(data) ? data : data?.data || [];
-      
-      console.log("-> Processed Patient Prescriptions:", items);
-      setPrescriptions(items);
-    } catch (err: any) {
-      console.error("-> Error loading prescriptions:", err);
-      setError(err.response?.data?.message || err.message || "Failed to load prescriptions");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  const handleViewFull = (prescription: any) => {
+  const handleViewFull = (prescription: PatientPrescriptionItem) => {
     setSelectedPrescription(prescription);
     setIsModalOpen(true);
   };
@@ -70,15 +87,15 @@ export default function PrescriptionsPage() {
           {prescriptions.map((item) => (
             <PrescriptionCard
               key={item.id}
-              medicine={item.medicationName}
+              medicine={item.medicationName || "Medication"}
               doctor={`${item.doctor?.fullName || "Assigned Physician"}${item.doctor?.specialization ? ` (${item.doctor.specialization})` : ""}`}
-              date={new Date(item.createdAt).toLocaleDateString("en-US", {
+              date={item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
                 year: "numeric",
-              })}
-              dosage={item.dosage}
-              duration={item.duration}
+              }) : "—"}
+              dosage={item.dosage || "—"}
+              duration={item.duration || "—"}
               onDownload={() => console.log(`Download prescription ${item.id}`)}
               onViewFull={() => handleViewFull(item)}
             />
@@ -120,11 +137,13 @@ export default function PrescriptionsPage() {
                 <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-gray-400">Date Issued</span>
                 <p className="font-semibold text-gray-800 flex items-center gap-2 pt-0.5">
                   <Calendar className="w-4 h-4 text-[#2F80ED] shrink-0" />
-                  {new Date(selectedPrescription.createdAt).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
+                  {selectedPrescription.createdAt
+                    ? new Date(selectedPrescription.createdAt).toLocaleDateString("en-US", {
+                        month: "short",
+                        day: "numeric",
+                        year: "numeric",
+                      })
+                    : "—"}
                 </p>
               </div>
             </div>

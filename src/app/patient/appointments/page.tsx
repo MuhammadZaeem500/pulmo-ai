@@ -7,13 +7,51 @@ import PreviousAppointmentCard from '@/components/common/PreviousAppointmentCard
 import { Loader2 } from 'lucide-react';
 import api from '@/services/api';
 
+interface PatientAppointmentItem {
+  id: string;
+  doctorId?: string;
+  doctorName?: string;
+  doctor?: {
+    id?: string;
+    fullName?: string;
+    specialization?: string;
+  };
+  specialty?: string;
+  clinic?: {
+    id?: string;
+    name?: string;
+  };
+  date?: string;
+  scheduledAt?: string;
+  time?: string;
+  status?: string;
+  notes?: string;
+  reason?: string;
+}
+
+interface PatientDirectoryDoctor {
+  id: string;
+  userId?: string;
+  facilityId?: string;
+  user?: { id?: string };
+  name?: string;
+  fullName?: string;
+  specialty?: string;
+  specialization?: string;
+  hospital?: string;
+  hospitalAffiliation?: string;
+  clinicId?: string;
+  consultationHours?: string;
+  clinics?: { id: string; name: string }[];
+}
+
 export default function AppointmentsPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'book' | 'previous'>('book');
   
   // State for fetched data
-  const [appointments, setAppointments] = useState<any[]>([]);
-  const [availableDoctors, setAvailableDoctors] = useState<any[]>([]);
+  const [appointments, setAppointments] = useState<PatientAppointmentItem[]>([]);
+  const [availableDoctors, setAvailableDoctors] = useState<PatientDirectoryDoctor[]>([]);
   const [loadingAppointments, setLoadingAppointments] = useState(false);
   const [loadingDoctors, setLoadingDoctors] = useState(false);
 
@@ -33,41 +71,33 @@ export default function AppointmentsPage() {
     ? new Date(date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' }) 
     : '';
 
-  // Fetch registered doctors from the backend directory API
-  const fetchDoctors = async () => {
-    setLoadingDoctors(true);
-    try {
-      const response = await api.get('/patient/directory/doctors');
-      const result = response.data;
-      
-      console.log('🩺 Fetched Doctors Directory Response:', result);
-      console.log('🩺 Doctor Profiles Array:', result.data);
-
-      setAvailableDoctors(result.data || []);
-    } catch (error) {
-      console.error('Error fetching doctors:', error);
-    } finally {
-      setLoadingDoctors(false);
-    }
-  };
-
-  // Fetch previous appointments from backend
-  const fetchAppointments = async () => {
-    setLoadingAppointments(true);
-    try {
-      const response = await api.get('/patient/appointments');
-      const result = response.data;
-      setAppointments(result.data || []);
-    } catch (error) {
-      console.error('Error fetching appointments:', error);
-    } finally {
-      setLoadingAppointments(false);
-    }
-  };
-
   useEffect(() => {
-    fetchDoctors();
-    fetchAppointments();
+    let active = true;
+    (async () => {
+      try {
+        const response = await api.get('/patient/directory/doctors');
+        if (active) setAvailableDoctors(response.data?.data || []);
+      } catch (error) {
+        console.error('Error fetching doctors:', error);
+      } finally {
+        if (active) setLoadingDoctors(false);
+      }
+    })();
+
+    (async () => {
+      try {
+        const response = await api.get('/patient/appointments');
+        if (active) setAppointments(response.data?.data || []);
+      } catch (error) {
+        console.error('Error fetching appointments:', error);
+      } finally {
+        if (active) setLoadingAppointments(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Robust lookup supporting id, userId, or nested user records
@@ -76,6 +106,18 @@ export default function AppointmentsPage() {
     d.userId === selectedDoctorId || 
     d.user?.id === selectedDoctorId
   );
+
+  const fetchAppointments = async () => {
+    setLoadingAppointments(true);
+    try {
+      const response = await api.get('/patient/appointments');
+      setAppointments(response.data?.data || []);
+    } catch (error) {
+      console.error('Error fetching appointments:', error);
+    } finally {
+      setLoadingAppointments(false);
+    }
+  };
 
   useEffect(() => {
     if (selectedDoctorId) {
@@ -212,7 +254,7 @@ export default function AppointmentsPage() {
             ) : availableDoctors.length > 0 ? (
               <div className="space-y-3">
                 {availableDoctors.map((doc) => {
-                  const docId = doc.id || doc.userId || doc.user?.id;
+                  const docId = doc.id || doc.userId || doc.user?.id || "";
                   const isSelected = selectedDoctorId === docId;
                   return (
                     <div
@@ -224,8 +266,8 @@ export default function AppointmentsPage() {
                       className={`cursor-pointer transition-all rounded-xl ${isSelected ? 'ring-2 ring-blue-500 shadow-md bg-blue-50/20' : ''}`}
                     >
                       <AvailableDoctorCard
-                        name={doc.fullName}
-                        specialty={doc.specialization}
+                        name={doc.fullName || doc.name || "Doctor"}
+                        specialty={doc.specialization || doc.specialty || "Specialist"}
                         nextAvailable={doc.consultationHours || "Consultation hours not specified"}
                         onBook={() => {
                           setSelectedDoctorId(docId);
@@ -354,10 +396,10 @@ export default function AppointmentsPage() {
                 key={app.id}
                 doctor={app.doctor?.fullName || 'Doctor'}
                 specialty={app.doctor?.specialization || 'Specialist'}
-                date={new Date(app.scheduledAt).toLocaleDateString()}
-                time={new Date(app.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                date={app.scheduledAt ? new Date(app.scheduledAt).toLocaleDateString() : '—'}
+                time={app.scheduledAt ? new Date(app.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}
                 clinic={app.clinic?.name || 'General Clinic'}
-                status={app.status}
+                status={app.status || 'Pending'}
                 notes={app.reason || 'No notes provided'}
                 doctorId={app.doctorId || app.doctor?.id}
                 onChat={() => {

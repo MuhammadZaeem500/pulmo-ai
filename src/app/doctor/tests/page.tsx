@@ -1,18 +1,35 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
 import { Search, Plus, TestTube, Loader2, Trash2 } from "lucide-react";
 import { testService } from "@/services/test.service";
 import AddTestModal from "@/components/common/AddTestModal";
+import { getErrorMessage } from "@/lib/error";
+
+interface RecommendedTestEntry {
+  name: string;
+  description: string;
+}
+
+interface DoctorTestRecommendation {
+  id: string;
+  initials?: string;
+  patient: string;
+  date: string;
+  testsCount: string;
+  statusColor?: string;
+  status: string;
+  testsList: RecommendedTestEntry[];
+}
 
 export default function DoctorRecommendedTestsPage() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [testRecommendations, setTestRecommendations] = useState<any[]>([]);
+  const [testRecommendations, setTestRecommendations] = useState<DoctorTestRecommendation[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const fetchTests = async () => {
+  const fetchTests = useCallback(async () => {
     try {
       setLoading(true);
       const data = await testService.getTests(searchQuery);
@@ -22,20 +39,22 @@ export default function DoctorRecommendedTestsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [searchQuery]);
 
   useEffect(() => {
-    const timer = setTimeout(fetchTests, 300);
+    const timer = setTimeout(() => {
+      void fetchTests();
+    }, 300);
     return () => clearTimeout(timer);
-  }, [searchQuery]);
+  }, [fetchTests]);
 
   const handleDelete = async (id: string) => {
     if (confirm("Are you sure you want to delete this test recommendation?")) {
       try {
         await testService.deleteTest(id);
         setTestRecommendations((prev) => prev.filter((t) => t.id !== id));
-      } catch (err: any) {
-        alert(err.response?.data?.message || "Failed to delete test.");
+      } catch (err: unknown) {
+        alert(getErrorMessage(err, "Failed to delete test."));
       }
     }
   };
@@ -104,7 +123,7 @@ export default function DoctorRecommendedTestsPage() {
 
              
               <div className="space-y-3">
-                {rec.testsList.map((test: any, testIdx: number) => (
+                {rec.testsList.map((test, testIdx: number) => (
                   <div key={testIdx} className="flex items-start gap-3 p-3 rounded-xl bg-slate-50/60 border border-slate-100">
                     <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 shrink-0 mt-0.5">
                       <TestTube className="w-3.5 h-3.5" />

@@ -14,6 +14,16 @@ import {
 } from "lucide-react";
 import { ReportItem, RecentDownload } from "@/types/admin.types";
 import { fetchAdminReportsData } from "@/services/admin.service"; // Point to your existing api file
+import { getErrorMessage } from "@/lib/error";
+
+interface RawReportItem {
+  id: string;
+  title: string;
+  description: string;
+  lastGenerated: string;
+  fileSize: string;
+  status: string;
+}
 
 export default function AdminReportsPage() {
   const [reports, setReports] = useState<ReportItem[]>([]);
@@ -36,7 +46,7 @@ useEffect(() => {
         const reportsList = data.reports || [];
         const downloadsList = data.recentDownloads || [];
 
-        const mappedReports = reportsList.map((report: any, index: number) => {
+        const mappedReports = (reportsList as RawReportItem[]).map((report, index: number) => {
           const colors = [
             { bg: "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20" },
             { bg: "bg-purple-600 hover:bg-purple-700 text-white shadow-purple-500/20" },
@@ -54,9 +64,9 @@ useEffect(() => {
 
         setReports(mappedReports);
         setRecentDownloads(downloadsList);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("FETCH ERROR:", err); // <- Check browser console for errors
-        setError(err.message || "Failed to load reports data.");
+        setError(getErrorMessage(err, "Failed to load reports data."));
       } finally {
         setLoading(false);
       }
@@ -69,7 +79,7 @@ useEffect(() => {
     try {
       alert(`Generating report for: ${id}`);
       // Add API call here if you have a generate endpoint: e.g., await api.post(`/admin/reports/${id}/generate`);
-    } catch (err) {
+    } catch {
       alert("Failed to generate report.");
     }
   };

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
 import { Edit3, Save, X, Shield, Award, Building2, Clock, Loader2, Calendar, CheckCircle2, XCircle } from "lucide-react";
 import { profileService } from "@/services/profile.service";
+import { getErrorMessage } from "@/lib/error";
 
 const DAYS_OF_WEEK = [
   "Monday",
@@ -19,7 +20,6 @@ const DAYS_OF_WEEK = [
 function ConsultationHoursModal({
   isOpen,
   onClose,
-  currentHoursString,
   onSave,
 }: {
   isOpen: boolean;
@@ -190,24 +190,27 @@ export default function DoctorProfilePage() {
     totalConsultations: 0,
   });
 
+  const applyProfileData = (data: Record<string, unknown>) => {
+    setFormData({
+      fullName: (data.name as string) || (data.fullName as string) || "",
+      specialty: (data.specialty as string) || (data.specialization as string) || "Pulmonologist",
+      qualification: (data.qualification as string) || "",
+      hospitalAffiliation: (data.hospitalAffiliation as string) || "",
+      yearsOfExperience: (data.yearsOfExperience as string) || "0 years",
+      licenseNumber: (data.licenseNumber as string) || "",
+      email: (data.email as string) || "",
+      phone: (data.phone as string) || "",
+      consultationHours: (data.consultationHours as string) || "",
+      totalPatients: (data.totalPatients as number) ?? 0,
+      totalConsultations: (data.totalConsultations as number) ?? 0,
+    });
+  };
+
   const fetchProfile = async () => {
     try {
       setLoading(true);
       const data = await profileService.getProfile();
-      
-      setFormData({
-        fullName: data.name || data.fullName || "",
-        specialty: data.specialty || data.specialization || "Pulmonologist",
-        qualification: data.qualification || "",
-        hospitalAffiliation: data.hospitalAffiliation || "",
-        yearsOfExperience: data.yearsOfExperience || "0 years",
-        licenseNumber: data.licenseNumber || "",
-        email: data.email || "",
-        phone: data.phone || "",
-        consultationHours: data.consultationHours || "",
-        totalPatients: data.totalPatients ?? 0,
-        totalConsultations: data.totalConsultations ?? 0,
-      });
+      applyProfileData(data);
     } catch (err) {
       console.error("Failed to load profile", err);
     } finally {
@@ -216,7 +219,20 @@ export default function DoctorProfilePage() {
   };
 
   useEffect(() => {
-    fetchProfile();
+    let active = true;
+    (async () => {
+      try {
+        const data = await profileService.getProfile();
+        if (active) applyProfileData(data);
+      } catch (err) {
+        console.error("Failed to load profile", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleChange = (field: string, value: string) => {
@@ -229,9 +245,9 @@ export default function DoctorProfilePage() {
       await profileService.updateProfile(formData);
       setIsEditing(false);
       alert("Profile updated successfully!");
-      fetchProfile();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to update profile.");
+      void fetchProfile();
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to update profile."));
     } finally {
       setSaving(false);
     }
@@ -520,8 +536,8 @@ export default function DoctorProfilePage() {
             await profileService.updateProfile({ ...formData, consultationHours: newHours });
             alert("Consultation hours updated successfully!");
             fetchProfile();
-          } catch (err: any) {
-            alert(err.response?.data?.message || "Failed to update consultation hours.");
+          } catch (err: unknown) {
+            alert(getErrorMessage(err, "Failed to update consultation hours."));
           }
         }}
       />

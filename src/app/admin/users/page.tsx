@@ -14,6 +14,17 @@ import {
   XCircle 
 } from "lucide-react";
 import { User } from "@/types/admin.types";
+import { getErrorMessage } from "@/lib/error";
+
+interface RawAdminUser {
+  id: number;
+  name?: string;
+  email: string;
+  role: string;
+  status: string;
+  createdAt: string;
+  lastLogin?: string | null;
+}
 
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
@@ -23,7 +34,6 @@ export default function AdminUsersPage() {
   const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Suspended" | "Pending">("All");
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   // Fetch users from backend on mount
   useEffect(() => {
@@ -33,7 +43,7 @@ export default function AdminUsersPage() {
         const response = await api.get("/admin/users");
         
         // Map and normalize backend statuses to match frontend User interface types
-        const formattedUsers = response.data.map((u: any) => {
+        const formattedUsers = (response.data as RawAdminUser[]).map((u) => {
           let normalizedStatus: "Active" | "Pending" | "Suspended" = "Active";
           if (u.status === "PENDING") normalizedStatus = "Pending";
           else if (u.status === "SUSPENDED" || u.status === "REJECTED") normalizedStatus = "Suspended";
@@ -53,8 +63,8 @@ export default function AdminUsersPage() {
         });
 
         setUsers(formattedUsers);
-      } catch (err: any) {
-        setError(err.response?.data?.message || "Failed to load user list.");
+      } catch (err: unknown) {
+        setError(getErrorMessage(err, "Failed to load user list."));
       } finally {
         setLoading(false);
       }
@@ -68,7 +78,6 @@ export default function AdminUsersPage() {
     if (!targetUser) return;
 
     try {
-      setActionLoading(String(userId));
       const nextStatusUI = targetUser.status === "Suspended" ? "Active" : "Suspended";
       const nextStatusBackend = nextStatusUI === "Active" ? "ACTIVE" : "SUSPENDED";
 
@@ -86,10 +95,8 @@ export default function AdminUsersPage() {
       if (selectedUser && selectedUser.id === userId) {
         setSelectedUser(prev => prev ? { ...prev, status: nextStatusUI } : null);
       }
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to update user status.");
-    } finally {
-      setActionLoading(null);
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to update user status."));
     }
   };
 

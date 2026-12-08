@@ -6,6 +6,24 @@ import { Search, Building2, User, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import api from "@/services/api";
 
+interface DirectoryEntity {
+  id: string;
+  userId?: string;
+  name?: string;
+  fullName?: string;
+  specialty?: string;
+  specialization?: string;
+  hospital?: string;
+  address?: string;
+  city?: string;
+  location?: string;
+  phone?: string;
+  consultationHours?: string;
+  email?: string;
+  type?: string;
+  [key: string]: unknown;
+}
+
 export default function ClinicsSpecialistsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"clinics" | "specialists">(
@@ -14,7 +32,7 @@ export default function ClinicsSpecialistsPage() {
 
   const router = useRouter();
 
-  const [data, setData] = useState<any[]>([]);
+  const [data, setData] = useState<DirectoryEntity[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -121,11 +139,11 @@ export default function ClinicsSpecialistsPage() {
                   <User className="w-5 h-5" />
                 )
               }
-              title={activeTab === "clinics" ? item.name : item.fullName}
+              title={activeTab === "clinics" ? (item.name || "Clinic") : (item.fullName || "Specialist")}
               subtitle={
                 activeTab === "clinics"
                   ? `${item.address || "Address unavailable"} • ${item.city || ""}`
-                  : item.specialization
+                  : (item.specialization || item.specialty || "Specialist")
               }
               metaText={
                 activeTab === "clinics"
