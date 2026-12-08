@@ -25,19 +25,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const auth = getFirebaseAuth();
     if (!auth) {
       // Try to recover session from storage even without Firebase
-      const session = authService.recoverAuthSession();
-      if (session) {
-        setUser(session.user as any);
-      }
-      setLoading(false);
+      queueMicrotask(() => {
+        const session = authService.recoverAuthSession();
+        if (session) {
+          setUser((session.user as unknown as User) ?? null);
+        }
+        setLoading(false);
+      });
       return;
     }
 
     // First, try to recover session from storage to prevent logout on refresh
-    const session = authService.recoverAuthSession();
-    if (session) {
-      setUser(session.user as any);
-    }
+    queueMicrotask(() => {
+      const session = authService.recoverAuthSession();
+      if (session) {
+        setUser((session.user as unknown as User) ?? null);
+      }
+    });
 
     const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
       setUser(firebaseUser);
@@ -55,11 +59,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               .split('; ')
               .find((row) => row.startsWith('userRole='))
               ?.split('=')[1];
+            const decodedRole = (roleCookie ? decodeURIComponent(roleCookie) : 'PATIENT').toUpperCase();
+            const normalizedRole: AuthUser['role'] =
+              decodedRole === 'ADMIN' || decodedRole === 'DOCTOR' || decodedRole === 'PATIENT' || decodedRole === 'USER'
+                ? decodedRole
+                : 'PATIENT';
             const profile: AuthUser = {
               uid: firebaseUser.uid,
               email: firebaseUser.email,
               fullName: firebaseUser.displayName,
-              role: (roleCookie ? decodeURIComponent(roleCookie) : 'PATIENT') as any,
+              role: normalizedRole,
             };
             localStorage.setItem('user', JSON.stringify(profile));
           }

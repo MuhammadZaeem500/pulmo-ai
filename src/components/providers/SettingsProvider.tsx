@@ -50,21 +50,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [updateTrigger, setUpdateTrigger] = useState(0);
 
-  // Load preferences on mount
-  useEffect(() => {
-    loadPreferencesInternal();
-    
-    // Set up polling for real-time updates (every 60 seconds instead of 5 seconds to avoid excessive refreshing)
-    const pollInterval = setInterval(() => {
-      loadPreferencesInternal();
-    }, 60000);
-
-    return () => clearInterval(pollInterval);
-  }, []);
-
-  const loadPreferencesInternal = async () => {
+  const loadPreferencesInternal = useCallback(async () => {
     setLoading(true);
     setError(null);
     let retries = 3;
@@ -85,19 +72,33 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         }
         setError(null);
         break;
-      } catch (err: any) {
+      } catch (err: unknown) {
         retries--;
-        console.error(`Failed to load preferences (${retries} retries left):`, err);
+        const errorObj = err as { message?: string };
+        console.error(`Failed to load preferences (${retries} retries left):`, errorObj);
         if (retries === 0) {
-          setError(err?.message || "Failed to load preferences");
-          console.error("Failed to load preferences after 3 attempts", err);
+          setError(errorObj?.message || "Failed to load preferences");
+          console.error("Failed to load preferences after 3 attempts", errorObj);
         } else {
           await new Promise((resolve) => setTimeout(resolve, 1000));
         }
       }
     }
     setLoading(false);
-  };
+  }, []);
+
+  // Load preferences on mount
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Initial mount data hydration is required
+    loadPreferencesInternal();
+    
+    // Set up polling for real-time updates (every 60 seconds)
+    const pollInterval = setInterval(() => {
+      loadPreferencesInternal();
+    }, 60000);
+
+    return () => clearInterval(pollInterval);
+  }, [loadPreferencesInternal]);
 
   const updatePreference = useCallback(
     async <K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) => {
@@ -105,31 +106,27 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setError(null);
 
       try {
-        // Optimistic update - force re-render by creating new object reference
+        // Optimistic update
         setPreferences((prev) => {
           if (!prev) return null;
-          const updated = { ...prev, [key]: value };
-          // Force update trigger
-          setUpdateTrigger(t => t + 1);
-          return updated;
+          return { ...prev, [key]: value };
         });
 
         // Send to backend
         const payload = { [key]: value };
-        await settingsService.updatePreferences(payload as any);
+        await settingsService.updatePreferences(payload as Record<string, unknown>);
         
-        // Notify all subscribers (for other components)
         notifySubscribers();
-      } catch (err: any) {
-        setError(err?.message || "Failed to update preference");
-        console.error("Failed to update preference", err);
-        // Reload from server on error
+      } catch (err: unknown) {
+        const errorObj = err as { message?: string };
+        setError(errorObj?.message || "Failed to update preference");
+        console.error("Failed to update preference", errorObj);
         await loadPreferencesInternal();
       } finally {
         setSaving(false);
       }
     },
-    []
+    [loadPreferencesInternal]
   );
 
   const updateMultiplePreferences = useCallback(
@@ -138,34 +135,31 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       setError(null);
 
       try {
-        // Optimistic update - force re-render
+        // Optimistic update
         setPreferences((prev) => {
           if (!prev) return null;
-          const updated = { ...prev, ...updates };
-          setUpdateTrigger(t => t + 1);
-          return updated;
+          return { ...prev, ...updates };
         });
 
         // Send to backend
-        await settingsService.updatePreferences(updates as any);
+        await settingsService.updatePreferences(updates as Record<string, unknown>);
         
-        // Notify all subscribers
         notifySubscribers();
-      } catch (err: any) {
-        setError(err?.message || "Failed to update preferences");
-        console.error("Failed to update preferences", err);
-        // Reload from server on error
+      } catch (err: unknown) {
+        const errorObj = err as { message?: string };
+        setError(errorObj?.message || "Failed to update preferences");
+        console.error("Failed to update preferences", errorObj);
         await loadPreferencesInternal();
       } finally {
         setSaving(false);
       }
     },
-    []
+    [loadPreferencesInternal]
   );
 
   const loadPreferences = useCallback(async () => {
     await loadPreferencesInternal();
-  }, []);
+  }, [loadPreferencesInternal]);
 
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
@@ -174,8 +168,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
       try {
         await settingsService.changePassword(currentPassword, newPassword);
-      } catch (err: any) {
-        setError(err?.message || "Failed to change password");
+      } catch (err: unknown) {
+        const errorObj = err as { message?: string };
+        setError(errorObj?.message || "Failed to change password");
         throw err;
       } finally {
         setSaving(false);
@@ -190,8 +185,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
     try {
       await settingsService.deleteAccount();
-    } catch (err: any) {
-      setError(err?.message || "Failed to delete account");
+    } catch (err: unknown) {
+      const errorObj = err as { message?: string };
+      setError(errorObj?.message || "Failed to delete account");
       throw err;
     } finally {
       setSaving(false);
@@ -200,7 +196,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const refreshPreferences = useCallback(async () => {
     await loadPreferencesInternal();
-  }, []);
+  }, [loadPreferencesInternal]);
 
   return (
     <SettingsContext.Provider

@@ -1,5 +1,5 @@
 import React from "react";
-import { ToastMessage, ToastType } from "@/components/ui/Toast";
+import { ToastMessage } from "@/components/ui/Toast";
 
 export const useToast = () => {
   const [toasts, setToasts] = React.useState<ToastMessage[]>([]);

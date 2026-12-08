@@ -68,17 +68,19 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
 
   useEffect(() => {
-    const themeKey = getThemeStorageKey();
-    const sidebarKey = getSidebarStorageKey();
-    
-    const savedTheme = (localStorage.getItem(themeKey) as AppTheme) || "light";
-    const savedWidth =
-      (localStorage.getItem(sidebarKey) as SidebarWidthMode) || "Default";
+    queueMicrotask(() => {
+      const themeKey = getThemeStorageKey();
+      const sidebarKey = getSidebarStorageKey();
 
-    setThemeState(savedTheme);
-    setSidebarWidthState(savedWidth);
-    setIsDark(resolveIsDark(savedTheme));
-    applyThemeToDom(savedTheme);
+      const savedTheme = (localStorage.getItem(themeKey) as AppTheme) || "light";
+      const savedWidth =
+        (localStorage.getItem(sidebarKey) as SidebarWidthMode) || "Default";
+
+      setThemeState(savedTheme);
+      setSidebarWidthState(savedWidth);
+      setIsDark(resolveIsDark(savedTheme));
+      applyThemeToDom(savedTheme);
+    });
   }, []);
 
   useEffect(() => {

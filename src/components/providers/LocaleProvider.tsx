@@ -43,16 +43,18 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [dateFormat, setDateFormatState] = useState<AppDateFormat>("MM/DD/YYYY");
 
   useEffect(() => {
-    const savedLang = localStorage.getItem("pulmoai-language");
-    const savedTz = localStorage.getItem("pulmoai-timezone");
-    const savedFmt = localStorage.getItem("pulmoai-dateformat") as AppDateFormat | null;
+    queueMicrotask(() => {
+      const savedLang = localStorage.getItem("pulmoai-language");
+      const savedTz = localStorage.getItem("pulmoai-timezone");
+      const savedFmt = localStorage.getItem("pulmoai-dateformat") as AppDateFormat | null;
 
-    if (savedLang && LANG_CODE_MAP[savedLang]) {
-      setLanguageState(savedLang);
-      document.documentElement.lang = LANG_CODE_MAP[savedLang] || "en";
-    }
-    if (savedTz) setTimeZoneState(savedTz);
-    if (savedFmt) setDateFormatState(savedFmt);
+      if (savedLang && LANG_CODE_MAP[savedLang]) {
+        setLanguageState(savedLang);
+        document.documentElement.lang = LANG_CODE_MAP[savedLang] || "en";
+      }
+      if (savedTz) setTimeZoneState(savedTz);
+      if (savedFmt) setDateFormatState(savedFmt);
+    });
 
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "pulmoai-language" && e.newValue && LANG_CODE_MAP[e.newValue]) {
