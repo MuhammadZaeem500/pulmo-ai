@@ -164,7 +164,7 @@ export default function DoctorRegisterPage() {
       setConfirmationResult(confirmation);
       setResendTimer(60);
       return true;
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (recaptchaVerifierRef.current) {
         try {
           recaptchaVerifierRef.current.clear();
@@ -176,8 +176,9 @@ export default function DoctorRegisterPage() {
         mountEl.innerHTML = "";
       }
       setRecaptchaKey((k) => k + 1);
+      const errMsg = err instanceof Error ? err.message : "";
       setError(
-        err?.message ||
+        errMsg ||
           "Failed to send SMS OTP. Make sure the number uses +92 format.",
       );
       return false;
@@ -308,10 +309,11 @@ export default function DoctorRegisterPage() {
           otp: otpCode,
         });
         router.push("/auth/doctor/sign-in");
-      } catch (err: any) {
-        if (err?.code === "auth/invalid-verification-code") {
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code;
+        if (code === "auth/invalid-verification-code") {
           setError("Invalid 6-digit OTP code. Please try again.");
-        } else if (err?.code === "auth/code-expired") {
+        } else if (code === "auth/code-expired") {
           setError("OTP expired. Click Resend OTP to get a new code.");
         } else {
           setError(authService.formatAuthError(err));

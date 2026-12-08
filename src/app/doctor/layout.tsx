@@ -78,7 +78,7 @@ export default function DoctorLayout({
         setLoading(false);
       }
     })();
-  }, [router, setTheme]);
+  }, [router, setTheme, setLanguage, setTimeZone]);
 
   if (!isAuthorized) {
     return (

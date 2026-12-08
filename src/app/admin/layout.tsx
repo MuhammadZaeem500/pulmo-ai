@@ -23,15 +23,19 @@ export default function AdminLayout({
   const [isAuthorized, setIsAuthorized] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     // Check for token existence in localStorage (or cookies if syncing)
     const token = localStorage.getItem("accessToken") || localStorage.getItem("token");
     if (!token) {
       router.replace("/auth/admin/sign-in");
     } else {
-      setIsAuthorized(true);
+      Promise.resolve().then(() => {
+        if (!cancelled) setIsAuthorized(true);
+      });
       api
         .get("/admin/settings")
         .then((res) => {
+          if (cancelled) return;
           const s = res?.data?.settings || res?.data;
           if (s?.theme) setTheme(s.theme as AppTheme);
           if (s?.sidebarWidth) setSidebarWidth(s.sidebarWidth as SidebarWidthMode);
@@ -47,7 +51,10 @@ export default function AdminLayout({
         })
         .catch(() => {});
     }
-  }, [router, setTheme, setSidebarWidth]);
+    return () => {
+      cancelled = true;
+    };
+  }, [router, setTheme, setSidebarWidth, setLanguage, setTimeZone, setDateFormat]);
 
   // Prevent flashing protected content before redirect completes
   if (!isAuthorized) {

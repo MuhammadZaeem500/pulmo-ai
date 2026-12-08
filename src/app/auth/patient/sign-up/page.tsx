@@ -75,7 +75,7 @@ export default function SignUp() {
         password: formData.password,
       });
       router.push("/patient/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     } finally {
       setLoading(false);
@@ -110,7 +110,7 @@ export default function SignUp() {
       }
 
       router.push("/patient/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     } finally {
       setSocialLoading(null);

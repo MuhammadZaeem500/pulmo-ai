@@ -4,7 +4,7 @@ import { authService } from "@/services/auth.service";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import Link from "next/link";
-import { Stethoscope, ArrowLeft, Eye, EyeOff, Loader2, ShieldAlert, Clock } from "lucide-react";
+import { Stethoscope, ArrowLeft, Eye, EyeOff, Loader2, Clock } from "lucide-react";
 import AuthHeroBanner from "@/components/doctor/AuthHeroBanner";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -59,10 +59,11 @@ export default function DoctorLoginPage() {
       }
 
       router.push("/doctor/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       // Detect pending/rejected verification messages from backend
+      const errorObj = err as { response?: { data?: { message?: string } }; message?: string };
       const errorMessage =
-        err?.response?.data?.message || err?.message || "";
+        errorObj?.response?.data?.message || errorObj?.message || "";
 
       if (
         errorMessage.toLowerCase().includes("pending verification") ||
@@ -93,7 +94,7 @@ export default function DoctorLoginPage() {
       await authService.resetPassword(formData.email);
       setSuccessMessage(`${t("passwordResetSent", "Password reset link sent to")} ${formData.email}. ${t("checkInbox", "Please check your inbox.")}`);
       setError("");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     }
   };

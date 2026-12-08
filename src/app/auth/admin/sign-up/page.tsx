@@ -47,7 +47,7 @@ export default function AdminSignUpPage() {
     try {
       await authService.signupAdmin(formData);
       router.push("/auth/admin/sign-in");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     } finally {
       setLoading(false);

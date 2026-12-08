@@ -18,18 +18,34 @@ interface PatientNotification {
   createdAt?: string;
 }
 
-function normalizeNotifications(payload: any): PatientNotification[] {
-  const raw = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.notifications)
-      ? payload.notifications
-      : Array.isArray(payload?.data?.notifications)
-        ? payload.data.notifications
-        : Array.isArray(payload?.data)
-          ? payload.data
+interface RawPatientNotification {
+  id?: string | number;
+  title?: string;
+  message?: string;
+  read?: boolean;
+  isRead?: boolean;
+  createdAt?: string;
+  timestamp?: string;
+}
+
+interface PatientNotificationPayload {
+  notifications?: RawPatientNotification[];
+  data?: RawPatientNotification[] | { notifications?: RawPatientNotification[] };
+}
+
+function normalizeNotifications(payload: unknown): PatientNotification[] {
+  const obj = typeof payload === "object" && payload !== null ? (payload as PatientNotificationPayload) : null;
+  const raw: RawPatientNotification[] = Array.isArray(payload)
+    ? (payload as RawPatientNotification[])
+    : Array.isArray(obj?.notifications)
+      ? obj.notifications
+      : Array.isArray((obj?.data as { notifications?: RawPatientNotification[] } | undefined)?.notifications)
+        ? (obj?.data as { notifications: RawPatientNotification[] }).notifications
+        : Array.isArray(obj?.data)
+          ? (obj.data as RawPatientNotification[])
           : [];
 
-  return raw.map((item: any, idx: number) => ({
+  return raw.map((item, idx: number) => ({
     id: String(item?.id ?? idx),
     title: item?.title || item?.message || "Notification",
     message: item?.title ? item?.message : undefined,
@@ -135,8 +151,8 @@ export default function PatientLayout({
             }
           })
           .catch(() => {});
-      } catch (err: any) {
-        const status = err?.response?.status;
+      } catch (err: unknown) {
+        const status = (err as { response?: { status?: number } })?.response?.status;
         if (status === 401 || status === 403) {
           localStorage.removeItem("accessToken");
           localStorage.removeItem("token");
@@ -153,7 +169,7 @@ export default function PatientLayout({
     return () => {
       isMounted = false;
     };
-  }, [router, loadNotifications]);
+  }, [router, loadNotifications, setTheme, setLanguage, setTimeZone]);
 
   useEffect(() => {
     if (!isAuthorized) return;

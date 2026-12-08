@@ -34,7 +34,7 @@ export default function Login() {
         return;
       }
       router.push("/patient/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     } finally {
       setLoading(false);
@@ -56,7 +56,7 @@ export default function Login() {
         return;
       }
       router.push("/patient/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     } finally {
       setSocialLoading(null);
@@ -78,7 +78,7 @@ export default function Login() {
         return;
       }
       router.push("/patient/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     } finally {
       setSocialLoading(null);
@@ -94,7 +94,7 @@ export default function Login() {
       await authService.resetPassword(email);
       setSuccessMessage(`${t("passwordResetSent", "Password reset link sent to")} ${email}. ${t("checkInbox", "Please check your inbox.")}`);
       setError("");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     }
   };
@@ -172,12 +172,20 @@ export default function Login() {
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
                   type={showPassword ? "text" : "password"}
-                   value={password}
+                  value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 transition-all text-slate-900 bg-white"
+                  className="w-full pl-11 pr-11 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 transition-all text-slate-900 bg-white"
                   placeholder={t("enterPassword", "Enter your password")}
                   required
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
               </div>
             </div>
 

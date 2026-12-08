@@ -33,7 +33,7 @@ export default function AdminSignInPage() {
         return;
       }
       router.push("/admin/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     } finally {
       setLoading(false);
@@ -49,7 +49,7 @@ export default function AdminSignInPage() {
       await authService.resetPassword(email);
       setSuccessMessage(`${t("passwordResetSent", "Password reset link sent to")} ${email}. ${t("checkInbox", "Please check your inbox.")}`);
       setError("");
-    } catch (err: any) {
+    } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     }
   };
