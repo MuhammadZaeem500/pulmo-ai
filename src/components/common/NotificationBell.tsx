@@ -25,18 +25,34 @@ function getAuthToken(): string | null {
   );
 }
 
-function normalizeNotifications(payload: any): NotificationItem[] {
-  const rawList = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.notifications)
-      ? payload.notifications
-      : Array.isArray(payload?.data?.notifications)
-        ? payload.data.notifications
-        : Array.isArray(payload?.data)
-          ? payload.data
+interface RawNotificationItem {
+  id?: string | number;
+  title?: string;
+  message?: string;
+  read?: boolean;
+  isRead?: boolean;
+  createdAt?: string;
+  timestamp?: string;
+}
+
+interface NotificationPayloadShape {
+  notifications?: RawNotificationItem[];
+  data?: RawNotificationItem[] | { notifications?: RawNotificationItem[] };
+}
+
+function normalizeNotifications(payload: unknown): NotificationItem[] {
+  const obj = typeof payload === "object" && payload !== null ? (payload as NotificationPayloadShape) : null;
+  const rawList: RawNotificationItem[] = Array.isArray(payload)
+    ? (payload as RawNotificationItem[])
+    : Array.isArray(obj?.notifications)
+      ? obj.notifications
+      : Array.isArray((obj?.data as { notifications?: RawNotificationItem[] } | undefined)?.notifications)
+        ? (obj?.data as { notifications: RawNotificationItem[] }).notifications
+        : Array.isArray(obj?.data)
+          ? (obj.data as RawNotificationItem[])
           : [];
 
-  return rawList.map((item: any, index: number) => ({
+  return rawList.map((item, index: number) => ({
     id: String(item?.id ?? index),
     title: item?.title || item?.message || "Notification",
     message: item?.title ? item?.message : undefined,
@@ -104,12 +120,45 @@ export default function NotificationBell({
   }, [endpoint]);
 
   useEffect(() => {
-    fetchNotifications();
-    if (!pollIntervalMs) return;
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const token = getAuthToken();
+        const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
 
-    const timer = setInterval(fetchNotifications, pollIntervalMs);
-    return () => clearInterval(timer);
-  }, [fetchNotifications, pollIntervalMs]);
+        if (!res.ok) {
+          if (!cancelled) setLoading(false);
+          return;
+        }
+
+        const data: unknown = await res.json();
+        if (!cancelled) setNotifications(normalizeNotifications(data));
+      } catch {
+        // Keep existing list on transient network errors
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void load();
+    if (!pollIntervalMs) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const timer = setInterval(load, pollIntervalMs);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [endpoint, pollIntervalMs]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {

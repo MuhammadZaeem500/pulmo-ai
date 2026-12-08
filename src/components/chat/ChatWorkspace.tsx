@@ -9,6 +9,7 @@ import {
   DirectMessage,
 } from "@/services/doctor-chat.service";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { getErrorMessage } from "@/lib/error";
 
 interface ChatWorkspaceProps {
   role: "PATIENT" | "DOCTOR";
@@ -40,14 +41,13 @@ export default function ChatWorkspace({
 
   useEffect(() => {
     let active = true;
-    setLoadingThreads(true);
 
     doctorChatService
       .getThreads()
       .then((list) => {
         if (!active) return;
         setThreads(list);
-        if (initialPeerId && list.some((t) => t.peerId === initialPeerId)) {
+        if (initialPeerId && list.some((thread) => thread.peerId === initialPeerId)) {
           setSelectedPeerId(initialPeerId);
         } else if (initialPeerId) {
           const placeholder: ChatThread = {
@@ -60,8 +60,8 @@ export default function ChatWorkspace({
           };
           setThreads([placeholder, ...list]);
           setSelectedPeerId(initialPeerId);
-        } else if (!selectedPeerId && list.length > 0) {
-          setSelectedPeerId(list[0].peerId);
+        } else if (list.length > 0) {
+          setSelectedPeerId((prev) => prev || list[0].peerId);
         }
       })
       .catch((err) => console.error("Failed to load chat threads:", err))
@@ -72,15 +72,18 @@ export default function ChatWorkspace({
     return () => {
       active = false;
     };
-  }, [initialPeerId]);
+  }, [initialPeerId, peerLabel, t]);
 
   useEffect(() => {
     if (!selectedPeerId) return;
 
     let active = true;
-    setLoadingMessages(true);
 
     const fetchMsgs = async (initial = false) => {
+      if (initial) {
+        await Promise.resolve();
+        if (active) setLoadingMessages(true);
+      }
       try {
         const list = await doctorChatService.getMessages(selectedPeerId);
         if (active) setMessages(list);
@@ -91,8 +94,8 @@ export default function ChatWorkspace({
       }
     };
 
-    fetchMsgs(true);
-    const timer = setInterval(() => fetchMsgs(false), 4000);
+    void fetchMsgs(true);
+    const timer = setInterval(() => void fetchMsgs(false), 4000);
 
     return () => {
       active = false;
@@ -128,8 +131,8 @@ export default function ChatWorkspace({
         ),
       );
       setText("");
-    } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to send message.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to send message."));
     } finally {
       setSending(false);
     }

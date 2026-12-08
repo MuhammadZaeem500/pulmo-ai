@@ -6,7 +6,6 @@ import { useLocale } from '@/components/providers/LocaleProvider';
 export default function AvailableDoctorCard({
   name,
   specialty,
-  nextAvailable,
   onBook,
 }: AvailableDoctorCardProps) {
   const { t } = useLocale();

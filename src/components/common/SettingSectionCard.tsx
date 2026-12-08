@@ -1,5 +1,4 @@
-import React, { ReactNode } from 'react';
-import { LucideIcon } from 'lucide-react';
+import React from 'react';
 import { SettingSectionCardProps } from '@/types/common.types';
 
 

@@ -1,13 +1,25 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { X, Loader2, Stethoscope } from "lucide-react";
 import { medicalRecordsService } from "@/services/medical-records.service";
-import { AddMedicalRecordModalProps } from "@/types/modal.types";
+import { AddMedicalRecordModalProps, MedicalRecordEntry } from "@/types/modal.types";
+import { getErrorMessage } from "@/lib/error";
 
-export default function AddMedicalRecordModal({ isOpen, onClose, onSave, recordToEdit }: AddMedicalRecordModalProps & { recordToEdit?: any }) {
-  const [submitting, setSubmitting] = useState(false);
-  const [formData, setFormData] = useState({
+function getInitialRecordForm(recordToEdit?: MedicalRecordEntry | null) {
+  if (recordToEdit) {
+    return {
+      primarySymptom: recordToEdit.primarySymptom || "",
+      durationInDays: recordToEdit.durationInDays || 1,
+      diagnosis: recordToEdit.diagnosis || "",
+      symptomsDiscussed: recordToEdit.symptomsDiscussed || "",
+      recommendations: recordToEdit.recommendations || "",
+      confidenceScore: recordToEdit.confidenceScore || 0.95,
+      urgencyLevel: recordToEdit.urgencyLevel || "Medium",
+      medicalHistory: recordToEdit.medicalHistory || "",
+    };
+  }
+  return {
     primarySymptom: "",
     durationInDays: 1,
     diagnosis: "",
@@ -16,42 +28,41 @@ export default function AddMedicalRecordModal({ isOpen, onClose, onSave, recordT
     confidenceScore: 0.95,
     urgencyLevel: "Medium",
     medicalHistory: "",
-  });
+  };
+}
 
-  useEffect(() => {
-    if (recordToEdit) {
-      setFormData({
-        primarySymptom: recordToEdit.primarySymptom || "",
-        durationInDays: recordToEdit.durationInDays || 1,
-        diagnosis: recordToEdit.diagnosis || "",
-        symptomsDiscussed: recordToEdit.symptomsDiscussed || "",
-        recommendations: recordToEdit.recommendations || "",
-        confidenceScore: recordToEdit.confidenceScore || 0.95,
-        urgencyLevel: recordToEdit.urgencyLevel || "Medium",
-        medicalHistory: recordToEdit.medicalHistory || "",
-      });
-    } else {
-      setFormData({
-        primarySymptom: "",
-        durationInDays: 1,
-        diagnosis: "",
-        symptomsDiscussed: "",
-        recommendations: "",
-        confidenceScore: 0.95,
-        urgencyLevel: "Medium",
-        medicalHistory: "",
-      });
-    }
-  }, [recordToEdit, isOpen]);
-
+export default function AddMedicalRecordModal({
+  isOpen,
+  onClose,
+  onSave,
+  recordToEdit,
+}: AddMedicalRecordModalProps & { recordToEdit?: MedicalRecordEntry | null }) {
   if (!isOpen) return null;
+
+  return (
+    <AddMedicalRecordModalBody
+      key={recordToEdit?.id || "new"}
+      onClose={onClose}
+      onSave={onSave}
+      recordToEdit={recordToEdit}
+    />
+  );
+}
+
+function AddMedicalRecordModalBody({
+  onClose,
+  onSave,
+  recordToEdit,
+}: Omit<AddMedicalRecordModalProps, "isOpen"> & { recordToEdit?: MedicalRecordEntry | null }) {
+  const [submitting, setSubmitting] = useState(false);
+  const [formData, setFormData] = useState(() => getInitialRecordForm(recordToEdit));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       setSubmitting(true);
 
-      let savedRecord;
+      let savedRecord: MedicalRecordEntry;
       if (recordToEdit?.id) {
         savedRecord = await medicalRecordsService.updateRecord(recordToEdit.id, formData);
       } else {
@@ -60,8 +71,8 @@ export default function AddMedicalRecordModal({ isOpen, onClose, onSave, recordT
 
       onSave(savedRecord);
       onClose();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to save record.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to save record."));
     } finally {
       setSubmitting(false);
     }

@@ -4,11 +4,25 @@ import { useState, useEffect } from "react";
 import { X, Loader2, FlaskConical } from "lucide-react";
 import { testService } from "@/services/test.service";
 import api from "@/services/api";
-import { AddMedicalRecordModalProps } from "@/types/modal.types";
+import { getErrorMessage } from "@/lib/error";
 
-export default function AddTestModal({ isOpen, onClose, onSave }: AddMedicalRecordModalProps) {
+interface TestPatientOption {
+  id: string;
+  name: string;
+  details?: string;
+}
+
+export default function AddTestModal({
+  isOpen,
+  onClose,
+  onSave,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (data?: Record<string, unknown>) => void;
+}) {
   const [submitting, setSubmitting] = useState(false);
-  const [patients, setPatients] = useState<any[]>([]);
+  const [patients, setPatients] = useState<TestPatientOption[]>([]);
   const [formData, setFormData] = useState({
     patientId: "",
     testName: "",
@@ -18,7 +32,7 @@ export default function AddTestModal({ isOpen, onClose, onSave }: AddMedicalReco
 
   useEffect(() => {
     if (isOpen) {
-      api.get("/doctor/patient-select").then((res) => {
+      api.get<TestPatientOption[]>("/doctor/patient-select").then((res) => {
         setPatients(res.data);
       }).catch((err) => console.error("Failed to load patients", err));
     }
@@ -34,8 +48,8 @@ export default function AddTestModal({ isOpen, onClose, onSave }: AddMedicalReco
       onSave(formData);
       setFormData({ patientId: "", testName: "", description: "", status: "Pending" });
       onClose();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to recommend test.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to recommend test."));
     } finally {
       setSubmitting(false);
     }

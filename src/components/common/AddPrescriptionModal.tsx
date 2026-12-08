@@ -4,11 +4,24 @@ import { useState, useEffect } from "react";
 import { X, Loader2, Pill } from "lucide-react";
 import { prescriptionService } from "@/services/prescription.service";
 import api from "@/services/api";
-import { AddMedicalRecordModalProps } from "@/types/modal.types";
+import { getErrorMessage } from "@/lib/error";
 
-export default function AddPrescriptionModal({ isOpen, onClose, onSave }: AddMedicalRecordModalProps) {
+interface PatientOption {
+  id: string;
+  name: string;
+}
+
+export default function AddPrescriptionModal({
+  isOpen,
+  onClose,
+  onSave,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (data?: Record<string, unknown>) => void;
+}) {
   const [submitting, setSubmitting] = useState(false);
-  const [patients, setPatients] = useState<any[]>([]);
+  const [patients, setPatients] = useState<PatientOption[]>([]);
   const [formData, setFormData] = useState({
     patientId: "",
     medicationName: "",
@@ -20,7 +33,7 @@ export default function AddPrescriptionModal({ isOpen, onClose, onSave }: AddMed
 
   useEffect(() => {
     if (isOpen) {
-      api.get("/doctor/patient-select").then((res) => {
+      api.get<PatientOption[]>("/doctor/patient-select").then((res) => {
         setPatients(res.data);
       }).catch((err) => console.error("Failed to load patients list", err));
     }
@@ -36,8 +49,8 @@ export default function AddPrescriptionModal({ isOpen, onClose, onSave }: AddMed
       onSave(formData);
       setFormData({ patientId: "", medicationName: "", dosage: "", frequency: "", duration: "", instructions: "" });
       onClose();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to issue prescription.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to issue prescription."));
     } finally {
       setSubmitting(false);
     }

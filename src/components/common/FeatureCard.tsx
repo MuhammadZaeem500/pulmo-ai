@@ -1,4 +1,4 @@
-import { createElement, ReactNode } from "react";
+import { createElement } from "react";
 import { ChevronRight } from "lucide-react";
 import {FeatureCardProps} from "@/types/common.types";
 

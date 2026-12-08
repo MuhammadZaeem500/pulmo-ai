@@ -4,49 +4,64 @@ import { useState, useEffect } from "react";
 import { X, Loader2, FileText } from "lucide-react";
 import { consultationService } from "@/services/consultation.service";
 import api from "@/services/api";
-import {ModalProps} from "@/types/modal.types";
-import {ConsultationNoteModalProps} from "@/types/modal.types";
+import { ConsultationNoteModalProps, ConsultationNoteRecord } from "@/types/modal.types";
+import { getErrorMessage } from "@/lib/error";
+
+interface PatientSelectOption {
+  id: string;
+  name: string;
+}
+
+function getInitialNoteForm(noteToEdit?: ConsultationNoteRecord | null) {
+  if (noteToEdit) {
+    return {
+      patientId: noteToEdit.patientId || "",
+      diagnosis: noteToEdit.diagnosis || "",
+      primarySymptom: noteToEdit.primarySymptom || noteToEdit.notes || "",
+      urgency: noteToEdit.status || "Stable",
+      medicalHistory: noteToEdit.medicalHistory || noteToEdit.notes || "",
+    };
+  }
+  return { patientId: "", diagnosis: "", primarySymptom: "", urgency: "Stable", medicalHistory: "" };
+}
 
 export default function AddConsultationNoteModal({ isOpen, onClose, onSave, noteToEdit }: ConsultationNoteModalProps) {
-  const [submitting, setSubmitting] = useState(false);
-  const [patients, setPatients] = useState<any[]>([]); 
-  const [formData, setFormData] = useState({
-    patientId: "",
-    diagnosis: "",
-    primarySymptom: "",
-    urgency: "Stable",
-    medicalHistory: "",
-  });
-
-  useEffect(() => {
-    if (isOpen) {
-      api.get("/doctor/patient-select").then((res) => {
-        setPatients(res.data);
-      }).catch((err) => console.error("Failed to load patients list", err));
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (noteToEdit) {
-      setFormData({
-        patientId: noteToEdit.patientId || "",
-        diagnosis: noteToEdit.diagnosis || "",
-        primarySymptom: noteToEdit.primarySymptom || noteToEdit.notes || "",
-        urgency: noteToEdit.status || "Stable",
-        medicalHistory: noteToEdit.medicalHistory || noteToEdit.notes || "",
-      });
-    } else {
-      setFormData({ patientId: "", diagnosis: "", primarySymptom: "", urgency: "Stable", medicalHistory: "" });
-    }
-  }, [noteToEdit, isOpen]);
-
   if (!isOpen) return null;
+
+  return (
+    <AddConsultationNoteModalBody
+      key={noteToEdit?.id || "new"}
+      onClose={onClose}
+      onSave={onSave}
+      noteToEdit={noteToEdit}
+    />
+  );
+}
+
+function AddConsultationNoteModalBody({
+  onClose,
+  onSave,
+  noteToEdit,
+}: Omit<ConsultationNoteModalProps, "isOpen">) {
+  const [submitting, setSubmitting] = useState(false);
+  const [patients, setPatients] = useState<PatientSelectOption[]>([]);
+  const [formData, setFormData] = useState(() => getInitialNoteForm(noteToEdit));
+
+  useEffect(() => {
+    let active = true;
+    api.get<PatientSelectOption[]>("/doctor/patient-select").then((res) => {
+      if (active) setPatients(res.data);
+    }).catch((err) => console.error("Failed to load patients list", err));
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       setSubmitting(true);
-      let saved;
+      let saved: ConsultationNoteRecord;
       if (noteToEdit) {
         saved = await consultationService.updateNote(noteToEdit.id, formData);
       } else {
@@ -54,8 +69,8 @@ export default function AddConsultationNoteModal({ isOpen, onClose, onSave, note
       }
       onSave(saved);
       onClose();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to save note.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to save note."));
     } finally {
       setSubmitting(false);
     }

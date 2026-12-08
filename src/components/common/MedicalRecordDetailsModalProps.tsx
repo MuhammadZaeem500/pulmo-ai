@@ -3,29 +3,33 @@
 import { X, Calendar, AlertTriangle, ShieldCheck, FileText, Trash2, Edit3, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { medicalRecordsService } from "@/services/medical-records.service";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { MedicalRecordEntry } from "@/types/modal.types";
+import { getErrorMessage } from "@/lib/error";
 
 interface MedicalRecordDetailsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  record: any | null;
-  onEdit: (record: any) => void;
+  record: MedicalRecordEntry | null;
+  onEdit: (record: MedicalRecordEntry) => void;
   onDelete: (recordId: string) => void;
 }
 
 export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onEdit, onDelete }: MedicalRecordDetailsModalProps) {
+  const { t, formatDate } = useLocale();
   const [deleting, setDeleting] = useState(false);
 
   if (!isOpen || !record) return null;
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this medical record?")) return;
+    if (!confirm(t("confirmDeleteMedicalRecord", "Are you sure you want to delete this medical record?"))) return;
     try {
       setDeleting(true);
       await medicalRecordsService.deleteRecord(record.id);
       onDelete(record.id);
       onClose();
-    } catch (err: any) {
-      alert(err.response?.data?.message || "Failed to delete record.");
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, t("failedDeleteRecord", "Failed to delete record.")));
     } finally {
       setDeleting(false);
     }
@@ -42,9 +46,9 @@ export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onE
               <FileText className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-xl font-bold text-gray-950">Medical Record Details</h2>
+              <h2 className="text-lg sm:text-xl font-bold text-gray-950">{t("medicalRecordDetails", "Medical Record Details")}</h2>
               <p className="text-xs text-gray-500">
-                Logged on {new Date(record.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                {t("loggedOn", "Logged on")} {record.createdAt ? formatDate(record.createdAt) : "—"}
               </p>
             </div>
           </div>
@@ -60,35 +64,35 @@ export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onE
         <div className="space-y-4 text-sm">
           <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 space-y-2">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Primary Symptom</span>
-              <p className="text-gray-950 font-semibold text-base">{record.primarySymptom || "N/A"}</p>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t("primarySymptomLabel", "Primary Symptom")}</span>
+              <p className="text-gray-950 font-semibold text-base">{record.primarySymptom || t("notAvailable", "N/A")}</p>
             </div>
             {record.durationInDays && (
               <div className="flex items-center gap-1.5 text-xs text-gray-600 pt-1">
                 <Calendar className="w-4 h-4 text-[#2F80ED]" />
-                <span>Duration: <strong>{record.durationInDays} days</strong></span>
+                <span>{t("durationLabel", "Duration")}: <strong>{record.durationInDays} {t("daysUnit", "days")}</strong></span>
               </div>
             )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-4 rounded-xl border border-gray-100 bg-white space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Diagnosis Match</span>
-              <p className="font-medium text-gray-900">{record.diagnosis || "Pending Evaluation"}</p>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t("diagnosisMatchLabel", "Diagnosis Match")}</span>
+              <p className="font-medium text-gray-900">{record.diagnosis || t("pendingEvaluation", "Pending Evaluation")}</p>
             </div>
 
             <div className="p-4 rounded-xl border border-gray-100 bg-white space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Urgency Level</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t("urgencyLevelLabel", "Urgency Level")}</span>
               <div className="flex items-center gap-1.5 pt-1">
                 <AlertTriangle className="w-4 h-4 text-amber-500" />
-                <span className="font-semibold text-gray-900">{record.urgencyLevel || 'Normal'}</span>
+                <span className="font-semibold text-gray-900">{record.urgencyLevel || t("normalLevel", "Normal")}</span>
               </div>
             </div>
           </div>
 
           {record.symptomsDiscussed && (
             <div className="space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Symptoms Discussed</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t("symptomsDiscussedLabel", "Symptoms Discussed")}</span>
               <div className="p-3 bg-gray-50 rounded-xl text-gray-800 text-xs border border-gray-100">
                 {record.symptomsDiscussed}
               </div>
@@ -99,7 +103,7 @@ export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onE
             <div className="flex items-center justify-between p-4 bg-blue-50/50 rounded-xl border border-blue-100">
               <div className="flex items-center gap-2 text-blue-950 font-medium">
                 <ShieldCheck className="w-5 h-5 text-[#2F80ED]" />
-                <span>AI Confidence Score</span>
+                <span>{t("aiConfidenceScoreLabel", "AI Confidence Score")}</span>
               </div>
               <span className="font-bold text-[#2F80ED] text-base">
                 {Math.round(record.confidenceScore * (record.confidenceScore <= 1 ? 100 : 1))}%
@@ -108,16 +112,16 @@ export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onE
           )}
 
           <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Recommendations</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t("recommendationsLabel", "Recommendations")}</span>
             <div className="p-3.5 bg-gray-50 rounded-xl text-gray-800 text-xs leading-relaxed border border-gray-100">
-              {record.recommendations || "No specific recommendations provided yet."}
+              {record.recommendations || t("noRecommendationsYet", "No specific recommendations provided yet.")}
             </div>
           </div>
 
           <div className="space-y-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">Medical History / Notes</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">{t("medicalHistoryNotesLabel", "Medical History / Notes")}</span>
             <div className="p-3.5 bg-gray-50 rounded-xl text-gray-800 text-xs leading-relaxed border border-gray-100">
-              {record.medicalHistory || "None provided."}
+              {record.medicalHistory || t("noneProvided", "None provided.")}
             </div>
           </div>
         </div>
@@ -134,7 +138,7 @@ export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onE
               className="flex-1 sm:flex-none justify-center px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-[#2F80ED] text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer flex items-center gap-2"
             >
               <Edit3 className="w-4 h-4" />
-              Edit
+              {t("edit", "Edit")}
             </button>
             <button
               type="button"
@@ -143,7 +147,7 @@ export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onE
               className="flex-1 sm:flex-none justify-center px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer flex items-center gap-2 disabled:opacity-50"
             >
               {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-              Delete
+              {t("delete", "Delete")}
             </button>
           </div>
 
@@ -152,7 +156,7 @@ export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onE
             onClick={onClose}
             className="w-full sm:w-auto px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer text-center"
           >
-            Close
+            {t("close", "Close")}
           </button>
         </div>
 

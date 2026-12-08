@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, Loader2, Trash2 } from "lucide-react";
 import api from "@/services/api";
@@ -14,18 +14,37 @@ export interface PortalNotification {
   createdAt?: string;
 }
 
-function normalizeNotifications(payload: any): PortalNotification[] {
-  const raw = Array.isArray(payload)
-    ? payload
-    : Array.isArray(payload?.notifications)
-      ? payload.notifications
-      : Array.isArray(payload?.data?.notifications)
-        ? payload.data.notifications
-        : Array.isArray(payload?.data)
-          ? payload.data
+interface RawPortalNotificationItem {
+  id?: string | number;
+  title?: string;
+  message?: string;
+  description?: string;
+  body?: string;
+  read?: boolean;
+  isRead?: boolean;
+  createdAt?: string;
+  timestamp?: string;
+  time?: string;
+}
+
+interface PortalNotificationPayload {
+  notifications?: RawPortalNotificationItem[];
+  data?: RawPortalNotificationItem[] | { notifications?: RawPortalNotificationItem[] };
+}
+
+function normalizeNotifications(payload: unknown): PortalNotification[] {
+  const obj = typeof payload === "object" && payload !== null ? (payload as PortalNotificationPayload) : null;
+  const raw: RawPortalNotificationItem[] = Array.isArray(payload)
+    ? (payload as RawPortalNotificationItem[])
+    : Array.isArray(obj?.notifications)
+      ? obj.notifications
+      : Array.isArray((obj?.data as { notifications?: RawPortalNotificationItem[] } | undefined)?.notifications)
+        ? (obj?.data as { notifications: RawPortalNotificationItem[] }).notifications
+        : Array.isArray(obj?.data)
+          ? (obj.data as RawPortalNotificationItem[])
           : [];
 
-  return raw.map((item: any, idx: number) => ({
+  return raw.map((item, idx: number) => ({
     id: String(item?.id ?? idx),
     title: item?.title || item?.message || "Notification",
     message: item?.title ? item?.message || item?.description || item?.body : undefined,
@@ -62,23 +81,27 @@ export default function PortalNotificationBell({
   const [loading, setLoading] = useState(false);
   const ref = useRef<HTMLDivElement | null>(null);
 
-  const loadNotifications = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.get(baseUrl);
-      setNotifications(normalizeNotifications(res?.data));
-    } catch {
-      // Keep existing notifications on transient error
-    } finally {
-      setLoading(false);
-    }
-  }, [baseUrl]);
-
   useEffect(() => {
-    loadNotifications();
-    const interval = setInterval(loadNotifications, 30000);
-    return () => clearInterval(interval);
-  }, [loadNotifications]);
+    let active = true;
+    const run = async (showLoading = false) => {
+      if (showLoading && active) setLoading(true);
+      try {
+        const res = await api.get<unknown>(baseUrl);
+        if (active) setNotifications(normalizeNotifications(res?.data));
+      } catch {
+        // Keep existing notifications on transient error
+      } finally {
+        if (showLoading && active) setLoading(false);
+      }
+    };
+
+    void run(false);
+    const interval = setInterval(() => void run(false), 30000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
+  }, [baseUrl]);
 
   useEffect(() => {
     if (!open) return;
@@ -90,6 +113,18 @@ export default function PortalNotificationBell({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [open]);
+
+  const refreshNotifications = async () => {
+    setLoading(true);
+    try {
+      const res = await api.get<unknown>(baseUrl);
+      setNotifications(normalizeNotifications(res?.data));
+    } catch {
+      // Keep existing notifications on transient error
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -130,7 +165,7 @@ export default function PortalNotificationBell({
         onClick={() => {
           const next = !open;
           setOpen(next);
-          if (next) loadNotifications();
+          if (next) void refreshNotifications();
         }}
         aria-label={t("notifications", "Notifications")}
         className="relative p-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors cursor-pointer"

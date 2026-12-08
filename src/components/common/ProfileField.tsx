@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import { LucideIcon } from "lucide-react";
-import { ProfileFieldProps } from "@/types/common.types"; 
+import { ProfileFieldProps } from "@/types/common.types";
 
 export default function ProfileField({ icon: Icon, label, value }: ProfileFieldProps) {
   return (

@@ -13,7 +13,6 @@ export default function PreviousAppointmentCard({
   time,
   clinic,
   status,
-  notes,
   doctorId,
   onChat,
 }: PreviousAppointmentCardProps) {
