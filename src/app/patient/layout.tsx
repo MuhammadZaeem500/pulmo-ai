@@ -9,6 +9,7 @@ import { settingsService } from "@/services/settings.service";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { SettingsProvider } from "@/components/providers/SettingsProvider";
 
 interface PatientNotification {
   id: string;
@@ -238,8 +239,9 @@ export default function PatientLayout({
   }
 
   return (
-    <div className="flex h-screen bg-[#F8FAFC] overflow-hidden font-['Ubuntu',sans-serif]">
-      <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
+    <SettingsProvider>
+      <div className="flex h-screen bg-[#F8FAFC] overflow-hidden font-['Ubuntu',sans-serif]">
+        <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
       <div className="flex-1 flex flex-col overflow-hidden w-full">
         <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between shrink-0 shadow-xs">
@@ -362,6 +364,7 @@ export default function PatientLayout({
           <div className="mx-auto max-w-7xl space-y-6">{children}</div>
         </main>
       </div>
-    </div>
+      </div>
+    </SettingsProvider>
   );
 }

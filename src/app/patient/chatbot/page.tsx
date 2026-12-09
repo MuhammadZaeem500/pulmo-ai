@@ -20,12 +20,22 @@ import {
   Download,
   Eye,
   RefreshCw,
+  Mic,
+  Square,
+  Volume2,
+  VolumeX,
+  Loader2,
 } from "lucide-react";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { transcribeVoice, synthesizeSpeech } from "@/services/voice.service";
+import { useToast } from "@/hooks/useToast";
+import { ToastContainer } from "@/components/ui/ToastContainer";
 
 type Slot = {
   date: string;
   time: string;
   iso: string;
+  dateKey?: string;
 };
 
 type Doctor = {
@@ -69,7 +79,58 @@ const AVAILABILITY_URL = (doctorId: string) =>
 
 const APPOINTMENT_URL = `${API_BASE_URL}/patient/appointments`;
 
+const AUDIO_INPUT_STORAGE_KEY = "pulmoai.audioInputDevice";
+
+/**
+ * Names used by common virtual/loopback audio drivers. When one of these is the
+ * system default input, Chrome records what the speakers play (music, calls,
+ * keyboard noise) instead of the user's voice.
+ */
+const VIRTUAL_AUDIO_INPUT =
+  /(blackhole|loopback|soundflower|virtual|aggregate|stereo mix|obs|vb-audio|voicemeeter|teams audio|zoom audio|soundtap)/i;
+
+/**
+ * ElevenLabs Scribe reports non-speech audio as a bracketed tag, e.g.
+ * "[instrumental music]" or "[keyboard clicking]". Those are not user speech.
+ */
+const NON_SPEECH_TRANSCRIPT = /^\[[^\]]+\]$/;
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * `fetch` rejects with a TypeError when the connection cannot be established
+ * (for example, while `nest start --watch` is recompiling). A single short
+ * retry keeps a just-transcribed voice turn from being lost to a dev restart.
+ */
+async function fetchWithRetry(
+  input: string,
+  init: RequestInit,
+  retries = 1,
+): Promise<Response> {
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      return await fetch(input, init);
+    } catch (err) {
+      lastError = err;
+      const isNetworkError = err instanceof TypeError;
+
+      if (!isNetworkError || attempt === retries) break;
+      await delay(700);
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error("Network request failed.");
+}
+
 export default function ChatbotPage() {
+  const { t, langCode } = useLocale();
+  const {
+    toasts,
+    removeToast,
+    error: showVoiceToastError,
+  } = useToast();
   const [message, setMessage] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [chatHistory, setChatHistory] = useState<ChatSessionItem[]>([]);
@@ -101,10 +162,38 @@ export default function ChatbotPage() {
   const [bookingStatus, setBookingStatus] = useState<Record<string, string>>(
     {},
   );
+  const [bookingErrors, setBookingErrors] = useState<Record<string, string>>(
+    {},
+  );
+  const [bookingConfirmations, setBookingConfirmations] = useState<
+    Record<string, string>
+  >({});
   const [slotLoading, setSlotLoading] = useState<Record<string, boolean>>({});
+
+  // Voice chat state
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [autoSpeak, setAutoSpeak] = useState(false);
+  const [speakingIndex, setSpeakingIndex] = useState<number | null>(null);
+  const [preparingIndex, setPreparingIndex] = useState<number | null>(null);
+  const [micLevel, setMicLevel] = useState(0);
+  const [audioInputs, setAudioInputs] = useState<
+    { deviceId: string; label: string }[]
+  >([]);
+  const [selectedInputId, setSelectedInputId] = useState("");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const requestedDoctorsRef = useRef<Set<string>>(new Set());
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const micAnalyserRef = useRef<AnalyserNode | null>(null);
+  const micAudioContextRef = useRef<AudioContext | null>(null);
+  const micFrameRef = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const autoSpeakQueueRef = useRef<string | null>(null);
 
   const getToken = useCallback(() => {
     if (typeof window === "undefined") return "";
@@ -130,6 +219,144 @@ export default function ChatbotPage() {
     }
   }, [getToken]);
 
+  const refreshAudioInputs = useCallback(async () => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices?.enumerateDevices
+    ) {
+      return [];
+    }
+
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const inputs = devices
+        .filter((device) => device.kind === "audioinput" && device.deviceId)
+        .map((device, index) => ({
+          deviceId: device.deviceId,
+          label:
+            device.label ||
+            `${t("voiceMicrophone", "Microphone")} ${index + 1}`,
+        }));
+
+      setAudioInputs(inputs);
+      return inputs;
+    } catch (err) {
+      console.error("Could not list microphones:", err);
+      return [];
+    }
+  }, [t]);
+
+  const applySelectedInput = useCallback((deviceId: string) => {
+    setSelectedInputId(deviceId);
+
+    if (typeof window === "undefined") return;
+
+    if (deviceId) {
+      localStorage.setItem(AUDIO_INPUT_STORAGE_KEY, deviceId);
+    } else {
+      localStorage.removeItem(AUDIO_INPUT_STORAGE_KEY);
+    }
+  }, []);
+
+  /**
+   * Opens the microphone and, on first use, automatically avoids a virtual or
+   * loopback input (which records system audio instead of the speaker's voice).
+   */
+  const acquireMicrophone = useCallback(async (): Promise<MediaStream> => {
+    const baseConstraints: MediaTrackConstraints = {
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    };
+
+    const saved =
+      typeof window !== "undefined"
+        ? localStorage.getItem(AUDIO_INPUT_STORAGE_KEY)
+        : null;
+
+    let stream: MediaStream;
+
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: saved
+          ? { ...baseConstraints, deviceId: { exact: saved } }
+          : baseConstraints,
+      });
+    } catch (err) {
+      if (!saved) throw err;
+
+      // The saved device was unplugged; fall back to the system default.
+      localStorage.removeItem(AUDIO_INPUT_STORAGE_KEY);
+      setSelectedInputId("");
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: baseConstraints,
+      });
+    }
+
+    const devices = await refreshAudioInputs();
+    const track = stream.getAudioTracks()[0];
+    const activeId = track?.getSettings().deviceId ?? "";
+    const activeLabel =
+      track?.label ??
+      devices.find((device) => device.deviceId === activeId)?.label ??
+      "";
+
+    if (!saved && VIRTUAL_AUDIO_INPUT.test(activeLabel)) {
+      const realDevice = devices.find(
+        (device) => !VIRTUAL_AUDIO_INPUT.test(device.label),
+      );
+
+      if (realDevice) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { ...baseConstraints, deviceId: { exact: realDevice.deviceId } },
+        });
+        localStorage.setItem(AUDIO_INPUT_STORAGE_KEY, realDevice.deviceId);
+        setSelectedInputId(realDevice.deviceId);
+        return stream;
+      }
+
+      showVoiceToastError(
+        t(
+          "voiceVirtualMicWarning",
+          "Your current microphone looks like a virtual/system-audio device. Choose your real microphone below.",
+        ),
+      );
+    }
+
+    if (activeId) {
+      setSelectedInputId(activeId);
+      if (!saved) localStorage.setItem(AUDIO_INPUT_STORAGE_KEY, activeId);
+    }
+
+    return stream;
+  }, [refreshAudioInputs, showVoiceToastError, t]);
+
+  useEffect(() => {
+    const saved =
+      typeof window !== "undefined"
+        ? localStorage.getItem(AUDIO_INPUT_STORAGE_KEY)
+        : null;
+
+    if (saved) setSelectedInputId(saved);
+  }, []);
+
+  useEffect(() => {
+    void refreshAudioInputs();
+
+    const mediaDevices = navigator.mediaDevices;
+    if (!mediaDevices?.addEventListener) return;
+
+    const handleDeviceChange = () => {
+      void refreshAudioInputs();
+    };
+
+    mediaDevices.addEventListener("devicechange", handleDeviceChange);
+    return () => {
+      mediaDevices.removeEventListener("devicechange", handleDeviceChange);
+    };
+  }, [refreshAudioInputs]);
+
   const fetchDoctorSlots = useCallback(async (doctorId: string) => {
     requestedDoctorsRef.current.add(doctorId);
 
@@ -148,9 +375,11 @@ export default function ChatbotPage() {
         message?: string;
         consultationHours?: string;
         bookedSlots?: string[];
+        availableSlots?: Slot[];
         data?: {
           consultationHours?: string;
           bookedSlots?: string[];
+          availableSlots?: Slot[];
         };
       }
       let data: AvailabilityResponse = {};
@@ -170,6 +399,9 @@ export default function ChatbotPage() {
       const bookedSlots = Array.isArray(result.bookedSlots)
         ? result.bookedSlots
         : [];
+      const availableSlots = Array.isArray(result.availableSlots)
+        ? result.availableSlots
+        : [];
 
       setMessages((prev) =>
         prev.map((msg) => {
@@ -183,12 +415,21 @@ export default function ChatbotPage() {
                     ...doctor,
                     consultationHours,
                     bookedSlots,
+                    availableSlots,
                   }
                 : doctor,
             ),
           };
         }),
       );
+
+      // Default the date picker to the first date that actually has slots.
+      const firstDateKey = availableSlots[0]?.dateKey;
+      if (firstDateKey) {
+        setSelectedDates((prev) =>
+          prev[doctorId] ? prev : { ...prev, [doctorId]: firstDateKey },
+        );
+      }
     } catch (err) {
       console.error("Availability fetch failed:", err);
     } finally {
@@ -227,9 +468,20 @@ export default function ChatbotPage() {
 
     doctors.forEach((doctor) => {
       const docId = doctor.id || doctor.doctorId;
-      if (docId && !requestedDoctorsRef.current.has(docId)) {
-        void fetchDoctorSlots(docId);
+      if (!docId || requestedDoctorsRef.current.has(docId)) return;
+
+      // The chatbot already returns real, filtered slots. Keep them so the UI
+      // matches exactly what the AI proposed instead of re-fetching a broader
+      // unfiltered list.
+      if (
+        Array.isArray(doctor.availableSlots) &&
+        doctor.availableSlots.length > 0
+      ) {
+        requestedDoctorsRef.current.add(docId);
+        return;
       }
+
+      void fetchDoctorSlots(docId);
     });
   }, [messages, fetchDoctorSlots]);
 
@@ -246,41 +498,13 @@ export default function ChatbotPage() {
     await fetchDoctorSlots(doctorId);
   };
 
-  // Helper to generate time slots for a given date and doctor
-  const generateSlotsForDate = (
-    dateStr: string,
-    bookedSlots: string[] = [],
-  ): Slot[] => {
-    if (!dateStr) return [];
-    const slots: Slot[] = [];
-    const bookedSet = new Set(bookedSlots);
-
-    // Standard hourly blocks between 09:00 and 17:00
-    const hours = [9, 10, 11, 12, 13, 14, 15, 16];
-
-    for (const hour of hours) {
-      const slotDate = new Date(
-        `${dateStr}T${hour.toString().padStart(2, "0")}:00:00`,
-      );
-      const isoString = slotDate.toISOString();
-
-      if (!bookedSet.has(isoString)) {
-        slots.push({
-          date: slotDate.toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }),
-          time: slotDate.toLocaleTimeString("en-US", {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-          iso: isoString,
-        });
-      }
-    }
-
-    return slots;
+  // Slots come from the backend so the UI, the AI and the booking endpoint
+  // always agree on what is actually available.
+  const getSlotsForDate = (doctor: Doctor, dateKey: string): Slot[] => {
+    if (!dateKey) return [];
+    return (doctor.availableSlots ?? []).filter(
+      (slot) => slot.dateKey === dateKey,
+    );
   };
 
   const handleSelectSession = async (sessionId: string) => {
@@ -314,7 +538,12 @@ export default function ChatbotPage() {
     } catch (err) {
       console.error("Failed to load session messages:", err);
       setError(
-        err instanceof Error ? err.message : "Unable to load conversation.",
+        err instanceof Error
+          ? err.message
+          : t(
+              "chatbotLoadConversationFailed",
+              "Unable to load conversation.",
+            ),
       );
     } finally {
       setIsLoading(false);
@@ -355,7 +584,9 @@ export default function ChatbotPage() {
         setPreviewText(await file.text());
       } catch (err) {
         console.error("Failed to read file:", err);
-        setPreviewText("Unable to read this file.");
+        setPreviewText(
+          t("chatbotReadFileFailed", "Unable to read this file."),
+        );
       } finally {
         setPreviewLoading(false);
       }
@@ -440,7 +671,15 @@ export default function ChatbotPage() {
     e: MouseEvent<HTMLButtonElement>,
   ) => {
     e.stopPropagation();
-    if (!confirm("Are you sure you want to delete this conversation?")) return;
+    if (
+      !confirm(
+        t(
+          "confirmDeleteChat",
+          "Are you sure you want to delete this conversation?",
+        ),
+      )
+    )
+      return;
 
     try {
       const response = await fetch(
@@ -462,28 +701,111 @@ export default function ChatbotPage() {
     }
   };
 
-  const handleSend = async (e: FormEvent) => {
-    e.preventDefault();
-    if ((!message.trim() && !attachedFile) || isLoading) return;
+  const stopPlayback = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.src = "";
+      audioRef.current = null;
+    }
 
-    const userMessage = message.trim();
-    const fileToSend = attachedFile;
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+
+    setSpeakingIndex(null);
+    setPreparingIndex(null);
+  }, []);
+
+  const releaseMediaStream = useCallback(() => {
+    if (micFrameRef.current !== null) {
+      cancelAnimationFrame(micFrameRef.current);
+      micFrameRef.current = null;
+    }
+
+    micAnalyserRef.current = null;
+
+    if (micAudioContextRef.current) {
+      void micAudioContextRef.current.close().catch(() => {});
+      micAudioContextRef.current = null;
+    }
+
+    setMicLevel(0);
+    mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    mediaStreamRef.current = null;
+    mediaRecorderRef.current = null;
+  }, []);
+
+  const playText = useCallback(
+    async (text: string, index: number) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+
+      stopPlayback();
+      setPreparingIndex(index);
+
+      try {
+        const audioBlob = await synthesizeSpeech(trimmed, langCode);
+        const url = URL.createObjectURL(audioBlob);
+        const audio = new Audio(url);
+
+        audioUrlRef.current = url;
+        audioRef.current = audio;
+
+        audio.onended = () => {
+          if (audioUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            audioUrlRef.current = null;
+          }
+          audioRef.current = null;
+          setSpeakingIndex(null);
+        };
+
+        audio.onerror = () => {
+          stopPlayback();
+          showVoiceToastError(
+            t(
+              "voicePlaybackFailed",
+              "We could not play the spoken response. Please try again.",
+            ),
+          );
+        };
+
+        setPreparingIndex(null);
+        setSpeakingIndex(index);
+        await audio.play();
+      } catch (err) {
+        console.error("Voice playback failed:", err);
+        stopPlayback();
+        showVoiceToastError(
+          t(
+            "voicePlaybackFailed",
+            "We could not play the spoken response. Please try again.",
+          ),
+        );
+      }
+    },
+    [langCode, showVoiceToastError, stopPlayback, t],
+  );
+
+  const sendChatMessage = async (
+    userMessage: string,
+    fileToSend: File | null,
+  ): Promise<boolean> => {
+    if (isLoading) return false;
 
     setMessages((prev) => [
       ...prev,
       {
         role: "user",
-        content: userMessage || "Uploaded medical report",
+        content: userMessage || t("uploadedMedicalReport", "Uploaded medical report"),
         localFile: fileToSend || undefined,
       },
     ]);
 
-    setMessage("");
-    setAttachedFile(null);
     setIsLoading(true);
     setError("");
-
-    if (fileInputRef.current) fileInputRef.current.value = "";
 
     try {
       const formData = new FormData();
@@ -491,7 +813,7 @@ export default function ChatbotPage() {
       if (activeSessionId) formData.append("sessionId", activeSessionId);
       if (fileToSend) formData.append("file", fileToSend);
 
-      const response = await fetch(
+      const response = await fetchWithRetry(
         `${API_BASE_URL}/patient/chatbot/analyze-and-recommend`,
         {
           method: "POST",
@@ -508,6 +830,15 @@ export default function ChatbotPage() {
         specialization?: string;
         doctors?: Doctor[];
         attachment?: Attachment | null;
+        booking?: {
+          appointmentId?: string;
+          doctorId?: string;
+          doctorName?: string;
+          iso?: string;
+          date?: string;
+          time?: string;
+          status?: string;
+        };
       }
       let data: AnalyzePayload = {};
 
@@ -522,6 +853,35 @@ export default function ChatbotPage() {
       if (data.sessionId && activeSessionId !== data.sessionId) {
         setActiveSessionId(data.sessionId);
         void fetchChatSessions();
+      }
+
+      const booking = data.booking;
+      const bookedDoctorId = booking?.doctorId;
+
+      if (booking && bookedDoctorId) {
+        const confirmation =
+          booking.date && booking.time
+            ? `${booking.date} • ${booking.time}`
+            : "";
+
+        setBookingConfirmations((prev) => ({
+          ...prev,
+          [bookedDoctorId]: confirmation,
+        }));
+        setBookingStatus((prev) => ({
+          ...prev,
+          [bookedDoctorId]: "success",
+        }));
+        setBookingErrors((prev) => ({ ...prev, [bookedDoctorId]: "" }));
+        setSelectedSlots((prev) => ({ ...prev, [bookedDoctorId]: "" }));
+        requestedDoctorsRef.current.delete(bookedDoctorId);
+      }
+
+      const assistantReply =
+        data.content || t("chatbotNoResponse", "I could not generate a response.");
+
+      if (autoSpeak && assistantReply.trim()) {
+        autoSpeakQueueRef.current = assistantReply;
       }
 
       setMessages((prev) => {
@@ -547,46 +907,284 @@ export default function ChatbotPage() {
           ...updated,
           {
             role: "assistant",
-            content: data.content || "I could not generate a response.",
+            content: assistantReply,
             specialization: data.specialization,
             doctors: Array.isArray(data.doctors)
-              ? data.doctors.map((doctor) => ({
-                  ...doctor,
-                  id: doctor.id || doctor.doctorId || "",
-                }))
+              ? data.doctors.map((doctor) => {
+                  const docId = doctor.id || doctor.doctorId || "";
+                  return {
+                    ...doctor,
+                    id: docId,
+                    availableSlots:
+                      booking && docId === bookedDoctorId && booking.iso
+                        ? (doctor.availableSlots ?? []).filter(
+                            (slot) => slot.iso !== booking.iso,
+                          )
+                        : doctor.availableSlots,
+                  };
+                })
               : [],
           },
         ];
       });
+
+      if (bookedDoctorId) {
+        void fetchDoctorSlots(bookedDoctorId);
+      }
+
+      return true;
     } catch (err) {
       console.error("Chatbot request failed:", err);
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(err instanceof Error ? err.message : t("chatbotGenericError", "Something went wrong."));
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content:
+          content: t(
+            "chatbotConnectionError",
             "Unable to process your request. Please check your connection and try again.",
+          ),
         },
       ]);
+      return false;
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const transcribeAndSend = async (audioBlob: Blob) => {
+    setIsTranscribing(true);
+    setError("");
+
+    try {
+      const transcript = (await transcribeVoice(audioBlob, langCode)).trim();
+
+      if (!transcript || NON_SPEECH_TRANSCRIPT.test(transcript)) {
+        showVoiceToastError(
+          t(
+            "voiceNoSpeechDetected",
+            "No speech was detected. Check that the correct microphone is selected and try again.",
+          ),
+        );
+        return;
+      }
+
+      const sent = await sendChatMessage(transcript, null);
+
+      // Keep the transcript in the input if the request could not be sent, so
+      // the user does not have to repeat themselves.
+      if (!sent) setMessage(transcript);
+    } catch (err) {
+      console.error("Voice transcription failed:", err);
+
+      const detail = err instanceof Error ? err.message : "";
+      const noSpeech = /no speech/i.test(detail);
+
+      showVoiceToastError(
+        noSpeech
+          ? t(
+              "voiceNoSpeechDetected",
+              "No speech was detected. Check that the correct microphone is selected and try again.",
+            )
+          : t(
+              "voiceTranscriptionFailed",
+              "We could not transcribe your recording. Please try again.",
+            ),
+      );
+    } finally {
+      setIsTranscribing(false);
+    }
+  };
+
+  const startRecording = async () => {
+    stopPlayback();
+
+    if (
+      typeof navigator === "undefined" ||
+      typeof MediaRecorder === "undefined" ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+      showVoiceToastError(
+        t(
+          "voiceUnsupported",
+          "Voice recording is not supported in this browser.",
+        ),
+      );
+      return;
+    }
+
+    try {
+      // Chooses a real microphone and avoids virtual/loopback inputs that
+      // capture system audio instead of the user's voice.
+      const stream = await acquireMicrophone();
+      mediaStreamRef.current = stream;
+
+      // Feed a lightweight level meter so the user can see whether the
+      // microphone is actually picking up speech before stopping.
+      try {
+        const AudioContextCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+
+        if (AudioContextCtor) {
+          const context = new AudioContextCtor();
+          const analyser = context.createAnalyser();
+          analyser.fftSize = 512;
+          context.createMediaStreamSource(stream).connect(analyser);
+          micAudioContextRef.current = context;
+          micAnalyserRef.current = analyser;
+
+          const samples = new Uint8Array(analyser.fftSize);
+          let lastUpdate = 0;
+
+          const tick = (timestamp: number) => {
+            const active = micAnalyserRef.current;
+            if (!active) return;
+
+            active.getByteTimeDomainData(samples);
+            let peak = 0;
+
+            for (let i = 0; i < samples.length; i += 1) {
+              const amplitude = Math.abs(samples[i] - 128) / 128;
+              if (amplitude > peak) peak = amplitude;
+            }
+
+            if (timestamp - lastUpdate > 90) {
+              lastUpdate = timestamp;
+              setMicLevel((prev) => prev * 0.55 + peak * 0.45);
+            }
+
+            micFrameRef.current = requestAnimationFrame(tick);
+          };
+
+          micFrameRef.current = requestAnimationFrame(tick);
+        }
+      } catch {
+        // A missing Web Audio API must not block recording.
+      }
+
+      const preferredMimeTypes = [
+        "audio/webm;codecs=opus",
+        "audio/webm",
+        "audio/mp4",
+        "audio/ogg;codecs=opus",
+      ];
+      const mimeType = preferredMimeTypes.find((type) =>
+        MediaRecorder.isTypeSupported(type),
+      );
+
+      const recorder = new MediaRecorder(
+        stream,
+        mimeType ? { mimeType } : undefined,
+      );
+
+      audioChunksRef.current = [];
+
+      recorder.ondataavailable = (event: BlobEvent) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        const recordedBlob = new Blob(audioChunksRef.current, {
+          type: recorder.mimeType || "audio/webm",
+        });
+        audioChunksRef.current = [];
+        releaseMediaStream();
+        setIsRecording(false);
+
+        if (recordedBlob.size > 0) {
+          void transcribeAndSend(recordedBlob);
+        }
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setIsRecording(true);
+    } catch (err) {
+      releaseMediaStream();
+      setIsRecording(false);
+
+      const errorName = err instanceof DOMException ? err.name : "";
+
+      if (errorName === "NotAllowedError" || errorName === "SecurityError") {
+        showVoiceToastError(
+          t(
+            "voiceMicPermissionDenied",
+            "Microphone access was denied. Please allow microphone permissions in your browser to use voice chat.",
+          ),
+        );
+      } else if (
+        errorName === "NotFoundError" ||
+        errorName === "DevicesNotFoundError"
+      ) {
+        showVoiceToastError(
+          t("voiceNoMicrophone", "No microphone was found on this device."),
+        );
+      } else {
+        showVoiceToastError(
+          t(
+            "voiceUnsupported",
+            "Voice recording is not supported in this browser.",
+          ),
+        );
+      }
+    }
+  };
+
+  const stopRecording = () => {
+    const recorder = mediaRecorderRef.current;
+
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+    } else {
+      releaseMediaStream();
+      setIsRecording(false);
+    }
+  };
+
+  const handleMicClick = () => {
+    if (isRecording) {
+      stopRecording();
+    } else {
+      void startRecording();
+    }
+  };
+
+  const handleSend = async (e: FormEvent) => {
+    e.preventDefault();
+    if ((!message.trim() && !attachedFile) || isLoading || isTranscribing) return;
+
+    const userMessage = message.trim();
+    const fileToSend = attachedFile;
+
+    setMessage("");
+    setAttachedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+
+    await sendChatMessage(userMessage, fileToSend);
   };
 
   const handleBookAppointment = async (doctorId: string) => {
     const chosenSlotIso = selectedSlots[doctorId];
 
     if (!chosenSlotIso) {
-      setBookingStatus((prev) => ({
+      setBookingErrors((prev) => ({
         ...prev,
-        [doctorId]: "Please select a consultation time first.",
+        [doctorId]: t(
+          "chatbotSelectTimeFirst",
+          "Please select a consultation time first.",
+        ),
       }));
+      setBookingStatus((prev) => ({ ...prev, [doctorId]: "error" }));
       return;
     }
 
     try {
       setBookingStatus((prev) => ({ ...prev, [doctorId]: "booking" }));
+      setBookingErrors((prev) => ({ ...prev, [doctorId]: "" }));
 
       const response = await fetch(APPOINTMENT_URL, {
         method: "POST",
@@ -602,27 +1200,106 @@ export default function ChatbotPage() {
       });
 
       const responseText = await response.text();
-      let data: { message?: string } = {};
+      interface BookingResponse {
+        message?: string;
+        data?: {
+          display?: { date?: string; time?: string };
+        };
+      }
+      let data: BookingResponse = {};
 
       try {
-        data = responseText ? (JSON.parse(responseText) as { message?: string }) : {};
+        data = responseText
+          ? (JSON.parse(responseText) as BookingResponse)
+          : {};
       } catch {
-        throw new Error("The server returned an invalid response.");
+        throw new Error(
+          t(
+            "chatbotInvalidResponse",
+            "The server returned an invalid response.",
+          ),
+        );
       }
 
       if (!response.ok)
-        throw new Error(data.message || "Failed to book appointment.");
+        throw new Error(
+          data.message ||
+            t("bookingFailedTime", "Unable to book appointment."),
+        );
 
+      const display = data.data?.display;
+      const confirmation =
+        display?.date && display?.time
+          ? `${display.date} • ${display.time}`
+          : "";
+
+      setBookingConfirmations((prev) => ({
+        ...prev,
+        [doctorId]: confirmation,
+      }));
       setBookingStatus((prev) => ({ ...prev, [doctorId]: "success" }));
+      setBookingErrors((prev) => ({ ...prev, [doctorId]: "" }));
       setSelectedSlots((prev) => ({ ...prev, [doctorId]: "" }));
 
       requestedDoctorsRef.current.delete(doctorId);
       await fetchDoctorSlots(doctorId);
     } catch (err) {
       setBookingStatus((prev) => ({ ...prev, [doctorId]: "error" }));
-      alert(err instanceof Error ? err.message : "Unable to book appointment.");
+      setBookingErrors((prev) => ({
+        ...prev,
+        [doctorId]:
+          err instanceof Error
+            ? err.message
+            : t("bookingFailedTime", "Unable to book appointment."),
+      }));
     }
   };
+
+  // Speak a freshly received assistant reply when auto-speak is enabled.
+  useEffect(() => {
+    const queued = autoSpeakQueueRef.current;
+    if (!queued) return;
+
+    const lastIndex = messages.length - 1;
+    const last = messages[lastIndex];
+
+    if (!last || last.role !== "assistant" || last.content !== queued) return;
+
+    autoSpeakQueueRef.current = null;
+    void playText(queued, lastIndex);
+  }, [messages, playText]);
+
+  // Release the microphone and any playing audio when leaving the page.
+  useEffect(() => {
+    return () => {
+      stopPlayback();
+
+      const recorder = mediaRecorderRef.current;
+      if (recorder && recorder.state !== "inactive") {
+        recorder.ondataavailable = null;
+        recorder.onstop = null;
+        try {
+          recorder.stop();
+        } catch {
+          // The recorder was already stopped.
+        }
+      }
+
+      if (micFrameRef.current !== null) {
+        cancelAnimationFrame(micFrameRef.current);
+        micFrameRef.current = null;
+      }
+
+      micAnalyserRef.current = null;
+
+      if (micAudioContextRef.current) {
+        void micAudioContextRef.current.close().catch(() => {});
+        micAudioContextRef.current = null;
+      }
+
+      mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, [stopPlayback]);
 
   return (
     <>
@@ -641,7 +1318,7 @@ export default function ChatbotPage() {
               className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#2F80ED] to-[#14B8A6] px-3 py-2.5 text-xs font-medium text-white shadow-xs transition-all hover:opacity-95 sm:text-sm"
             >
               <Plus className="h-4 w-4" />
-              New Chat
+              {t("newChat", "New Chat")}
             </button>
 
             <button
@@ -655,12 +1332,12 @@ export default function ChatbotPage() {
           <div className="flex-1 space-y-1.5 overflow-y-auto p-2 sm:p-4">
             <p className="mb-2 flex items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-gray-400 sm:text-xs">
               <Bookmark className="h-3.5 w-3.5 text-blue-500" />
-              Tracked Chats
+              {t("trackedChats", "Tracked Chats")}
             </p>
 
             {chatHistory.length === 0 ? (
               <p className="px-1 text-xs text-gray-400">
-                No previous chats found.
+                {t("noPreviousChats", "No previous chats found.")}
               </p>
             ) : (
               chatHistory.map((chat) => (
@@ -712,7 +1389,11 @@ export default function ChatbotPage() {
                           }`}
                         />
                         <span className="truncate">
-                          {chat.title || "Respiratory Consultation"}
+                          {chat.title ||
+                            t(
+                              "respiratoryConsultation",
+                              "Respiratory Consultation",
+                            )}
                         </span>
                       </button>
 
@@ -741,7 +1422,7 @@ export default function ChatbotPage() {
                               className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
                             >
                               <Edit2 className="h-3 w-3" />
-                              Rename
+                              {t("rename", "Rename")}
                             </button>
 
                             <button
@@ -749,7 +1430,7 @@ export default function ChatbotPage() {
                               className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50"
                             >
                               <Trash2 className="h-3 w-3" />
-                              Delete
+                              {t("delete", "Delete")}
                             </button>
                           </div>
                         )}
@@ -783,13 +1464,45 @@ export default function ChatbotPage() {
 
               <div className="min-w-0">
                 <h1 className="truncate text-sm font-bold text-gray-900 sm:text-base">
-                  AI Healthcare Chatbot
+                  {t("aiHealthcareChatbot", "AI Healthcare Chatbot")}
                 </h1>
                 <p className="truncate text-[11px] text-gray-500 sm:text-xs">
-                  Ask questions & discuss symptoms
+                  {t(
+                    "askQuestionsSymptoms",
+                    "Ask questions & discuss symptoms",
+                  )}
                 </p>
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (autoSpeak) stopPlayback();
+                setAutoSpeak((prev) => !prev);
+              }}
+              aria-pressed={autoSpeak}
+              title={t(
+                "voiceToggleResponses",
+                "Toggle automatic spoken replies",
+              )}
+              className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                autoSpeak
+                  ? "border-blue-600 bg-blue-50 text-blue-700"
+                  : "border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+              }`}
+            >
+              {autoSpeak ? (
+                <Volume2 className="h-3.5 w-3.5" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" />
+              )}
+              <span className="hidden sm:inline">
+                {autoSpeak
+                  ? t("voiceResponsesOn", "Voice responses on")
+                  : t("voiceResponsesOff", "Voice responses off")}
+              </span>
+            </button>
           </div>
 
           {/* Messages Body */}
@@ -798,10 +1511,10 @@ export default function ChatbotPage() {
               <div className="flex max-w-2xl items-start gap-3">
                 <div className="space-y-2 rounded-2xl rounded-tl-sm border border-gray-100 bg-white p-3.5 text-xs leading-relaxed text-gray-800 shadow-xs sm:p-4 sm:text-sm">
                   <p>
-                    Hello! I&apos;m your healthcare assistant. How can I help
-                    you today? You can describe your symptoms or ask
-                    health-related questions. You can also attach a medical
-                    image or report.
+                    {t(
+                      "chatbotGreeting",
+                      "Hello! I'm your healthcare assistant. How can I help you today? You can describe your symptoms or ask health-related questions. You can also attach a medical image or report.",
+                    )}
                   </p>
                 </div>
               </div>
@@ -823,6 +1536,50 @@ export default function ChatbotPage() {
                     <p className="whitespace-pre-wrap">{msg.content}</p>
                   )}
 
+                  {msg.role === "assistant" && msg.content.trim() && (
+                    <div className="mt-2 flex items-center gap-2">
+                      {preparingIndex === index ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-600">
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          {t("voiceSynthesizing", "Preparing voice...")}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (speakingIndex === index) {
+                              stopPlayback();
+                            } else {
+                              void playText(msg.content, index);
+                            }
+                          }}
+                          title={
+                            speakingIndex === index
+                              ? t("voiceStopPlayback", "Stop playback")
+                              : t("voiceListen", "Listen")
+                          }
+                          className="inline-flex w-fit cursor-pointer items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2 py-1 text-[11px] font-medium text-blue-700 transition-colors hover:bg-blue-100"
+                        >
+                          {speakingIndex === index ? (
+                            <Square className="h-3 w-3" />
+                          ) : (
+                            <Volume2 className="h-3 w-3" />
+                          )}
+                          {speakingIndex === index
+                            ? t("voiceStopPlayback", "Stop playback")
+                            : t("voiceListen", "Listen")}
+                        </button>
+                      )}
+
+                      {speakingIndex === index && (
+                        <span className="inline-flex items-center gap-1 text-[11px] text-blue-600">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-blue-600" />
+                          {t("voiceSpeaking", "Speaking...")}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {msg.localFile && (
                     <button
                       type="button"
@@ -835,7 +1592,7 @@ export default function ChatbotPage() {
                           {msg.localFile.name}
                         </p>
                         <p className="text-[10px] opacity-75">
-                          Preview attachment
+                          {t("previewAttachment", "Preview attachment")}
                         </p>
                       </div>
                       <Eye className="h-4 w-4 shrink-0" />
@@ -854,7 +1611,7 @@ export default function ChatbotPage() {
                           {msg.attachment.fileName}
                         </p>
                         <p className="text-[10px] text-gray-500">
-                          View attachment
+                          {t("viewAttachment", "View attachment")}
                         </p>
                       </div>
                       <Eye className="h-4 w-4 shrink-0 text-gray-500" />
@@ -869,10 +1626,19 @@ export default function ChatbotPage() {
                         if (!docId) return null;
 
                         const status = bookingStatus[docId];
-                        const selectedDate = selectedDates[docId] || "";
-                        const slots = generateSlotsForDate(
-                          selectedDate,
-                          doc.bookedSlots,
+                        const selectedDate =
+                          selectedDates[docId] ||
+                          doc.availableSlots?.[0]?.dateKey ||
+                          "";
+                        const slots = getSlotsForDate(doc, selectedDate);
+                        const availableDateKeys = Array.from(
+                          new Set(
+                            (doc.availableSlots ?? [])
+                              .map((slot) => slot.dateKey)
+                              .filter((value): value is string =>
+                                Boolean(value),
+                              ),
+                          ),
                         );
 
                         return (
@@ -893,7 +1659,10 @@ export default function ChatbotPage() {
                               {doc.consultationHours && (
                                 <div className="mt-2 space-y-1">
                                   <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                                    Consultation Hours:
+                                    {t(
+                                      "consultationHoursColon",
+                                      "Consultation Hours:",
+                                    )}
                                   </p>
                                   <ul className="grid grid-cols-1 gap-1 text-[11px] text-slate-700 sm:grid-cols-2">
                                     {doc.consultationHours
@@ -910,7 +1679,7 @@ export default function ChatbotPage() {
                                         return (
                                           <li
                                             key={idx}
-                                            className="flex items-center justify-between rounded-md bg-white px-2.5 py-1 border border-slate-200/60 shadow-2xs"
+                                            className="flex items-center justify-between rounded-md border border-slate-200/60 bg-white px-2.5 py-1 shadow-2xs"
                                           >
                                             <span className="font-medium text-slate-900">
                                               {day.trim()}
@@ -918,7 +1687,7 @@ export default function ChatbotPage() {
                                             <span
                                               className={
                                                 isClosed
-                                                  ? "text-rose-500 font-medium"
+                                                  ? "font-medium text-rose-500"
                                                   : "text-slate-600"
                                               }
                                             >
@@ -935,7 +1704,10 @@ export default function ChatbotPage() {
                             <div className="space-y-2">
                               <div className="flex items-center justify-between gap-2">
                                 <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                                  Step 1: Select Consultation Date
+                                  {t(
+                                    "step1SelectDate",
+                                    "Step 1: Select Consultation Date",
+                                  )}
                                 </p>
 
                                 <button
@@ -947,13 +1719,19 @@ export default function ChatbotPage() {
                                   <RefreshCw
                                     className={`h-3 w-3 ${slotLoading[docId] ? "animate-spin" : ""}`}
                                   />
-                                  Refresh
+                                  {t("refresh", "Refresh")}
                                 </button>
                               </div>
 
                               <input
                                 type="date"
                                 value={selectedDate}
+                                min={availableDateKeys[0]}
+                                max={
+                                  availableDateKeys[
+                                    availableDateKeys.length - 1
+                                  ]
+                                }
                                 onChange={(e) => {
                                   setSelectedDates((prev) => ({
                                     ...prev,
@@ -963,21 +1741,73 @@ export default function ChatbotPage() {
                                     ...prev,
                                     [docId]: "",
                                   }));
+                                  setBookingErrors((prev) => ({
+                                    ...prev,
+                                    [docId]: "",
+                                  }));
                                 }}
                                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-800 outline-none focus:border-blue-500"
                               />
+
+                              {availableDateKeys.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {availableDateKeys
+                                    .slice(0, 6)
+                                    .map((dateKey) => {
+                                      const dateLabel =
+                                        getSlotsForDate(doc, dateKey)[0]
+                                          ?.date ?? dateKey;
+                                      const isActive =
+                                        selectedDate === dateKey;
+
+                                      return (
+                                        <button
+                                          key={dateKey}
+                                          type="button"
+                                          onClick={() => {
+                                            setSelectedDates((prev) => ({
+                                              ...prev,
+                                              [docId]: dateKey,
+                                            }));
+                                            setSelectedSlots((prev) => ({
+                                              ...prev,
+                                              [docId]: "",
+                                            }));
+                                            setBookingErrors((prev) => ({
+                                              ...prev,
+                                              [docId]: "",
+                                            }));
+                                          }}
+                                          className={`cursor-pointer rounded-lg border px-2 py-1 text-[10px] transition-all ${
+                                            isActive
+                                              ? "border-blue-600 bg-blue-600 text-white"
+                                              : "border-slate-200 bg-white text-slate-600 hover:border-blue-300"
+                                          }`}
+                                        >
+                                          {dateLabel}
+                                        </button>
+                                      );
+                                    })}
+                                </div>
+                              )}
                             </div>
 
                             {selectedDate && (
                               <div className="space-y-2">
                                 <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                                  Step 2: Select Available Time
+                                  {t(
+                                    "step2SelectTime",
+                                    "Step 2: Select Available Time",
+                                  )}
                                 </p>
 
                                 {slotLoading[docId] ? (
                                   <p className="flex items-center gap-2 text-xs text-slate-500">
                                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                                    Checking consultation slots...
+                                    {t(
+                                      "checkingSlots",
+                                      "Checking consultation slots...",
+                                    )}
                                   </p>
                                 ) : slots.length > 0 ? (
                                   <div className="flex flex-wrap gap-1.5">
@@ -998,6 +1828,10 @@ export default function ChatbotPage() {
                                               ...prev,
                                               [docId]: "",
                                             }));
+                                            setBookingErrors((prev) => ({
+                                              ...prev,
+                                              [docId]: "",
+                                            }));
                                           }}
                                           className={`cursor-pointer rounded-lg border px-2.5 py-1.5 text-[11px] transition-all ${
                                             isSelected
@@ -1012,8 +1846,10 @@ export default function ChatbotPage() {
                                   </div>
                                 ) : (
                                   <p className="text-[11px] text-slate-500">
-                                    No available slots found for this date. All
-                                    hours may be booked.
+                                    {t(
+                                      "noSlotsForDate",
+                                      "No available slots found for this date. All hours may be booked.",
+                                    )}
                                   </p>
                                 )}
                               </div>
@@ -1023,22 +1859,36 @@ export default function ChatbotPage() {
                               {status === "success" ? (
                                 <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-600">
                                   <CheckCircle2 className="h-3.5 w-3.5" />
-                                  Appointment booked successfully
+                                  {t(
+                                    "appointmentBookedBadge",
+                                    "Appointment booked successfully",
+                                  )}
+                                  {bookingConfirmations[docId]
+                                    ? ` — ${bookingConfirmations[docId]}`
+                                    : ""}
                                 </span>
                               ) : status === "booking" ? (
                                 <span className="text-[11px] text-blue-600">
-                                  Booking your appointment...
+                                  {t(
+                                    "bookingAppointment",
+                                    "Booking your appointment...",
+                                  )}
                                 </span>
                               ) : (
                                 <span className="text-[10px] text-slate-500">
-                                  Select a date and time slot to book.
+                                  {t(
+                                    "selectDateTimePrompt",
+                                    "Select a date and time slot to book.",
+                                  )}
                                 </span>
                               )}
 
                               {status !== "success" && (
                                 <button
                                   type="button"
-                                  onClick={() => handleBookAppointment(docId)}
+                                  onClick={() =>
+                                    handleBookAppointment(docId)
+                                  }
                                   disabled={
                                     !selectedSlots[docId] ||
                                     slotLoading[docId] ||
@@ -1048,15 +1898,22 @@ export default function ChatbotPage() {
                                 >
                                   <Calendar className="h-3 w-3" />
                                   {status === "booking"
-                                    ? "Confirming..."
-                                    : "Confirm & Book"}
+                                    ? t("confirming", "Confirming...")
+                                    : t(
+                                        "confirmAndBook",
+                                        "Confirm & Book",
+                                      )}
                                 </button>
                               )}
                             </div>
 
                             {status === "error" && (
                               <p className="text-[11px] text-red-600">
-                                Booking failed. Please select another time.
+                                {bookingErrors[docId] ||
+                                  t(
+                                    "bookingFailedTime",
+                                    "Booking failed. Please select another time.",
+                                  )}
                               </p>
                             )}
                           </div>
@@ -1072,7 +1929,12 @@ export default function ChatbotPage() {
               <div className="flex items-start gap-3">
                 <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border border-gray-100 bg-white p-3 text-xs text-gray-500 shadow-xs">
                   <Sparkles className="h-4 w-4 animate-spin text-blue-500" />
-                  <span>Analyzing your symptoms and attachment...</span>
+                  <span>
+                    {t(
+                      "analyzingSymptoms",
+                      "Analyzing your symptoms and attachment...",
+                    )}
+                  </span>
                 </div>
               </div>
             )}
@@ -1096,7 +1958,7 @@ export default function ChatbotPage() {
                   <Paperclip className="h-3.5 w-3.5 shrink-0" />
                   <span className="max-w-xs truncate">{attachedFile.name}</span>
                   <span className="shrink-0 text-blue-500 underline">
-                    Preview
+                    {t("preview", "Preview")}
                   </span>
                 </button>
 
@@ -1110,6 +1972,70 @@ export default function ChatbotPage() {
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
+              </div>
+            )}
+
+            {(isRecording || isTranscribing) && (
+              <div className="mx-auto mb-2 flex w-fit items-center gap-2 rounded-lg px-3 py-1.5 text-xs">
+                {isRecording ? (
+                  <>
+                    <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+                    <span className="font-medium text-red-600">
+                      {t("voiceListening", "Listening...")}
+                    </span>
+                    <span
+                      className="relative ml-1 block h-1.5 w-16 overflow-hidden rounded-full bg-red-100"
+                      aria-hidden="true"
+                    >
+                      <span
+                        className="absolute inset-y-0 left-0 rounded-full bg-red-500 transition-[width] duration-100 ease-out"
+                        style={{
+                          width: `${Math.min(100, Math.round(micLevel * 160))}%`,
+                        }}
+                      />
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+                    <span className="font-medium text-blue-600">
+                      {t("voiceTranscribing", "Transcribing...")}
+                    </span>
+                  </>
+                )}
+              </div>
+            )}
+
+            {audioInputs.length > 1 && (
+              <div className="mx-auto mb-2 flex max-w-4xl items-center justify-end gap-1.5 px-1 text-[11px] text-gray-500">
+                <Mic className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <label htmlFor="voice-input-device" className="shrink-0">
+                  {t("voiceMicrophone", "Microphone")}:
+                </label>
+                <select
+                  id="voice-input-device"
+                  value={selectedInputId}
+                  onChange={(event) => applySelectedInput(event.target.value)}
+                  disabled={isRecording || isTranscribing}
+                  title={t(
+                    "voiceSelectMicrophone",
+                    "Choose which microphone to record with",
+                  )}
+                  className="max-w-[220px] truncate rounded-md border border-gray-200 bg-white px-1.5 py-0.5 text-[11px] text-gray-700 outline-none focus:border-blue-400 disabled:opacity-60"
+                >
+                  {!audioInputs.some(
+                    (device) => device.deviceId === selectedInputId,
+                  ) && (
+                    <option value="">
+                      {t("voiceDefaultMicrophone", "System default")}
+                    </option>
+                  )}
+                  {audioInputs.map((device) => (
+                    <option key={device.deviceId} value={device.deviceId}>
+                      {device.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             )}
 
@@ -1138,14 +2064,22 @@ export default function ChatbotPage() {
 
                     if (!allowedExtensions.includes(extension)) {
                       setError(
-                        "Supported files: PDF, JPG, PNG, WEBP, DOCX, TXT and CSV.",
+                        t(
+                          "chatbotUnsupportedFile",
+                          "Supported files: PDF, JPG, PNG, WEBP, DOCX, TXT and CSV.",
+                        ),
                       );
                       e.target.value = "";
                       return;
                     }
 
                     if (selectedFile.size > 10 * 1024 * 1024) {
-                      setError("File size must be 10 MB or less.");
+                      setError(
+                        t(
+                          "chatbotFileTooLarge",
+                          "File size must be 10 MB or less.",
+                        ),
+                      );
                       e.target.value = "";
                       return;
                     }
@@ -1161,7 +2095,10 @@ export default function ChatbotPage() {
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="shrink-0 cursor-pointer pl-3 pr-1 text-gray-400 transition-colors hover:text-blue-600"
-                  title="Attach a medical report"
+                  title={t(
+                    "attachMedicalReport",
+                    "Attach a medical report",
+                  )}
                 >
                   <Paperclip className="h-4 w-4" />
                 </button>
@@ -1170,16 +2107,48 @@ export default function ChatbotPage() {
                   type="text"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Describe your symptoms or attach a medical file..."
+                  placeholder={t(
+                    "describeSymptomsOrAttach",
+                    "Describe your symptoms or attach a medical file...",
+                  )}
                   className="flex-1 bg-transparent px-2 py-2 text-xs text-gray-900 outline-hidden placeholder:text-gray-400 sm:py-3 sm:text-sm"
                 />
+
+                <button
+                  type="button"
+                  onClick={handleMicClick}
+                  disabled={isLoading || isTranscribing}
+                  title={
+                    isRecording
+                      ? t("voiceStopRecording", "Stop voice recording")
+                      : t("voiceStartRecording", "Start voice recording")
+                  }
+                  aria-label={
+                    isRecording
+                      ? t("voiceStopRecording", "Stop voice recording")
+                      : t("voiceStartRecording", "Start voice recording")
+                  }
+                  className={`mr-1 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    isRecording
+                      ? "bg-red-500 text-white hover:bg-red-600"
+                      : "text-gray-500 hover:bg-gray-100 hover:text-blue-600"
+                  }`}
+                >
+                  {isTranscribing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : isRecording ? (
+                    <Square className="h-4 w-4" />
+                  ) : (
+                    <Mic className="h-4 w-4" />
+                  )}
+                </button>
 
                 <button
                   type="submit"
                   disabled={isLoading || (!message.trim() && !attachedFile)}
                   className="mr-1.5 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-linear-to-r from-[#2F80ED] to-[#14B8A6] px-3 py-2 text-xs font-medium text-white shadow-xs transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
                 >
-                  <span>Send</span>
+                  <span>{t("send", "Send")}</span>
                   <Send className="h-3 w-3" />
                 </button>
               </div>
@@ -1207,14 +2176,16 @@ export default function ChatbotPage() {
                   <h2 className="truncate text-sm font-semibold text-gray-900">
                     {previewFile.name}
                   </h2>
-                  <p className="text-xs text-gray-400">File Preview</p>
+                  <p className="text-xs text-gray-400">
+                    {t("filePreview", "File Preview")}
+                  </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={closeFilePreview}
                 className="shrink-0 rounded-lg p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-red-500"
-                title="Close preview"
+                title={t("closePreview", "Close Preview")}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1238,11 +2209,11 @@ export default function ChatbotPage() {
                 <div className="h-full w-full overflow-auto rounded-lg bg-white">
                   {previewLoading ? (
                     <div className="flex h-full items-center justify-center text-sm text-gray-500">
-                      Loading file content...
+                      {t("loadingFileContent", "Loading file content...")}
                     </div>
                   ) : (
                     <pre className="whitespace-pre-wrap break-words p-4 font-mono text-xs text-gray-800 sm:p-6 sm:text-sm">
-                      {previewText || "This file is empty."}
+                      {previewText || t("emptyFile", "This file is empty.")}
                     </pre>
                   )}
                 </div>
@@ -1250,10 +2221,16 @@ export default function ChatbotPage() {
                 <div className="p-8 text-center">
                   <FileText className="mx-auto mb-4 h-14 w-14 text-gray-400" />
                   <h3 className="font-semibold text-gray-800">
-                    Preview is not available for this format yet.
+                    {t(
+                      "previewNotAvailable",
+                      "Preview is not available for this format yet.",
+                    )}
                   </h3>
                   <p className="mt-2 text-sm text-gray-500">
-                    You can download this file to view it.
+                    {t(
+                      "downloadToView",
+                      "You can download this file to view it.",
+                    )}
                   </p>
                   <a
                     href={previewUrl}
@@ -1261,7 +2238,7 @@ export default function ChatbotPage() {
                     className="mt-5 inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm text-white transition-colors hover:bg-blue-700"
                   >
                     <Download className="h-4 w-4" />
-                    Download File
+                    {t("downloadFile", "Download File")}
                   </a>
                 </div>
               )}
@@ -1276,12 +2253,14 @@ export default function ChatbotPage() {
                 onClick={closeFilePreview}
                 className="ml-auto rounded-lg bg-gray-900 px-5 py-2 text-sm text-white transition-colors hover:bg-gray-700"
               >
-                Close Preview
+                {t("closePreview", "Close Preview")}
               </button>
             </div>
           </div>
         </div>
       )}
+
+      <ToastContainer toasts={toasts} onClose={removeToast} />
     </>
   );
 }
