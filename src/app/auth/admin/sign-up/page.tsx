@@ -203,7 +203,7 @@ export default function AdminSignUpPage() {
                 className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500/20"
               />
               <span className="font-medium text-slate-600">
-                {t("iAgreeTo", "I agree to the")} <a href="#" className="text-blue-600 font-semibold hover:underline">{t("termsOfService", "Terms of Service")}</a> {t("andWord", "and")} <a href="#" className="text-blue-600 font-semibold hover:underline">{t("privacyPolicyWord", "Privacy Policy")}</a>
+                {t("iAgreeTo", "I agree to the")} <Link href="/terms" className="text-blue-600 font-semibold hover:underline">{t("termsOfService", "Terms of Service")}</Link> {t("andWord", "and")} <Link href="/privacy" className="text-blue-600 font-semibold hover:underline">{t("privacyPolicyWord", "Privacy Policy")}</Link>
               </span>
             </div>
 

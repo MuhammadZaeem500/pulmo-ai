@@ -33,6 +33,14 @@ interface SettingsContextValue {
 
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined);
 
+/** Returns true only when a bearer token is available in the browser session. */
+function hasAuthToken(): boolean {
+  if (typeof window === "undefined") return false;
+  return Boolean(
+    localStorage.getItem("accessToken") || localStorage.getItem("token")
+  );
+}
+
 // Global subscribers for real-time updates
 const subscribers = new Set<() => void>();
 
@@ -52,6 +60,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const loadPreferencesInternal = useCallback(async () => {
+    // Preferences are patient-scoped and require auth. Skip the request when
+    // no token exists (e.g. public pages or a signed-out session) so we never
+    // fire an unauthenticated call that returns 401.
+    if (!hasAuthToken()) {
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError(null);
     let retries = 3;
@@ -66,15 +82,23 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             healthTips: prefs.healthTips ?? false,
             language: prefs.language ?? "English",
             timeZone: prefs.timeZone ?? "UTC",
-            darkMode: Boolean(prefs.darkMode) ?? false,
+            darkMode: Boolean(prefs.darkMode),
             theme: prefs.theme ?? "light",
           });
         }
         setError(null);
         break;
       } catch (err: unknown) {
+        const errorObj = err as { message?: string; statusCode?: number };
+
+        // A 401/403 means the token is missing, expired or invalid. Retrying
+        // immediately cannot fix that, so surface it once instead of spamming.
+        if (errorObj.statusCode === 401 || errorObj.statusCode === 403) {
+          setError(errorObj.message || "Failed to load preferences");
+          break;
+        }
+
         retries--;
-        const errorObj = err as { message?: string };
         console.error(`Failed to load preferences (${retries} retries left):`, errorObj);
         if (retries === 0) {
           setError(errorObj?.message || "Failed to load preferences");

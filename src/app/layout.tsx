@@ -3,7 +3,6 @@ import "./globals.css";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { LocaleProvider } from "@/components/providers/LocaleProvider";
-import { SettingsProvider } from "@/components/providers/SettingsProvider";
 
 export const metadata: Metadata = {
   title: "PulmoAI",
@@ -29,9 +28,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col font-sans">
         <ThemeProvider>
           <LocaleProvider>
-            <SettingsProvider>
-              <AuthProvider>{children}</AuthProvider>
-            </SettingsProvider>
+            <AuthProvider>{children}</AuthProvider>
           </LocaleProvider>
         </ThemeProvider>
       </body>
