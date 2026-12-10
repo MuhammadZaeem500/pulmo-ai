@@ -228,7 +228,7 @@ export default function NotificationBell({
         aria-label={t("notificationsTitle", "Notifications")}
         className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50"
       >
-        <Bell className="h-5 w-5 stroke-[2]" />
+        <Bell className="h-5 w-5 stroke-2" />
         {unreadCount > 0 && (
           <span
             aria-label={`${unreadCount} ${t("unreadNotifications", "unread notifications")}`}
@@ -239,7 +239,7 @@ export default function NotificationBell({
 
       {/* Dropdown Popover */}
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+        <div className="absolute right-0 z-50 mt-2 w-[min(18rem,calc(100vw-4rem))] sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-slate-900">
