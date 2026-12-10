@@ -92,7 +92,7 @@ export default function DoctorLayout({
   }
 
   return (
-    <div className="flex h-screen bg-white font-sans overflow-hidden">
+    <div className="flex h-dvh bg-white font-sans overflow-hidden">
       <DoctorSidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
       <div className="flex-1 flex flex-col overflow-hidden w-full">

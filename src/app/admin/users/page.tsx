@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import api from "@/services/api";
+import { deleteAdminUser } from "@/services/admin.service";
 import DashboardCard from "@/components/common/DashboardCard";
 import UserDetailsModal from "@/components/admin/UserDetailsModal";
 import { 
@@ -11,7 +12,8 @@ import {
   MoreVertical, 
   CheckCircle2, 
   Clock, 
-  XCircle 
+  XCircle,
+  Trash2,
 } from "lucide-react";
 import { User } from "@/types/admin.types";
 import { getErrorMessage } from "@/lib/error";
@@ -34,6 +36,7 @@ export default function AdminUsersPage() {
   const [statusFilter, setStatusFilter] = useState<"All" | "Active" | "Suspended" | "Pending">("All");
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [deletingUserId, setDeletingUserId] = useState<number | string | null>(null);
 
   // Fetch users from backend on mount
   useEffect(() => {
@@ -97,6 +100,27 @@ export default function AdminUsersPage() {
       }
     } catch (err: unknown) {
       alert(getErrorMessage(err, "Failed to update user status."));
+    }
+  };
+
+  const handleDeleteUser = async (userId: number | string, email: string) => {
+    const confirmed = window.confirm(
+      `Permanently delete ${email}?\n\nThis removes the Supabase user record and their Firebase Authentication account. This action cannot be undone.`,
+    );
+    if (!confirmed) return;
+
+    try {
+      setDeletingUserId(userId);
+      await deleteAdminUser(userId);
+      setUsers((current) => current.filter((user) => user.id !== userId));
+      if (selectedUser?.id === userId) {
+        setSelectedUser(null);
+        setIsModalOpen(false);
+      }
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, "Failed to delete user."));
+    } finally {
+      setDeletingUserId(null);
     }
   };
 
@@ -185,7 +209,7 @@ export default function AdminUsersPage() {
 
         {/* Users Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[720px] text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 text-[11px] uppercase font-bold text-slate-400 tracking-wider">
                 <th className="py-3 px-4">User</th>
@@ -244,6 +268,14 @@ export default function AdminUsersPage() {
                         title="View Details"
                       >
                         <Eye className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteUser(user.id, user.email)}
+                        disabled={deletingUserId === user.id}
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer inline-block disabled:opacity-40 disabled:cursor-not-allowed"
+                        title="Delete user (also deletes Firebase Auth account)"
+                      >
+                        <Trash2 className="w-4 h-4" />
                       </button>
                       <button 
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer inline-block"

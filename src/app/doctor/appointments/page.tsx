@@ -250,12 +250,12 @@ export default function DoctorAppointmentsPage() {
         <div className="space-y-5">
           {groupedAppointments.map((group) => (
             <DashboardCard key={group.dateKey}>
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-1.5 h-4 bg-blue-600 rounded-full" />
-                  <Calendar className="w-4 h-4 text-blue-600" />
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="w-1.5 h-4 bg-blue-600 rounded-full shrink-0" />
+                  <Calendar className="w-4 h-4 text-blue-600 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-bold text-slate-900">
                       {group.title}
                     </h3>
                     <p className="text-[11px] text-slate-400 font-medium">
@@ -263,7 +263,7 @@ export default function DoctorAppointmentsPage() {
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">
+                <span className="text-[10px] sm:text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full whitespace-nowrap">
                   {group.items.length}{" "}
                   {group.items.length === 1 ? "appointment" : "appointments"}
                 </span>
@@ -283,11 +283,11 @@ export default function DoctorAppointmentsPage() {
                       <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center text-xs shadow-sm shrink-0">
                         {item.patientInitials || "PT"}
                       </div>
-                      <div>
-                        <h4 className="text-xs font-bold text-slate-800">
+                      <div className="min-w-0">
+                        <h4 className="truncate text-xs font-bold text-slate-800">
                           {item.patientName}
                         </h4>
-                        <p className="text-[11px] text-slate-400 font-medium">
+                        <p className="truncate text-[11px] text-slate-400 font-medium">
                           {item.type}
                         </p>
                       </div>

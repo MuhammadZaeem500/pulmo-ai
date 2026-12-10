@@ -1303,7 +1303,7 @@ export default function ChatbotPage() {
 
   return (
     <>
-      <div className="relative flex h-[calc(100vh-7rem)] overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs sm:h-[calc(100vh-8rem)] sm:rounded-2xl">
+      <div className="relative flex h-[calc(100dvh-7rem)] overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs sm:h-[calc(100dvh-8rem)] sm:rounded-2xl">
         {/* Chat History Sidebar */}
         <div
           className={`fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r border-gray-100 bg-white transition-transform duration-200 sm:w-80 lg:static lg:translate-x-0 ${

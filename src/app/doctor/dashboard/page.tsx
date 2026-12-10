@@ -178,18 +178,18 @@ export default function DoctorDashboardPage() {
               <p className="text-xs text-slate-400 py-4 text-center">No appointments scheduled for today.</p>
             ) : (
               dashboardData.appointments.map((item, idx: number) => (
-                <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-slate-50/60 border border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-bold text-slate-500 w-16">{item.time}</span>
-                    <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
+                <div key={idx} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/60 border border-slate-100">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="text-xs font-bold text-slate-500 w-16 shrink-0">{item.time}</span>
+                    <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
                       {item.name.split(" ").map((n: string) => n[0]).join("")}
                     </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800">{item.name}</h4>
-                      <p className="text-[11px] text-slate-400">{item.type}</p>
+                    <div className="min-w-0">
+                      <h4 className="truncate text-xs font-bold text-slate-800">{item.name}</h4>
+                      <p className="truncate text-[11px] text-slate-400">{item.type}</p>
                     </div>
                   </div>
-                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg ${item.color}`}>
+                  <span className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-lg ${item.color}`}>
                     {item.status}
                   </span>
                 </div>
@@ -202,17 +202,17 @@ export default function DoctorDashboardPage() {
               <p className="text-xs text-slate-400 py-4 text-center">No recent patients found.</p>
             ) : (
               dashboardData.recentPatients.map((item, idx: number) => (
-                <div key={idx} className="flex items-center justify-between p-3 rounded-xl bg-slate-50/60 border border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
+                <div key={idx} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/60 border border-slate-100">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
                       {item.name.split(" ").map((n: string) => n[0]).join("")}
                     </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800">{item.name}</h4>
-                      <p className="text-[11px] text-slate-400">{item.details}</p>
+                    <div className="min-w-0">
+                      <h4 className="truncate text-xs font-bold text-slate-800">{item.name}</h4>
+                      <p className="truncate text-[11px] text-slate-400">{item.details}</p>
                     </div>
                   </div>
-                  <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-lg ${item.color}`}>
+                  <span className={`shrink-0 text-[11px] font-semibold px-2.5 py-1 rounded-lg ${item.color}`}>
                     {item.status}
                   </span>
                 </div>
@@ -229,13 +229,13 @@ export default function DoctorDashboardPage() {
             ) : (
               dashboardData.pendingNotes.map((item, idx: number) => (
                 <div key={idx} className="flex items-center justify-between p-3.5 rounded-xl bg-amber-50/30 border border-amber-100/60">
-                  <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-lg bg-amber-100 text-amber-700 mt-0.5">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <div className="p-2 shrink-0 rounded-lg bg-amber-100 text-amber-700 mt-0.5">
                       <FileText className="w-4 h-4" />
                     </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800">{item.name}</h4>
-                      <p className="text-[11px] text-slate-600 mt-0.5">{item.diagnosis}</p>
+                    <div className="min-w-0">
+                      <h4 className="truncate text-xs font-bold text-slate-800">{item.name}</h4>
+                      <p className="text-[11px] text-slate-600 mt-0.5 break-words">{item.diagnosis}</p>
                       <p className="text-[10px] text-slate-400 mt-1">{item.date}</p>
                     </div>
                   </div>
@@ -250,17 +250,17 @@ export default function DoctorDashboardPage() {
               <p className="text-xs text-slate-400 py-4 text-center">No recent prescriptions.</p>
             ) : (
               dashboardData.prescriptions.map((item, idx: number) => (
-                <div key={idx} className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50/60 border border-slate-100">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs">
+                <div key={idx} className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50/60 border border-slate-100">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-blue-600 text-white font-bold flex items-center justify-center text-xs shrink-0">
                       {item.name.split(" ").map((n: string) => n[0]).join("")}
                     </div>
-                    <div>
-                      <h4 className="text-xs font-bold text-slate-800">{item.name}</h4>
-                      <p className="text-[11px] text-slate-400">{item.meds} · {item.date}</p>
+                    <div className="min-w-0">
+                      <h4 className="truncate text-xs font-bold text-slate-800">{item.name}</h4>
+                      <p className="truncate text-[11px] text-slate-400">{item.meds} · {item.date}</p>
                     </div>
                   </div>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
                 </div>
               ))
             )}

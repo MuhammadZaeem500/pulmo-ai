@@ -75,9 +75,9 @@ export default function AdminSidebar({
           mobileOpen ? "translate-x-0 w-64" : "-translate-x-full lg:translate-x-0"
         } ${collapsed ? "lg:w-20" : expandedWidthClass}`}
       >
-        <div>
+        <div className="flex min-h-0 flex-1 flex-col">
          
-          <div className="h-16 flex items-center justify-between px-6 border-b border-slate-100">
+          <div className="h-16 shrink-0 flex items-center justify-between px-6 border-b border-slate-100">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-sm">
                 <Activity className="w-5 h-5" />
@@ -98,7 +98,7 @@ export default function AdminSidebar({
           </div>
 
          
-          <nav className="p-3 space-y-1">
+          <nav className="flex-1 overflow-y-auto p-3 space-y-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
@@ -122,7 +122,7 @@ export default function AdminSidebar({
         </div>
 
        
-        <div className="p-3 border-t border-slate-100 space-y-1">
+        <div className="shrink-0 p-3 border-t border-slate-100 space-y-1">
           <button
             type="button"
             onClick={handleLogout}

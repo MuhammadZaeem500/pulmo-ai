@@ -69,7 +69,7 @@ export default function AdminLayout({
   }
 
   return (
-    <div className="flex h-screen bg-[#F8FAFC] font-sans overflow-hidden">
+    <div className="flex h-dvh bg-[#F8FAFC] font-sans overflow-hidden">
 
       <AdminSidebar
         collapsed={collapsed}

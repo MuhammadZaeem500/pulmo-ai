@@ -94,12 +94,12 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
       )}
 
      
-      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 min-h-screen bg-white border-r border-slate-200/80 flex flex-col justify-between p-6 select-none shrink-0 transition-transform duration-300 ${
+      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 h-full bg-white border-r border-slate-200/80 flex flex-col justify-between p-4 sm:p-6 select-none shrink-0 transition-transform duration-300 ${
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       }`}>
-        <div>
+        <div className="flex min-h-0 flex-1 flex-col">
          
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex shrink-0 items-center justify-between mb-6 sm:mb-8">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
                 <Stethoscope className="w-5 h-5" />
@@ -119,7 +119,7 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
           </div>
 
          
-          <div className="flex items-center gap-3 p-3 rounded-2xl bg-white border border-slate-200/80 shadow-sm mb-6">
+          <div className="flex shrink-0 items-center gap-3 p-3 rounded-2xl bg-white border border-slate-200/80 shadow-sm mb-6">
             <div className="w-10 h-10 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center text-sm shadow-sm">
               {loading ? "..." : doctor.initials}
             </div>
@@ -134,7 +134,7 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
           </div>
 
          
-          <nav className="space-y-1">
+          <nav className="flex-1 overflow-y-auto space-y-1 -mr-1 pr-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
@@ -158,7 +158,7 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
         </div>
 
        
-        <div className="space-y-1 pt-4 border-t border-slate-200/60">
+        <div className="shrink-0 space-y-1 pt-4 border-t border-slate-200/60">
           {bottomNavItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
