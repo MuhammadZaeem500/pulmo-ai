@@ -101,7 +101,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
-      <div className="absolute top-4 right-4 p-4 z-20">
+      <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
         <LanguageDropdown />
       </div>
       <div className="hidden lg:flex bg-linear-to-br from-[#2F80ED] to-[#14B8A6] items-center justify-center p-8 xl:p-12 relative overflow-hidden">

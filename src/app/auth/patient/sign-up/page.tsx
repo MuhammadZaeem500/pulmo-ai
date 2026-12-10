@@ -127,7 +127,7 @@ export default function SignUp() {
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row w-full bg-white font-sans">
-      <div className="absolute top-4 right-4 p-4 z-20">
+      <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
         <LanguageDropdown />
       </div>
       <AuthHeroBanner />

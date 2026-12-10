@@ -101,12 +101,12 @@ export default function DoctorLoginPage() {
 
   return (
     <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden">
-      <div className="absolute top-4 right-4 p-4 z-20">
+      <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
         <LanguageDropdown />
       </div>
       <AuthHeroBanner />
 
-      <div className="w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-12 overflow-y-auto max-h-screen">
+      <div className="w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-12 overflow-y-auto max-h-dvh">
         <div>
           <div className="flex flex-col items-start gap-3 mb-6">
             <Link

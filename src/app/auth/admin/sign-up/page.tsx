@@ -56,13 +56,13 @@ export default function AdminSignUpPage() {
 
   return (
     <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden relative">
-      <div className="absolute top-4 right-4 p-4 z-20">
+      <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
         <LanguageDropdown />
       </div>
       <AuthHeroBanner />
 
      
-      <div className="flex-1 flex items-center justify-center p-8 lg:p-16 bg-white overflow-y-auto max-h-screen">
+      <div className="flex-1 flex items-center justify-center p-8 lg:p-16 bg-white overflow-y-auto max-h-dvh">
         <div className="w-full max-w-md space-y-6">
          
           <Link href="/auth/admin/sign-in" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors">

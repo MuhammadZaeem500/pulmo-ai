@@ -684,16 +684,20 @@ export const authService = {
   },
 
   /**
-   * Delete current authenticated user from Firebase Auth and clear storage
+   * Clear the current Firebase session after the backend/Supabase deletion has
+   * completed. Account deletion itself is strictly one-way
+   * (Supabase/backend -> Firebase) and is handled by the backend's
+   * UserDeletionService, so we never call `currentUser.delete()` from the
+   * client.
    */
   async deleteAccount() {
     try {
       const auth = getFirebaseAuth();
-      if (auth && auth.currentUser) {
-        await auth.currentUser.delete();
+      if (auth) {
+        await signOut(auth);
       }
     } catch (err) {
-      console.warn('Firebase currentUser.delete notice:', err);
+      console.warn('Firebase sign-out after account deletion failed:', err);
     } finally {
       this.clearAuthSession();
     }

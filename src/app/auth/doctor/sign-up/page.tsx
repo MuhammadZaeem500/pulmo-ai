@@ -338,13 +338,13 @@ export default function DoctorRegisterPage() {
 
   return (
     <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden">
-      <div className="absolute top-4 right-4 p-4 z-20">
+      <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
         <LanguageDropdown />
       </div>
       <div key={recaptchaKey} id="recaptcha-host" />
       <AuthHeroBanner />
 
-      <div className="w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-12 overflow-y-auto max-h-screen">
+      <div className="w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-12 overflow-y-auto max-h-dvh">
         <div>
           <div className="flex flex-col items-start gap-3 mb-6">
             <Link
@@ -702,7 +702,7 @@ export default function DoctorRegisterPage() {
                   {t("accountEmailPrefix", "Account email:")} {formData.email || t("noEmailEntered", "No email entered")}
                 </p>
               </div>
-              <div className="flex justify-between gap-2">
+              <div className="flex justify-between gap-1.5 sm:gap-2">
                 {[0, 1, 2, 3, 4, 5].map((idx) => (
                   <input
                     key={idx}
@@ -715,7 +715,7 @@ export default function DoctorRegisterPage() {
                     value={formData.otp[idx]}
                     onChange={(e) => handleOtpChange(e.target.value, idx)}
                     onKeyDown={(e) => handleOtpKeyDown(e, idx)}
-                    className="w-12 h-14 text-center text-lg font-bold rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 bg-slate-50/50"
+                    className="w-10 h-12 sm:w-12 sm:h-14 text-center text-lg font-bold rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 bg-slate-50/50"
                   />
                 ))}
               </div>
