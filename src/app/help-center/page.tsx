@@ -217,17 +217,17 @@ export default function HelpCenterPage() {
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
-          <Link href="/" className="group flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 text-white shadow-md shadow-blue-500/20">
-              <Activity className="h-6 w-6" />
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
+          <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 text-white shadow-md shadow-blue-500/20">
+              <Activity className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
-            <span className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Pulmo<span className="text-teal-500">AI</span>
             </span>
           </Link>
 
-          <div className="flex items-center gap-3 sm:gap-5">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-5">
             <Link
               href="/"
               className="hidden items-center gap-1.5 text-sm font-semibold text-slate-600 transition hover:text-blue-600 dark:text-slate-300 dark:hover:text-teal-300 sm:flex"
@@ -237,7 +237,7 @@ export default function HelpCenterPage() {
             </Link>
             <Link
               href="/auth/patient/sign-in"
-              className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 transition hover:text-blue-600 dark:text-slate-200 dark:hover:text-teal-300"
+              className="flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 transition hover:text-blue-600 dark:text-slate-200 dark:hover:text-teal-300 whitespace-nowrap"
             >
               <LogIn className="h-4 w-4" />
               {t("helpSignIn")}

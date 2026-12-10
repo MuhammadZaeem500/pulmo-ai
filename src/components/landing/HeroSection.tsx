@@ -11,35 +11,35 @@ export default function HeroSection() {
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white/90 backdrop-blur-md shadow-sm transition-all">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-4">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           
          
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 flex items-center justify-center shadow-md shadow-blue-500/20 text-white">
-              <Activity className="h-6 w-6" />
+          <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5 group">
+            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 flex items-center justify-center shadow-md shadow-blue-500/20 text-white">
+              <Activity className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
-            <span className="text-2xl font-extrabold tracking-tight text-slate-900">
+            <span className="hidden sm:inline text-2xl font-extrabold tracking-tight text-slate-900">
               Pulmo<span className="text-teal-500">AI</span>
             </span>
           </Link>
 
          
-          <div className="flex items-center gap-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-6">
             <Link 
               href="/auth/doctor/sign-in" 
-              className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition hidden sm:block"
+              className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition hidden sm:block whitespace-nowrap"
             >
               {t("doctorPortal", "Doctor Portal")}
             </Link>
             <Link 
               href="/auth/patient/sign-in" 
-              className="text-sm font-semibold text-slate-700 hover:text-blue-600 transition"
+              className="text-xs sm:text-sm font-semibold text-slate-700 hover:text-blue-600 transition whitespace-nowrap"
             >
               {t("loginButton", "Login")}
             </Link>
             <Link 
               href="/auth/patient/sign-up" 
-              className="rounded-full bg-gradient-to-r from-teal-400 to-teal-500 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-teal-500/25 hover:from-teal-500 hover:to-teal-600 transition transform hover:-translate-y-0.5"
+              className="rounded-full bg-gradient-to-r from-teal-400 to-teal-500 px-4 py-2 text-xs sm:px-6 sm:py-2.5 sm:text-sm font-semibold text-white shadow-lg shadow-teal-500/25 hover:from-teal-500 hover:to-teal-600 transition transform hover:-translate-y-0.5 whitespace-nowrap"
             >
               {t("signUpButton", "Get Started")}
             </Link>
