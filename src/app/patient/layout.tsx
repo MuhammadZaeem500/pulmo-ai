@@ -154,7 +154,10 @@ export default function PatientLayout({
           .catch(() => {});
       } catch (err: unknown) {
         const status = (err as { response?: { status?: number } })?.response?.status;
-        if (status === 401 || status === 403) {
+        // Only an expired/invalid session (401) should force a sign-out. A 403
+        // can be transient (e.g. a role record still propagating) and used to
+        // bounce users back to sign-in for the first few minutes.
+        if (status === 401) {
           localStorage.removeItem("accessToken");
           localStorage.removeItem("token");
           router.replace("/auth/patient/sign-in");

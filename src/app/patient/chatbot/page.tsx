@@ -29,7 +29,17 @@ import {
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { transcribeVoice, synthesizeSpeech } from "@/services/voice.service";
 import { useToast } from "@/hooks/useToast";
+import { useChatbotVoiceMode } from "@/hooks/useChatbotVoiceMode";
+import { ChatbotVoiceModeButton } from "@/components/chatbot/ChatbotVoiceModeButton";
+import { VoiceInputButton } from "@/components/chatbot/VoiceInputButton";
+import { VoiceToTextButton } from "@/components/chatbot/VoiceToTextButton";
+import { TwoWayVoiceChatButton } from "@/components/chatbot/TwoWayVoiceChatButton";
+import { VoiceControlsPanel } from "@/components/chatbot/VoiceControlsPanel";
+import { useVoiceDictation } from "@/hooks/useVoiceDictation";
+import { useVoiceToText } from "@/hooks/useVoiceToText";
+import { useTwoWayVoiceChat } from "@/hooks/useTwoWayVoiceChat";
 import { ToastContainer } from "@/components/ui/ToastContainer";
+import { parseMarkdown, renderMarkdown } from "@/lib/markdown";
 
 type Slot = {
   date: string;
@@ -97,6 +107,28 @@ const NON_SPEECH_TRANSCRIPT = /^\[[^\]]+\]$/;
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+function speakWithBrowser(text: string, language: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === "undefined" || !window.speechSynthesis) {
+      reject(new Error("Browser speech synthesis is not available."));
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = language;
+    utterance.onend = () => resolve();
+    utterance.onerror = (event) => {
+      reject(new Error(`Browser speech synthesis failed: ${event.error}.`));
+    };
+
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
 /**
  * `fetch` rejects with a TypeError when the connection cannot be established
  * (for example, while `nest start --watch` is recompiling). A single short
@@ -131,6 +163,7 @@ export default function ChatbotPage() {
     removeToast,
     error: showVoiceToastError,
   } = useToast();
+  
   const [message, setMessage] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [chatHistory, setChatHistory] = useState<ChatSessionItem[]>([]);
@@ -194,6 +227,52 @@ export default function ChatbotPage() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const autoSpeakQueueRef = useRef<string | null>(null);
+  const playbackGenerationRef = useRef(0);
+
+  // Three Distinct Voice Features
+  const [activeVoiceMode, setActiveVoiceMode] = useState<'none' | 'dictation' | 'voice-to-text' | 'two-way'>('none');
+
+  // Ref to hold sendChatMessage so voice hooks can call it without circular deps
+  const sendChatMessageRef = useRef<(userMessage: string, fileToSend: File | null) => Promise<boolean>>(async () => false);
+
+  // 1. Voice Dictation - Transcribe to text input field
+  const voiceDictation = useVoiceDictation({
+    onTranscriptUpdate: (transcript) => {
+      setMessage(transcript);
+    },
+    enabled: activeVoiceMode === 'dictation',
+  });
+
+  // 2. Voice-to-Text Reply - Single message, text-only response
+  const voiceToText = useVoiceToText({
+    onMessageReady: (transcript) => {
+      if (transcript.trim()) {
+        sendChatMessageRef.current(transcript, null).then(() => {
+          setActiveVoiceMode('none');
+        });
+      }
+    },
+    enabled: activeVoiceMode === 'voice-to-text',
+  });
+
+  // 3. Two-Way Voice Chat - Continuous back-and-forth with TTS
+  const twoWayVoiceChat = useTwoWayVoiceChat({
+    onUserMessage: (transcript) => {
+      if (transcript.trim()) {
+        sendChatMessageRef.current(transcript, null).then(() => {});
+      }
+    },
+    onAssistantResponse: (message) => {
+      // Store assistant text; TTS handled via speakText
+      if (message) {
+        setMessages((prev) => [
+          ...prev,
+          { role: 'assistant', content: message },
+        ]);
+      }
+    },
+    enabled: activeVoiceMode === 'two-way',
+  });
 
   const getToken = useCallback(() => {
     if (typeof window === "undefined") return "";
@@ -493,6 +572,22 @@ export default function ChatbotPage() {
     };
   }, [previewUrl]);
 
+  // Initialize voice mode hook with callback to send transcript
+  const voiceMode = useChatbotVoiceMode({
+    onUserTranscript: async (transcript) => {
+      if (transcript.trim()) {
+        setMessage(transcript);
+        // Schedule the message to be sent after state update
+        setTimeout(() => {
+          const event = new Event('submit', { bubbles: true });
+          const form = document.querySelector('form[onSubmit]') as HTMLFormElement;
+          if (form) form.dispatchEvent(event);
+        }, 0);
+      }
+    },
+    enabled: true,
+  });
+
   const handleRefreshSlots = async (doctorId: string) => {
     requestedDoctorsRef.current.delete(doctorId);
     await fetchDoctorSlots(doctorId);
@@ -701,11 +796,14 @@ export default function ChatbotPage() {
     }
   };
 
-  const stopPlayback = useCallback(() => {
+  const releasePlaybackAudio = useCallback(() => {
     const audio = audioRef.current;
     if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
       audio.pause();
-      audio.src = "";
+      audio.removeAttribute("src");
+      audio.load();
       audioRef.current = null;
     }
 
@@ -713,10 +811,17 @@ export default function ChatbotPage() {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
     }
+  }, []);
 
+  const stopPlayback = useCallback(() => {
+    playbackGenerationRef.current += 1;
+    releasePlaybackAudio();
+    if (typeof window !== "undefined" && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
     setSpeakingIndex(null);
     setPreparingIndex(null);
-  }, []);
+  }, [releasePlaybackAudio]);
 
   const releaseMediaStream = useCallback(() => {
     if (micFrameRef.current !== null) {
@@ -743,50 +848,80 @@ export default function ChatbotPage() {
       if (!trimmed) return;
 
       stopPlayback();
+      const playbackGeneration = playbackGenerationRef.current;
       setPreparingIndex(index);
 
       try {
         const audioBlob = await synthesizeSpeech(trimmed, langCode);
+        if (playbackGeneration !== playbackGenerationRef.current) return;
+        if (!audioBlob.size) {
+          throw new Error("Voice synthesis returned an empty audio response.");
+        }
+
         const url = URL.createObjectURL(audioBlob);
         const audio = new Audio(url);
 
         audioUrlRef.current = url;
         audioRef.current = audio;
 
-        audio.onended = () => {
-          if (audioUrlRef.current === url) {
-            URL.revokeObjectURL(url);
-            audioUrlRef.current = null;
-          }
-          audioRef.current = null;
+        setPreparingIndex(null);
+        setSpeakingIndex(index);
+        await new Promise<void>((resolve, reject) => {
+          audio.onended = () => resolve();
+          audio.onerror = () => {
+            const mediaError = audio.error;
+            reject(
+              new Error(
+                mediaError
+                  ? `Audio element playback failed (media error ${mediaError.code}): ${mediaError.message}`
+                  : "Audio element playback failed with an unknown media error.",
+              ),
+            );
+          };
+          void audio.play().catch(reject);
+        });
+        if (playbackGeneration === playbackGenerationRef.current) {
+          releasePlaybackAudio();
           setSpeakingIndex(null);
-        };
+        }
+      } catch (err) {
+        if (playbackGeneration !== playbackGenerationRef.current) return;
 
-        audio.onerror = () => {
-          stopPlayback();
+        console.error(
+          "ElevenLabs voice playback failed; trying browser speech synthesis:",
+          err,
+        );
+        releasePlaybackAudio();
+        setPreparingIndex(null);
+        setSpeakingIndex(index);
+
+        try {
+          await speakWithBrowser(trimmed, langCode);
+          if (playbackGeneration === playbackGenerationRef.current) {
+            setSpeakingIndex(null);
+          }
+        } catch (fallbackError) {
+          if (playbackGeneration !== playbackGenerationRef.current) return;
+
+          console.error("Browser speech synthesis fallback failed:", fallbackError);
+          setSpeakingIndex(null);
+          setPreparingIndex(null);
           showVoiceToastError(
             t(
               "voicePlaybackFailed",
               "We could not play the spoken response. Please try again.",
             ),
           );
-        };
-
-        setPreparingIndex(null);
-        setSpeakingIndex(index);
-        await audio.play();
-      } catch (err) {
-        console.error("Voice playback failed:", err);
-        stopPlayback();
-        showVoiceToastError(
-          t(
-            "voicePlaybackFailed",
-            "We could not play the spoken response. Please try again.",
-          ),
-        );
+        }
       }
     },
-    [langCode, showVoiceToastError, stopPlayback, t],
+    [
+      langCode,
+      releasePlaybackAudio,
+      showVoiceToastError,
+      stopPlayback,
+      t,
+    ],
   );
 
   const sendChatMessage = async (
@@ -810,6 +945,10 @@ export default function ChatbotPage() {
     try {
       const formData = new FormData();
       formData.append("symptomText", userMessage);
+      formData.append(
+        "timeZone",
+        Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Karachi",
+      );
       if (activeSessionId) formData.append("sessionId", activeSessionId);
       if (fileToSend) formData.append("file", fileToSend);
 
@@ -952,6 +1091,11 @@ export default function ChatbotPage() {
     }
   };
 
+  // Sync sendChatMessage into the ref used by voice mode hooks
+  useEffect(() => {
+    sendChatMessageRef.current = sendChatMessage;
+  }, [sendChatMessage]);
+
   const transcribeAndSend = async (audioBlob: Blob) => {
     setIsTranscribing(true);
     setError("");
@@ -997,6 +1141,7 @@ export default function ChatbotPage() {
   };
 
   const startRecording = async () => {
+    autoSpeakQueueRef.current = null;
     stopPlayback();
 
     if (
@@ -1533,7 +1678,9 @@ export default function ChatbotPage() {
                   }`}
                 >
                   {msg.content && (
-                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                    <div className="text-xs leading-relaxed sm:text-sm">
+                      {renderMarkdown(parseMarkdown(msg.content))}
+                    </div>
                   )}
 
                   {msg.role === "assistant" && msg.content.trim() && (
@@ -2114,34 +2261,84 @@ export default function ChatbotPage() {
                   className="flex-1 bg-transparent px-2 py-2 text-xs text-gray-900 outline-hidden placeholder:text-gray-400 sm:py-3 sm:text-sm"
                 />
 
-                <button
-                  type="button"
-                  onClick={handleMicClick}
-                  disabled={isLoading || isTranscribing}
-                  title={
-                    isRecording
-                      ? t("voiceStopRecording", "Stop voice recording")
-                      : t("voiceStartRecording", "Start voice recording")
-                  }
-                  aria-label={
-                    isRecording
-                      ? t("voiceStopRecording", "Stop voice recording")
-                      : t("voiceStartRecording", "Start voice recording")
-                  }
-                  className={`mr-1 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                    isRecording
-                      ? "bg-red-500 text-white hover:bg-red-600"
-                      : "text-gray-500 hover:bg-gray-100 hover:text-blue-600"
-                  }`}
-                >
-                  {isTranscribing ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : isRecording ? (
-                    <Square className="h-4 w-4" />
-                  ) : (
+                {/* Voice Mode Selector & Distinct Controls */}
+                <div className="flex items-center gap-1.5 px-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeVoiceMode === 'dictation') {
+                        voiceDictation.stopListening();
+                        setActiveVoiceMode('none');
+                      } else {
+                        // Stop other voice modes
+                        voiceToText.stopRecording();
+                        twoWayVoiceChat.stopVoiceChat();
+                        voiceMode.deactivateVoiceMode();
+                        setActiveVoiceMode('dictation');
+                        voiceDictation.startListening();
+                      }
+                    }}
+                    title={t('voiceDictation', 'Dictation (Speech-to-Input)')}
+                    className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      activeVoiceMode === 'dictation' && voiceDictation.isListening
+                        ? 'bg-red-500 text-white animate-pulse'
+                        : 'bg-blue-50 text-blue-600 hover:bg-blue-100'
+                    }`}
+                  >
                     <Mic className="h-4 w-4" />
-                  )}
-                </button>
+                    <span className="hidden md:inline">Dictation</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeVoiceMode === 'voice-to-text') {
+                        voiceToText.stopRecording();
+                        setActiveVoiceMode('none');
+                      } else {
+                        voiceDictation.stopListening();
+                        twoWayVoiceChat.stopVoiceChat();
+                        voiceMode.deactivateVoiceMode();
+                        setActiveVoiceMode('voice-to-text');
+                        voiceToText.startRecording();
+                      }
+                    }}
+                    title={t('voiceSpeakMessage', 'Voice-to-Text Message (Auto-Send)')}
+                    className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      activeVoiceMode === 'voice-to-text' && voiceToText.isRecording
+                        ? 'bg-orange-500 text-white animate-pulse'
+                        : 'bg-orange-50 text-orange-600 hover:bg-orange-100'
+                    }`}
+                  >
+                    <Mic className="h-4 w-4" />
+                    <span className="hidden md:inline">Speak & Send</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (activeVoiceMode === 'two-way') {
+                        twoWayVoiceChat.stopVoiceChat();
+                        setActiveVoiceMode('none');
+                      } else {
+                        voiceDictation.stopListening();
+                        voiceToText.stopRecording();
+                        voiceMode.deactivateVoiceMode();
+                        setActiveVoiceMode('two-way');
+                        twoWayVoiceChat.startVoiceChat();
+                      }
+                    }}
+                    title={t('voiceChat', 'Live Two-Way Voice Chat')}
+                    className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      activeVoiceMode === 'two-way' && twoWayVoiceChat.isVoiceChatActive
+                        ? 'bg-green-500 text-white animate-pulse'
+                        : 'bg-green-50 text-green-600 hover:bg-green-100'
+                    }`}
+                  >
+                    <Volume2 className="h-4 w-4" />
+                    <span className="hidden md:inline">Live Chat</span>
+                  </button>
+                </div>
 
                 <button
                   type="submit"
