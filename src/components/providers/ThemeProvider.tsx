@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { usePathname } from "next/navigation";
 
 export type AppTheme = "light" | "dark" | "system" | "Light" | "Blue Dark" | "Teal";
 export type SidebarWidthMode = "Compact" | "Default" | "Wide";
@@ -49,24 +50,60 @@ function applyThemeToDom(theme: AppTheme) {
   }
 }
 
+/** Which portal the current route belongs to. */
+function portalFromPath(pathname: string | null): string {
+  const first = (pathname ?? "").split("/")[1] ?? "";
+  if (first === "patient" || first === "doctor" || first === "admin") {
+    return first;
+  }
+  return "public";
+}
+
+/**
+ * Stable identity for the signed-in account. Themes are scoped per account so
+ * that two people sharing a browser never inherit each other's appearance.
+ */
+function getIdentity(): string {
+  if (typeof window === "undefined") return "guest";
+  try {
+    const raw = localStorage.getItem("user");
+    if (raw) {
+      const user = JSON.parse(raw) as { uid?: string; id?: string; role?: string };
+      const id = user?.uid || user?.id;
+      if (id) {
+        const role = user?.role ? String(user.role).toLowerCase() : "user";
+        return `${role}-${id}`;
+      }
+    }
+  } catch {
+    // Ignore malformed stored user data.
+  }
+  return localStorage.getItem("firebaseUid") || "guest";
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const portal = portalFromPath(pathname);
+
   const [theme, setThemeState] = useState<AppTheme>("light");
   const [sidebarWidth, setSidebarWidthState] = useState<SidebarWidthMode>("Default");
   const [isDark, setIsDark] = useState(false);
 
-  // Get user-specific storage key to avoid conflicts between users on same device
-  const getThemeStorageKey = (): string => {
-    if (typeof window === "undefined") return "pulmoai-theme";
-    const userId = localStorage.getItem("userId") || localStorage.getItem("firebaseUid") || "default";
-    return `pulmoai-theme-${userId}`;
-  };
+  // Themes are namespaced by portal AND account. Previously the key was only
+  // account-based, so changing the patient theme also changed the doctor/admin
+  // theme — and guests on the same device all shared a single "default" theme.
+  const getThemeStorageKey = useCallback(
+    () => `pulmoai-theme-${portal}:${getIdentity()}`,
+    [portal],
+  );
 
-  const getSidebarStorageKey = (): string => {
-    if (typeof window === "undefined") return "pulmoai-sidebar-width";
-    const userId = localStorage.getItem("userId") || localStorage.getItem("firebaseUid") || "default";
-    return `pulmoai-sidebar-width-${userId}`;
-  };
+  const getSidebarStorageKey = useCallback(
+    () => `pulmoai-sidebar-width-${portal}:${getIdentity()}`,
+    [portal],
+  );
 
+  // Load the scoped theme whenever the portal changes (e.g. navigating from the
+  // patient portal to the admin portal) or on first mount.
   useEffect(() => {
     queueMicrotask(() => {
       const themeKey = getThemeStorageKey();
@@ -81,7 +118,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setIsDark(resolveIsDark(savedTheme));
       applyThemeToDom(savedTheme);
     });
-  }, []);
+  }, [getThemeStorageKey, getSidebarStorageKey]);
 
   useEffect(() => {
     if (theme !== "system" || typeof window === "undefined") return;
@@ -94,23 +131,27 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => media.removeEventListener("change", listener);
   }, [theme]);
 
-  const setTheme = useCallback((nextTheme: AppTheme) => {
-    setThemeState(nextTheme);
-    setIsDark(resolveIsDark(nextTheme));
-    if (typeof window !== "undefined") {
-      const themeKey = `pulmoai-theme-${localStorage.getItem("userId") || localStorage.getItem("firebaseUid") || "default"}`;
-      localStorage.setItem(themeKey, nextTheme);
-    }
-    applyThemeToDom(nextTheme);
-  }, []);
+  const setTheme = useCallback(
+    (nextTheme: AppTheme) => {
+      setThemeState(nextTheme);
+      setIsDark(resolveIsDark(nextTheme));
+      if (typeof window !== "undefined") {
+        localStorage.setItem(getThemeStorageKey(), nextTheme);
+      }
+      applyThemeToDom(nextTheme);
+    },
+    [getThemeStorageKey],
+  );
 
-  const setSidebarWidth = useCallback((nextWidth: SidebarWidthMode) => {
-    setSidebarWidthState(nextWidth);
-    if (typeof window !== "undefined") {
-      const sidebarKey = `pulmoai-sidebar-width-${localStorage.getItem("userId") || localStorage.getItem("firebaseUid") || "default"}`;
-      localStorage.setItem(sidebarKey, nextWidth);
-    }
-  }, []);
+  const setSidebarWidth = useCallback(
+    (nextWidth: SidebarWidthMode) => {
+      setSidebarWidthState(nextWidth);
+      if (typeof window !== "undefined") {
+        localStorage.setItem(getSidebarStorageKey(), nextWidth);
+      }
+    },
+    [getSidebarStorageKey],
+  );
 
   return (
     <ThemeContext.Provider

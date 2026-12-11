@@ -4,13 +4,14 @@ import Link from "next/link";
 import { Stethoscope, Sparkles, ArrowRight, Activity, FileText, MessageSquare } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export default function HeroSection() {
   const { t } = useLocale();
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white/90 backdrop-blur-md shadow-sm transition-all">
+      <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white/90 dark:bg-slate-950/90 backdrop-blur-md shadow-sm transition-all">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           
          
@@ -18,7 +19,7 @@ export default function HeroSection() {
             <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 flex items-center justify-center shadow-md shadow-blue-500/20 text-white">
               <Activity className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
-            <span className="hidden sm:inline text-2xl font-extrabold tracking-tight text-slate-900">
+            <span className="hidden sm:inline text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Pulmo<span className="text-teal-500">AI</span>
             </span>
           </Link>
@@ -27,13 +28,13 @@ export default function HeroSection() {
           <div className="flex min-w-0 items-center gap-2 sm:gap-6">
             <Link 
               href="/auth/doctor/sign-in" 
-              className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition hidden sm:block whitespace-nowrap"
+              className="text-sm font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 transition hidden sm:block whitespace-nowrap"
             >
               {t("doctorPortal", "Doctor Portal")}
             </Link>
             <Link 
               href="/auth/patient/sign-in" 
-              className="text-xs sm:text-sm font-semibold text-slate-700 hover:text-blue-600 transition whitespace-nowrap"
+              className="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-blue-600 dark:hover:text-blue-400 transition whitespace-nowrap"
             >
               {t("loginButton", "Login")}
             </Link>
@@ -43,6 +44,7 @@ export default function HeroSection() {
             >
               {t("signUpButton", "Get Started")}
             </Link>
+            <ThemeToggle />
             <LanguageDropdown />
           </div>
         </div>
