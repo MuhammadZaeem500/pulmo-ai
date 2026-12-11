@@ -2,13 +2,16 @@
 
 import { useState, useEffect } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
-import { Shield, Lock, Bell, Palette, Sun, Moon, Check, Globe, Loader2 } from "lucide-react";
+import { Shield, Lock, Bell, Palette, Sun, Moon, Check, Globe, Loader2, CalendarClock } from "lucide-react";
 import { doctorSettingsService } from "@/services/doctor.service";
 import { useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
 import { getErrorMessage } from "@/lib/error";
+import Link from "next/link";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function DoctorSettingsPage() {
   const { setTheme: applyGlobalTheme } = useTheme();
+  const { t } = useLocale();
   const [activeTab, setActiveTab] = useState("account");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -179,6 +182,13 @@ export default function DoctorSettingsPage() {
       <div>
         <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Settings</h1>
         <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5">Manage your account preferences</p>
+        <Link
+          href="/auth/doctor/sign-up/consultation-hours"
+          className="mt-4 inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-xs font-bold text-blue-700 hover:bg-blue-100"
+        >
+          <CalendarClock className="h-4 w-4" />
+          {t("consultationSetupTitle", "Configure consultation hours")}
+        </Link>
       </div>
 
       {error && <div className="p-3 bg-rose-50 border border-rose-200 text-rose-600 text-xs rounded-xl font-medium">{error}</div>}

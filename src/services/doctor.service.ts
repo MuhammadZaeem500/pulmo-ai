@@ -77,3 +77,35 @@ export const doctorSettingsService = {
     return response.data.data;
   },
 };
+
+export type ConsultationScheduleDay = {
+  day: string;
+  enabled: boolean;
+  blocks: Array<{ startTime: string; endTime: string }>;
+};
+
+export type ConsultationHoursInput = {
+  days: ConsultationScheduleDay[];
+  slotDurationMinutes: number;
+  bufferMinutes: number;
+};
+
+export const doctorConsultationHoursService = {
+  async get() {
+    const response = await api.get('/doctor/consultation-hours', {
+      headers: getAuthHeader(),
+    });
+    return response.data.data as {
+      consultationHours: string | null;
+      slotDurationMinutes: number;
+      bufferMinutes: number;
+    };
+  },
+
+  async save(data: ConsultationHoursInput) {
+    const response = await api.patch('/doctor/consultation-hours', data, {
+      headers: getAuthHeader(),
+    });
+    return response.data.data;
+  },
+};

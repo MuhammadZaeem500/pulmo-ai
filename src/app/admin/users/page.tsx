@@ -37,6 +37,11 @@ export default function AdminUsersPage() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [deletingUserId, setDeletingUserId] = useState<number | string | null>(null);
+  const [userMenu, setUserMenu] = useState<{
+    id: number | string;
+    top: number;
+    left: number;
+  } | null>(null);
 
   // Fetch users from backend on mount
   useEffect(() => {
@@ -278,7 +283,22 @@ export default function AdminUsersPage() {
                         <Trash2 className="w-4 h-4" />
                       </button>
                       <button 
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          setUserMenu((current) =>
+                            current?.id === user.id
+                              ? null
+                              : {
+                                  id: user.id,
+                                  top: rect.bottom + 4,
+                                  left: Math.max(8, rect.right - 176),
+                                },
+                          );
+                        }}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer inline-block"
+                        title="More actions"
+                        aria-haspopup="menu"
+                        aria-expanded={userMenu?.id === user.id}
                       >
                         <MoreVertical className="w-4 h-4" />
                       </button>
@@ -296,6 +316,58 @@ export default function AdminUsersPage() {
           </table>
         </div>
       </div>
+
+      {/* Quick actions menu for the row-level three-dot button */}
+      {userMenu && (() => {
+        const menuUser = users.find((u) => u.id === userMenu.id);
+        if (!menuUser) return null;
+        return (
+          <>
+            <div
+              className="fixed inset-0 z-40"
+              onClick={() => setUserMenu(null)}
+              aria-hidden="true"
+            />
+            <div
+              role="menu"
+              className="fixed z-50 w-44 rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+              style={{ top: userMenu.top, left: userMenu.left }}
+            >
+              <button
+                role="menuitem"
+                onClick={() => {
+                  setSelectedUser(menuUser);
+                  setIsModalOpen(true);
+                  setUserMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                View details
+              </button>
+              <button
+                role="menuitem"
+                onClick={() => {
+                  void handleToggleSuspend(menuUser.id);
+                  setUserMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
+              >
+                {menuUser.status === "Suspended" ? "Activate user" : "Suspend user"}
+              </button>
+              <button
+                role="menuitem"
+                onClick={() => {
+                  void handleDeleteUser(menuUser.id, menuUser.email);
+                  setUserMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50"
+              >
+                Delete user
+              </button>
+            </div>
+          </>
+        );
+      })()}
 
       {/* User Details & Action Modal */}
       <UserDetailsModal
