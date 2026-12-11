@@ -3,32 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, User, Mail, Phone, Lock, Calendar, Loader2 } from "lucide-react";
-import {
-  getAuth,
-  GoogleAuthProvider,
-  GithubAuthProvider,
-  signInWithPopup,
-} from "firebase/auth";
-import { getApps, initializeApp } from "firebase/app";
-import axios from "axios";
 import AuthHeroBanner from "@/components/patient/AuthHeroBanner";
 import { authService } from "@/services/auth.service";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { useLocale } from "@/components/providers/LocaleProvider";
-
-function getFirebaseClientAuth() {
-  if (!getApps().length) {
-    initializeApp({
-      apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-      storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-      messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-      appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-    });
-  }
-  return getAuth();
-}
 
 export default function SignUp() {
   const router = useRouter();
@@ -47,6 +25,30 @@ export default function SignUp() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<"google" | "github" | null>(null);
+  // Set once the account exists but still needs its email confirmed.
+  const [awaitingVerification, setAwaitingVerification] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
+
+  const handleResendVerification = async () => {
+    if (!awaitingVerification) return;
+    setResending(true);
+    setResendNotice("");
+    try {
+      const result = await authService.resendVerificationEmail(awaitingVerification);
+      setResendNotice(
+        result?.message ||
+          t(
+            "resendVerificationSent",
+            "If the address is registered and unverified, a new link is on its way."
+          )
+      );
+    } catch (err: unknown) {
+      setResendNotice(authService.formatAuthError(err));
+    } finally {
+      setResending(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +67,7 @@ export default function SignUp() {
     setLoading(true);
 
     try {
-      await authService.signupPatient({
+      const result = await authService.signupPatient({
         fullName: formData.fullName,
         email: formData.email,
         phone: formData.phone,
@@ -74,6 +76,14 @@ export default function SignUp() {
         bloodGroup: formData.bloodGroup,
         password: formData.password,
       });
+
+      // Registration no longer signs the user in: the account is unverified
+      // until the emailed link is clicked.
+      if (result?.requiresEmailVerification !== false) {
+        setAwaitingVerification(formData.email);
+        return;
+      }
+
       router.push("/patient/dashboard");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));
@@ -87,28 +97,15 @@ export default function SignUp() {
     setSocialLoading(providerType);
 
     try {
-      const auth = getFirebaseClientAuth();
-      const provider =
-        providerType === "google" ? new GoogleAuthProvider() : new GithubAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      const idToken = await result.user.getIdToken();
-
-      const { data } = await axios.post(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000"}/auth/social-sync`,
-        {
-          email: result.user.email,
-          fullName: result.user.displayName,
-          idToken,
-          role: "PATIENT",
-          provider: providerType.toUpperCase(),
-        },
-      );
-
-      if (data?.accessToken) {
-        localStorage.setItem("token", data.accessToken);
-        localStorage.setItem("accessToken", data.accessToken);
+      // Use the shared auth service so the backend JWT, `user` profile and the
+      // role cookie are all persisted. Doing this inline previously skipped
+      // the role cookie, so middleware redirected the user straight back to
+      // sign-in (and a refresh logged them out).
+      if (providerType === "google") {
+        await authService.loginWithGoogle("PATIENT");
+      } else {
+        await authService.loginWithGithub("PATIENT");
       }
-
       router.push("/patient/dashboard");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));
@@ -124,6 +121,62 @@ export default function SignUp() {
   };
 
   const isBusy = loading || socialLoading !== null;
+
+  if (awaitingVerification) {
+    return (
+      <div className="min-h-screen flex flex-col lg:flex-row w-full bg-white font-sans">
+        <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
+          <LanguageDropdown />
+        </div>
+        <AuthHeroBanner />
+
+        <div className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-10 bg-white w-full">
+          <div className="w-full max-w-md text-center">
+            <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-linear-to-br from-[#2F80ED] to-[#14B8A6] flex items-center justify-center">
+              <Mail className="w-8 h-8 text-white" />
+            </div>
+
+            <h1 className="text-2xl font-bold text-slate-900 mb-2">
+              {t("checkYourEmail", "Check your email")}
+            </h1>
+            <p className="text-sm text-gray-600 mb-6">
+              {t(
+                "verificationEmailSentTo",
+                "We sent a verification link to"
+              )}{" "}
+              <span className="font-semibold text-slate-900">{awaitingVerification}</span>.{" "}
+              {t(
+                "verificationEmailInstructions",
+                "Open it to activate your account, then sign in."
+              )}
+            </p>
+
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resending}
+              className="w-full py-3 border border-[#2F80ED] text-[#2F80ED] rounded-lg hover:bg-blue-50 transition-colors cursor-pointer font-medium disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {resending && <Loader2 className="w-4 h-4 animate-spin" />}
+              {t("resendVerificationEmail", "Resend verification email")}
+            </button>
+
+            {resendNotice && (
+              <p className="mt-3 text-xs text-teal-700">{resendNotice}</p>
+            )}
+
+            <button
+              type="button"
+              onClick={() => router.push("/auth/patient/sign-in")}
+              className="mt-6 text-sm text-gray-500 hover:text-[#2F80ED] cursor-pointer"
+            >
+              {t("backToSignIn", "Back to sign in")}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row w-full bg-white font-sans">

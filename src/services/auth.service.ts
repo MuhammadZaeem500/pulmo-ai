@@ -75,6 +75,7 @@ interface AuthErrorLike {
   response?: {
     status?: number;
     data?: {
+      code?: string;
       message?: string;
     };
   };
@@ -89,6 +90,22 @@ interface BackendAuthPayload {
 
 function asAuthError(error: unknown): AuthErrorLike {
   return typeof error === 'object' && error !== null ? (error as AuthErrorLike) : {};
+}
+
+/**
+ * Backend error payloads carry a stable machine-readable `code`. Reading it is
+ * more reliable than substring-matching a human message.
+ */
+function getBackendErrorCode(error: unknown): string | undefined {
+  const err = error as {
+    response?: { data?: { code?: string } };
+  };
+  return err?.response?.data?.code;
+}
+
+/** True when the API refused the request because the email is unverified. */
+export function isEmailNotVerifiedError(error: unknown): boolean {
+  return getBackendErrorCode(error) === 'EMAIL_NOT_VERIFIED';
 }
 
 function normalizeAuthRole(role: string): AuthUser['role'] {
@@ -181,6 +198,11 @@ export const authService = {
     const code = err.code || '';
     const message = err.response?.data?.message || err.message || '';
 
+    // Dedicated prompt for unverified accounts (backend code EMAIL_NOT_VERIFIED).
+    if (getBackendErrorCode(error) === 'EMAIL_NOT_VERIFIED') {
+      return 'Email not verified. Please check your inbox for the verification link, or request a new one below.';
+    }
+
     // Check for "user not found" in various places
     const isUserNotFound =
       code === 'auth/user-not-found' ||
@@ -219,6 +241,31 @@ export const authService = {
           'Authentication failed. Please check your details and try again.'
         );
     }
+  },
+
+  /**
+   * Re-send the account verification email via the backend (Resend).
+   * The API always answers generically, so this never reveals whether the
+   * address is registered.
+   */
+  async resendVerificationEmail(email: string) {
+    const response = await api.post<{ message?: string }>(
+      '/auth/resend-verification',
+      { email },
+    );
+    return response.data;
+  },
+
+  /**
+   * Validate a verification token from the emailed link.
+   */
+  async verifyEmailToken(token: string) {
+    const response = await api.get<{
+      message?: string;
+      email?: string;
+      alreadyVerified?: boolean;
+    }>('/auth/verify', { params: { token } });
+    return response.data;
   },
 
   /**
@@ -272,6 +319,17 @@ export const authService = {
     } catch (err: unknown) {
       const parsedErr = asAuthError(err);
       if (parsedErr.response?.status === 401 || parsedErr.response?.status === 403) {
+        // The backend refuses unverified accounts. Drop the Firebase session so
+        // no live token keeps the user half-signed-in, then let the page show
+        // the verification prompt.
+        if (isEmailNotVerifiedError(err)) {
+          try {
+            if (auth) await signOut(auth);
+          } catch {
+            // best effort
+          }
+          this.clearAuthSession();
+        }
         throw firebaseAuthError && !parsedErr.response?.data?.message ? firebaseAuthError : err;
       }
       if (!firebaseUser) {
@@ -286,7 +344,7 @@ export const authService = {
       expectedRole ||
       'PATIENT';
 
-    const activeToken = idToken || backendData?.accessToken;
+    const activeToken = backendData?.accessToken || idToken;
     if (!activeToken) {
       throw firebaseAuthError || new Error('Authentication failed.');
     }
@@ -465,15 +523,8 @@ export const authService = {
 
     const idToken = await firebaseUser.getIdToken();
 
-    // Set initial session so the subsequent backend request includes bearer token
-    this.setAuthSession(idToken, 'PATIENT', {
-      uid: firebaseUser.uid,
-      email: firebaseUser.email,
-      fullName: data.fullName,
-      role: 'PATIENT',
-    });
-
-    // 3. Send profile to backend
+    // 3. Send profile to backend. No session is persisted before the account is
+    // verified: an unverified user must confirm their email before signing in.
     const payload = {
       fullName: data.fullName,
       email: data.email,
@@ -493,7 +544,28 @@ export const authService = {
           Authorization: `Bearer ${idToken}`,
         },
       });
-      return response.data;
+      const result = response.data as BackendAuthPayload | null;
+
+      const requiresVerification = result?.requiresEmailVerification !== false;
+      if (requiresVerification) {
+        // Drop the half-authenticated Firebase session; the emailed link is the
+        // only way back in until the address is confirmed.
+        try {
+          await signOut(auth);
+        } catch {
+          // best effort
+        }
+        this.clearAuthSession();
+      } else if (result?.accessToken) {
+        // Replace the short-lived Firebase token with the backend-issued JWT.
+        this.setAuthSession(
+          result.accessToken,
+          result.user?.role || result.role || 'PATIENT',
+          result.user ?? null,
+        );
+      }
+
+      return result;
     } catch (err: unknown) {
       console.error('Backend patient signup error:', err);
       throw err;
@@ -607,10 +679,18 @@ export const authService = {
         },
       });
 
-      // Clear auth session after signup — doctor must wait for admin approval
-      this.clearAuthSession();
-
-      return response.data;
+      const data = response.data as BackendAuthPayload | null;
+      // Use the backend JWT for the onboarding step (consultation hours). The
+      // doctor remains PENDING and the API guard blocks every other doctor
+      // route until an administrator approves the account.
+      if (data?.accessToken) {
+        this.setAuthSession(
+          data.accessToken,
+          data.user?.role || data.role || 'DOCTOR',
+          data.user ?? null,
+        );
+      }
+      return data;
     } catch (err: unknown) {
       console.error('Backend doctor signup error:', err);
       throw err;
@@ -665,7 +745,15 @@ export const authService = {
           Authorization: `Bearer ${idToken}`,
         },
       });
-      return response.data;
+      const data = response.data as BackendAuthPayload | null;
+      if (data?.accessToken) {
+        this.setAuthSession(
+          data.accessToken,
+          data.user?.role || data.role || 'ADMIN',
+          data.user ?? null,
+        );
+      }
+      return data;
     } catch (err: unknown) {
       console.error('Backend admin signup error:', err);
       throw err;

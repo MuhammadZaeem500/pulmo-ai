@@ -308,7 +308,7 @@ export default function DoctorRegisterPage() {
           idToken: phoneIdToken,
           otp: otpCode,
         });
-        router.push("/auth/doctor/sign-in");
+        router.push("/auth/doctor/sign-up/consultation-hours");
       } catch (err: unknown) {
         const code = (err as { code?: string })?.code;
         if (code === "auth/invalid-verification-code") {

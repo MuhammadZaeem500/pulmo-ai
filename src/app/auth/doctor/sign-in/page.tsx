@@ -1,6 +1,6 @@
 "use client";
 
-import { authService } from "@/services/auth.service";
+import { authService, isEmailNotVerifiedError } from "@/services/auth.service";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import Link from "next/link";
@@ -16,6 +16,27 @@ export default function DoctorLoginPage() {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pendingVerification, setPendingVerification] = useState(false);
+  // Set when the backend answers EMAIL_NOT_VERIFIED before admin review even runs.
+  const [emailUnverified, setEmailUnverified] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
+
+  const handleResendVerification = async () => {
+    if (!emailUnverified) return;
+    setResending(true);
+    setResendNotice("");
+    try {
+      const result = await authService.resendVerificationEmail(emailUnverified);
+      setResendNotice(
+        result?.message ||
+          "If the address is registered and unverified, a new link is on its way."
+      );
+    } catch (err: unknown) {
+      setResendNotice(authService.formatAuthError(err));
+    } finally {
+      setResending(false);
+    }
+  };
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: "",
@@ -60,10 +81,21 @@ export default function DoctorLoginPage() {
 
       router.push("/doctor/dashboard");
     } catch (err: unknown) {
+      // Unverified email takes precedence: the account cannot be used at all yet.
+      if (isEmailNotVerifiedError(err)) {
+        setPendingVerification(false);
+        setEmailUnverified(formData.email.trim());
+        setResendNotice("");
+        setError("");
+        return;
+      }
+
       // Detect pending/rejected verification messages from backend
       const errorObj = err as { response?: { data?: { message?: string } }; message?: string };
       const errorMessage =
         errorObj?.response?.data?.message || errorObj?.message || "";
+
+      setEmailUnverified(null);
 
       if (
         errorMessage.toLowerCase().includes("pending verification") ||
@@ -129,6 +161,41 @@ export default function DoctorLoginPage() {
           <p className="text-sm text-slate-500 mt-1 mb-6">
             {t("signInDoctorDesc", "Sign in to access your patient management dashboard.")}
           </p>
+
+          {emailUnverified && (
+            <div className="mb-4 max-w-md p-4 bg-amber-50 border border-amber-200 rounded-xl">
+              <div className="flex items-start gap-3">
+                <div className="p-2 rounded-lg bg-amber-100 shrink-0">
+                  <Clock className="w-4 h-4 text-amber-600" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-amber-800">
+                    {t("emailNotVerifiedTitle", "Email not verified")}
+                  </h4>
+                  <p className="text-xs text-amber-700 mt-1 leading-relaxed">
+                    {t(
+                      "emailNotVerifiedDesc",
+                      "Verify your email address to continue. Check your inbox for the link sent to"
+                    )}{" "}
+                    <span className="font-semibold">{emailUnverified}</span>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={resending}
+                    className="mt-3 py-2 px-3 border border-amber-300 bg-white text-amber-800 rounded-lg text-xs font-medium hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {resending
+                      ? t("sending", "Sending...")
+                      : t("resendVerificationEmail", "Resend verification email")}
+                  </button>
+                  {resendNotice && (
+                    <p className="mt-2 text-[11px] text-teal-700">{resendNotice}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {pendingVerification && (
             <div className="mb-4 max-w-md p-4 bg-amber-50 border border-amber-200 rounded-xl">

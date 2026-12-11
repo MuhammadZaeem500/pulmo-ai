@@ -47,11 +47,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(firebaseUser);
       if (firebaseUser) {
         try {
-          const token = await firebaseUser.getIdToken();
-          localStorage.setItem('accessToken', token);
-          localStorage.setItem('token', token);
-          document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=604800`;
-          document.cookie = `token=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=604800`;
+          const existingToken =
+            localStorage.getItem('accessToken') || localStorage.getItem('token');
+
+          // The backend issues a 7-day JWT. Only use the 1-hour Firebase token
+          // as a fallback when no backend session exists; otherwise this
+          // listener would silently downgrade the session and log users out
+          // mid-session.
+          if (!existingToken) {
+            const token = await firebaseUser.getIdToken();
+            localStorage.setItem('accessToken', token);
+            localStorage.setItem('token', token);
+            document.cookie = `accessToken=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=604800`;
+            document.cookie = `token=${encodeURIComponent(token)}; path=/; SameSite=Lax; max-age=604800`;
+          }
 
           // If user object not yet in localStorage, create basic profile
           if (!localStorage.getItem('user')) {

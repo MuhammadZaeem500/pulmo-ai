@@ -13,6 +13,17 @@ export const api = axios.create({
 export async function resolveBearerToken(forceRefresh = false): Promise<string | null> {
   if (typeof window === 'undefined') return null;
 
+  const storedToken =
+    localStorage.getItem('accessToken') || localStorage.getItem('token');
+
+  // Prefer the backend-issued JWT (7-day lifetime). A Firebase ID token lives
+  // for only one hour, and using it as the session token was logging users out
+  // mid-session. Only fall back to Firebase when no backend token exists or a
+  // forced refresh was requested.
+  if (storedToken && !forceRefresh) {
+    return storedToken;
+  }
+
   try {
     const auth = getFirebaseAuth();
     if (auth) {
@@ -22,11 +33,14 @@ export async function resolveBearerToken(forceRefresh = false): Promise<string |
       }
       const currentUser = auth.currentUser;
       if (currentUser) {
-        // getIdToken automatically returns a fresh token using the Firebase refresh token
         const firebaseToken = await currentUser.getIdToken(forceRefresh);
         if (firebaseToken) {
-          localStorage.setItem('accessToken', firebaseToken);
-          localStorage.setItem('token', firebaseToken);
+          // Never clobber an existing backend JWT with the short-lived
+          // Firebase token; it is only a fallback.
+          if (!storedToken) {
+            localStorage.setItem('accessToken', firebaseToken);
+            localStorage.setItem('token', firebaseToken);
+          }
           return firebaseToken;
         }
       }
@@ -35,7 +49,7 @@ export async function resolveBearerToken(forceRefresh = false): Promise<string |
     // Fall back to stored token if Firebase is not active
   }
 
-  return localStorage.getItem('accessToken') || localStorage.getItem('token');
+  return storedToken;
 }
 
 api.interceptors.request.use(
@@ -55,7 +69,13 @@ api.interceptors.response.use(
     const originalRequest = error.config as (AxiosRequestConfig & { _retry?: boolean }) | undefined;
 
     if (typeof window !== 'undefined' && error.response?.status === 401) {
-      if (originalRequest && !originalRequest._retry) {
+      const requestUrl = originalRequest?.url ?? '';
+      const isAuthRequest =
+        requestUrl.includes('/auth/sign-in') ||
+        requestUrl.includes('/auth/sign-up') ||
+        requestUrl.includes('/auth/social-sync');
+
+      if (originalRequest && !originalRequest._retry && !isAuthRequest) {
         originalRequest._retry = true;
         try {
           const auth = getFirebaseAuth();
@@ -77,13 +97,18 @@ api.interceptors.response.use(
         }
       }
 
-      localStorage.removeItem('token');
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('user');
-      localStorage.removeItem('firebaseUid');
-      document.cookie = 'accessToken=; path=/; max-age=0';
-      document.cookie = 'token=; path=/; max-age=0';
-      document.cookie = 'userRole=; path=/; max-age=0';
+      // A failed sign-in/sign-up should surface the error but must not wipe an
+      // existing session.
+      if (!isAuthRequest) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('user');
+        localStorage.removeItem('firebaseUid');
+        localStorage.removeItem('userId');
+        document.cookie = 'accessToken=; path=/; max-age=0';
+        document.cookie = 'token=; path=/; max-age=0';
+        document.cookie = 'userRole=; path=/; max-age=0';
+      }
     }
 
     return Promise.reject(error);
@@ -95,17 +120,14 @@ export async function apiFetch<T>(
   init: RequestInit = {},
   retryOn401 = true,
 ): Promise<T> {
-  const auth = getFirebaseAuth();
-  const currentUser = auth?.currentUser;
+  const token = await resolveBearerToken(false);
 
-  if (!currentUser) {
-    throw new Error('Not authenticated with Firebase');
+  if (!token) {
+    throw new Error('Not authenticated');
   }
 
-  const idToken = await currentUser.getIdToken(false);
-
   const headers = new Headers(init.headers);
-  headers.set('Authorization', `Bearer ${idToken}`);
+  headers.set('Authorization', `Bearer ${token}`);
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
@@ -116,8 +138,25 @@ export async function apiFetch<T>(
   });
 
   if (response.status === 401 && retryOn401) {
-    await currentUser.getIdToken(true);
-    return apiFetch<T>(path, init, false);
+    const refreshedToken = await resolveBearerToken(true);
+    if (refreshedToken && refreshedToken !== token) {
+      const retryHeaders = new Headers(init.headers);
+      retryHeaders.set('Authorization', `Bearer ${refreshedToken}`);
+      if (init.body && !retryHeaders.has('Content-Type')) {
+        retryHeaders.set('Content-Type', 'application/json');
+      }
+      const retryResponse = await fetch(`${API_BASE_URL}${path}`, {
+        ...init,
+        headers: retryHeaders,
+      });
+      if (!retryResponse.ok) {
+        const errorBody = await retryResponse.json().catch(() => ({}));
+        throw new Error(
+          errorBody.message || `Request failed with status ${retryResponse.status}`,
+        );
+      }
+      return retryResponse.json() as Promise<T>;
+    }
   }
 
   if (!response.ok) {

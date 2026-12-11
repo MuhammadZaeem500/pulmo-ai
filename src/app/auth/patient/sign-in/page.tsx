@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Activity, Mail, Lock, Loader2, Eye, EyeOff } from "lucide-react";
-import { authService } from "@/services/auth.service";
+import { Activity, Mail, Lock, Loader2, Eye, EyeOff, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { authService, isEmailNotVerifiedError } from "@/services/auth.service";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { useLocale } from "@/components/providers/LocaleProvider";
 
@@ -20,10 +20,37 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<string | null>(null);
 
+  // Set when the backend answers EMAIL_NOT_VERIFIED, so we can offer a resend.
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resendNotice, setResendNotice] = useState("");
+
+  const handleResendVerification = async () => {
+    if (!unverifiedEmail) return;
+    setResending(true);
+    setResendNotice("");
+    try {
+      const result = await authService.resendVerificationEmail(unverifiedEmail);
+      setResendNotice(
+        result?.message ||
+          t(
+            "resendVerificationSent",
+            "If the address is registered and unverified, a new link is on its way."
+          )
+      );
+    } catch (err: unknown) {
+      setResendNotice(authService.formatAuthError(err));
+    } finally {
+      setResending(false);
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setSuccessMessage("");
+    setUnverifiedEmail(null);
+    setResendNotice("");
     setLoading(true);
 
     try {
@@ -35,6 +62,10 @@ export default function Login() {
       }
       router.push("/patient/dashboard");
     } catch (err: unknown) {
+      if (isEmailNotVerifiedError(err)) {
+        setUnverifiedEmail(email.trim());
+        return;
+      }
       setError(authService.formatAuthError(err));
     } finally {
       setLoading(false);
@@ -139,6 +170,46 @@ export default function Login() {
           </div>
 
           <form onSubmit={handleLogin} className="space-y-6">
+            {unverifiedEmail && (
+              <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                  <div className="text-xs text-amber-800">
+                    <p className="font-semibold mb-1">
+                      {t("emailNotVerifiedTitle", "Email not verified")}
+                    </p>
+                    <p>
+                      {t(
+                        "emailNotVerifiedDesc",
+                        "Your account is not active yet. Check your inbox for the verification link we sent to"
+                      )}{" "}
+                      <span className="font-medium">{unverifiedEmail}</span>.
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleResendVerification}
+                  disabled={resending}
+                  className="mt-3 w-full py-2 border border-amber-300 bg-white text-amber-800 rounded-lg text-xs font-medium hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {resending ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Mail className="w-3.5 h-3.5" />
+                  )}
+                  {t("resendVerificationEmail", "Resend verification email")}
+                </button>
+
+                {resendNotice && (
+                  <p className="mt-2 flex items-start gap-1.5 text-[11px] text-teal-700">
+                    <CheckCircle2 className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                    <span>{resendNotice}</span>
+                  </p>
+                )}
+              </div>
+            )}
             {error && (
               <div className="p-3 bg-red-50 border border-red-200 text-red-600 text-xs rounded-xl font-medium">
                 {error}
