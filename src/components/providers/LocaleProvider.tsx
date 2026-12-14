@@ -5,6 +5,7 @@ import {
   TRANSLATIONS,
   LANG_CODE_MAP,
   LOCALE_TAG_MAP,
+  RTL_LANG_CODES,
   type AppLanguage,
   type AppDateFormat,
 } from "@/i18n";
@@ -37,6 +38,14 @@ const LocaleContext = createContext<LocaleContextValue>({
   formatDate: (d) => String(d),
 });
 
+/** Keeps <html lang> and <html dir> in step with the active language. */
+function applyDocumentLanguage(language: string) {
+  if (typeof document === "undefined") return;
+  const code = LANG_CODE_MAP[language] || "en";
+  document.documentElement.lang = code;
+  document.documentElement.dir = RTL_LANG_CODES.has(code) ? "rtl" : "ltr";
+}
+
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<string>("English");
   const [timeZone, setTimeZoneState] = useState<string>("UTC");
@@ -50,7 +59,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 
       if (savedLang && LANG_CODE_MAP[savedLang]) {
         setLanguageState(savedLang);
-        document.documentElement.lang = LANG_CODE_MAP[savedLang] || "en";
+        applyDocumentLanguage(savedLang);
       }
       if (savedTz) setTimeZoneState(savedTz);
       if (savedFmt) setDateFormatState(savedFmt);
@@ -59,7 +68,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === "pulmoai-language" && e.newValue && LANG_CODE_MAP[e.newValue]) {
         setLanguageState(e.newValue);
-        document.documentElement.lang = LANG_CODE_MAP[e.newValue] || "en";
+        applyDocumentLanguage(e.newValue);
       }
       if (e.key === "pulmoai-timezone" && e.newValue) {
         setTimeZoneState(e.newValue);
@@ -78,7 +87,7 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     setLanguageState(normalized);
     if (typeof window !== "undefined") {
       localStorage.setItem("pulmoai-language", normalized);
-      document.documentElement.lang = LANG_CODE_MAP[normalized] || "en";
+      applyDocumentLanguage(normalized);
     }
   }, []);
 
