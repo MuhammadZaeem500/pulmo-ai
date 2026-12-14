@@ -1,148 +1,231 @@
-# PulmoAI 
+# PulmoAI
 
-Web client for **PulmoAI**, an AI-assisted pulmonary health advisory and records platform built as a final-year project at the University of Management and Technology (UMT), Lahore. It provides separate Patient, Doctor and Admin portals for respiratory care, focused on asthma, COPD, pneumonia, tuberculosis and bronchitis.
+Web client for **PulmoAI**, an AI-assisted pulmonary health advisory and records platform built as a final-year project at the University of Management and Technology (UMT), Lahore. It provides separate Patient, Doctor and Admin portals for respiratory care.
 
-> **Medical disclaimer:** PulmoAI is an educational project. It does not provide medical advice, diagnosis or treatment, and AI-generated output is preliminary and advisory only. Always consult a qualified healthcare professional.
+> **Medical disclaimer:** PulmoAI is an educational project. It does not provide medical advice, diagnosis or treatment. AI-generated output is advisory only. Always consult a qualified healthcare professional.
 
-**Backend repository:** [PulmoAI Backend](<https://github.com/MuhammadZaeem500/pulmo-ai-backend>)
-
-## Status
-
-Early development. The three portals, role-based sign-in and sign-up flows, and most screens are built. Some screens still use placeholder data, and the AI features (symptom analysis, chatbot) are not yet connected to a model. See the [Roadmap](#roadmap).
+**Backend repository:** [PulmoAI Backend](https://github.com/MuhammadZaeem500/pulmo-ai-backend). This app needs it running.
 
 ## Features
 
-### Patient portal
-- Dashboard, profile and settings
-- Symptom tracker
-- Appointments and clinic/specialist finder
-- Medical history and prescriptions
-- Know Your Medicine: identify a medicine by colour and shape
-- Chatbot interface (UI only for now)
+### Patient portal (`/patient/*`)
+- Dashboard, profile and settings (theme, language, time zone, notifications, password change, account deletion)
+- **AI Symptom Chatbot** with chat history, PDF and image attachments, specialist suggestions and in-chat appointment booking
+- Voice in the chatbot: dictation, speak & send, and a hands-free two-way voice chat (recorded in the browser, then transcribed and spoken by the backend through ElevenLabs)
+- Symptom tracker, medical history (records, consultations, recommended tests), prescriptions
+- Appointments with real availability slots, and a clinic and specialist finder
+- Know Your Medicine: identify a medicine by shape and colour
+- Direct chat with doctors (`/patient/chat`)
 
-### Doctor portal
-- Dashboard, patient list and appointments
-- Consultation notes
-- Prescriptions and recommended diagnostic tests
-- Profile, consultation hours and settings
+### Doctor portal (`/doctor/*`)
+- Dashboard, patients, appointments, consultation notes, prescriptions and recommended tests
+- Profile, weekly consultation hours and settings
+- Direct chat with patients (`/doctor/chat`)
 
-### Admin portal
-- Dashboard, analytics and reports
-- User management and doctor verification
-- Clinic management
-- Security alerts and notifications
-- Settings
+### Admin portal (`/admin/*`)
+- Dashboard, analytics, reports and security
+- User management, doctor verification and clinic management
+- Notifications and settings
+
+### Shared
+- Sign-in and sign-up for each role, email verification (`/auth/verify`) and password reset
+- Doctor sign-up with phone OTP (Firebase), licence upload and consultation hours, then a pending-verification screen
+- English, Spanish, French and German interface, with toast notifications for user actions
+- Public pages: landing (`/`), `/help-center`, `/privacy`, `/terms`, `/cookies`
 
 ## Tech stack
 
 | Technology | Purpose |
 |---|---|
-| [Next.js](https://nextjs.org/) 16 (App Router) | Framework and routing |
-| [React](https://react.dev/) 19 | UI |
-| [TypeScript](https://www.typescriptlang.org/) | Type safety |
+| [Next.js](https://nextjs.org/) 16.2 (App Router) | Framework and routing |
+| [React](https://react.dev/) 19 and TypeScript | UI |
 | [Tailwind CSS](https://tailwindcss.com/) 4 | Styling |
-| [MUI](https://mui.com/) | UI components and icons |
+| [Firebase](https://firebase.google.com/docs/auth) JS SDK | Authentication: email and password, Google, GitHub, phone OTP |
+| [Axios](https://axios-http.com/) | API client (`src/services/api.ts`) |
 | [Lucide](https://lucide.dev/) | Icons |
-| [Axios](https://axios-http.com/) | API requests |
+| ESLint 9 (`eslint-config-next`) | Linting |
+
+Translations, toasts, theming and auth state are built in-house: React context providers in `src/components/providers/` plus dictionaries in `src/i18n/`.
+
+> `package.json` also lists `@mui/material`, `@mui/icons-material`, `@emotion/*`, `next-i18next`, `react-i18next`, `next-themes`, `react-router-dom`, `date-fns`, `date-fns-tz` and Playwright. **None of them are imported in `src/`.** `next-i18next.config.js` and `public/locales/` are likewise left over and unused at runtime.
 
 ## Project structure
 
 ```text
 .
-├── public/                 # Static assets
+├── .github/workflows/ci-cd.yml   # Type check and build on push/PR to main
+├── middleware.ts                 # Cookie-based role check (see Security notes)
+├── next.config.ts                # Redirects: /help, /privacy-policy, /terms-of-service, /cookie-policy
+├── public/                       # Static assets (and unused locales/)
 ├── src/
-│   ├── app/                # Next.js App Router
-│   │   ├── admin/          # analytics, clinics, dashboard, doctor-verification,
-│   │   │                   # notifications, reports, security, settings, users
-│   │   ├── auth/           # admin/, doctor/, patient/ (sign-in and sign-up each)
-│   │   ├── doctor/         # appointments, dashboard, notes, patients,
-│   │   │                   # prescriptions, profile, settings, tests
-│   │   ├── patient/        # appointments, chatbot, clinics-specialists, dashboard,
-│   │   │                   # know-your-medicine, medical-history, prescriptions,
-│   │   │                   # profile, settings, symptom-tracker
+│   ├── app/                      # App Router pages
+│   │   ├── admin/                # analytics, clinics, dashboard, doctor-verification,
+│   │   │                         # notifications, reports, security, settings, users
+│   │   ├── auth/
+│   │   │   ├── admin/            # sign-in, sign-up (gated), reset-password
+│   │   │   ├── doctor/           # sign-in, sign-up (+ consultation-hours),
+│   │   │   │                     # reset-password, pending-verification
+│   │   │   ├── patient/          # sign-in, sign-up, reset-password
+│   │   │   └── verify/           # Email verification link target
+│   │   ├── doctor/               # appointments, chat, dashboard, notes, patients,
+│   │   │                         # prescriptions, profile, settings, tests
+│   │   ├── patient/              # appointments, chat, chatbot, clinics-specialists,
+│   │   │                         # dashboard, know-your-medicine, medical-history,
+│   │   │                         # prescriptions, profile, settings, symptom-tracker
+│   │   ├── help-center/  privacy/  terms/  cookies/
 │   │   ├── globals.css
-│   │   ├── layout.tsx
-│   │   └── page.tsx        # Landing page
+│   │   ├── layout.tsx            # Theme → Locale → Toast → Auth providers
+│   │   └── page.tsx              # Landing page
 │   ├── components/
-│   │   ├── admin/          # Sidebar, modals, auth banner
-│   │   ├── common/         # Shared cards, modals and form pieces
-│   │   ├── doctor/         # Sidebar, auth stepper, auth banner
-│   │   ├── landing/        # Landing page sections
-│   │   └── patient/        # Sidebar, auth banner
-│   ├── services/           # Axios client (api.ts) and one service per feature
-│   └── types/              # Shared TypeScript types
-├── AGENTS.md               # Guidelines for AI coding assistants
-├── ARCHITECTURE.md         # Architecture notes
-├── CLAUDE.md               # Guidelines for AI coding assistants
+│   │   ├── admin/  doctor/  patient/   # Sidebars, auth banners, role-specific modals
+│   │   ├── chat/                 # Doctor–patient ChatWorkspace
+│   │   ├── chatbot/              # Older voice components (not used by the chatbot page)
+│   │   ├── common/               # Cards, modals, notification bell and center
+│   │   ├── landing/  legal/      # Landing page sections, legal page layout
+│   │   ├── providers/            # AuthProvider, LocaleProvider, SettingsProvider,
+│   │   │                         # ThemeProvider, ToastProvider
+│   │   └── ui/                   # Toast, ConfirmationModal, LanguageDropdown, ThemeToggle
+│   ├── hooks/                    # useToast, useStatusToasts (+ older voice hooks)
+│   ├── i18n/                     # en.ts, es.ts, fr.ts, de.ts, index.ts
+│   ├── lib/                      # firebase.ts, error.ts, markdown.ts
+│   ├── services/                 # One Axios service per feature
+│   └── types/
 ├── eslint.config.mjs
-├── next.config.ts
 ├── postcss.config.mjs
 ├── tsconfig.json
 └── package.json
 ```
 
-## Getting started
+## Prerequisites
 
-### Prerequisites
-
-- Node.js 20 or later
+- Node.js 20 or later (CI uses Node 20)
 - npm
-- The [PulmoAI backend](<https://github.com/MuhammadZaeem500/pulmo-ai-backend>) running locally
+- The [PulmoAI backend](https://github.com/MuhammadZaeem500/pulmo-ai-backend) running, by default on `http://localhost:3000`
+- A Firebase project with a **Web app** registered and Email/Password sign-in enabled. Enable Google, GitHub and Phone if you use those flows.
 
-### Installation
+## Local setup
 
-```bash
-git clone <https://github.com/MuhammadZaeem500/pulmo-ai>
-cd <repo-folder>
-npm install
-```
+1. **Install dependencies.**
 
-### Configuration
+   ```bash
+   git clone https://github.com/MuhammadZaeem500/pulmo-ai.git
+   cd pulmo-ai
+   npm install
+   ```
 
-The frontend and backend both default to port 3000, so run the backend on a different port (for example `PORT=4000`) and point the frontend at it. Create a `.env.local` file in the project root:
+2. **Create `.env.local`** in the project root with the variables below. Next.js loads it automatically, and `.gitignore` excludes all `.env*` files.
 
-```env
-NEXT_PUBLIC_API_URL=http://localhost:4000
-```
+3. **Start the backend first** (it uses port 3000), then start this app:
 
-### Run the app
+   ```bash
+   npm run dev
+   ```
 
-```bash
-npm run dev
-```
+   With port 3000 taken by the API, Next.js picks the next free port and prints it (usually `http://localhost:3001`). To pin the port instead, run:
 
-Open [http://localhost:3000](http://localhost:3000).
+   ```bash
+   npm run dev -- -p 3001
+   ```
+
+   Set the backend's `FRONTEND_URL` to this URL so email verification links point here.
 
 ## Scripts
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start the development server |
-| `npm run build` | Create a production build |
-| `npm run start` | Run the production build |
-| `npm run lint` | Run ESLint |
+| `npm run dev` | Development server (`next dev --webpack`) |
+| `npm run build` | Production build |
+| `npm run start` | Serve the production build |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | Type check (also run in CI) |
 
-## Authentication
+There is no automated test suite in this repository yet.
 
-Signing in returns a JWT from the backend. The Axios client in `src/services/api.ts` attaches it as a `Bearer` token on every request. Pages are separated by role: `patient`, `doctor` and `admin`.
+## Environment variables
 
-## Roadmap
+Every variable here starts with `NEXT_PUBLIC_`. Next.js **inlines these values into the build**, so:
 
-- [ ] Connect the chatbot to the backend
-- [ ] Connect symptom analysis to the NLP/ML service
-- [ ] Replace remaining placeholder data with API calls
-- [ ] Chest X-ray upload and analysis screen
-- [ ] Improve responsiveness and accessibility across all portals
-- [ ] Add tests
+- **Restart `npm run dev` or rebuild** after changing any of them.
+- **Never put a secret in them**, because they are visible to every visitor.
 
-## Contributing
+| Variable | Required | Description | Example |
+|---|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Yes | Base URL of the PulmoAI backend. Default `http://localhost:3000`. | `http://localhost:3000` |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Yes | Web API key from Firebase console → Project settings → Your apps | `AIzaSy…` |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Yes | Firebase Auth domain | `pulmoai-12345.firebaseapp.com` |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Yes | Firebase project ID. It must match the backend's `FIREBASE_PROJECT_ID`. | `pulmoai-12345` |
+| `NEXT_PUBLIC_ENABLE_ADMIN_SIGNUP` | No | Shows `/auth/admin/sign-up` only when `true`; any other value renders a 404. Keep it `false`. | `false` |
 
-Issues and pull requests are welcome.
+Example `.env.local` for local development (put in your own Firebase values):
 
-1. Fork the repository
-2. Create a branch for your change
-3. Run `npm run lint` and make sure the app builds
-4. Open a pull request describing what you changed and why
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3000
+NEXT_PUBLIC_FIREBASE_API_KEY=AIzaSy...
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=pulmoai-12345.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=pulmoai-12345
+NEXT_PUBLIC_ENABLE_ADMIN_SIGNUP=false
+```
+
+### How admin sign-up is gated
+
+Admin accounts are developer-only. Nothing on the public site links to `/auth/admin/sign-up`, and the page is protected in two layers:
+
+1. **This app:** `src/app/auth/admin/sign-up/page.tsx` is a server component that calls `notFound()` unless `NEXT_PUBLIC_ENABLE_ADMIN_SIGNUP === "true"`. This only hides the form.
+2. **The backend:** it independently guards `POST /auth/admin/sign-up`.
+   - It returns **404** unless its own `ENABLE_ADMIN_SIGNUP=true`.
+   - The form's "Admin bootstrap key" is sent as the `x-admin-bootstrap-key` header and must match the backend's `ADMIN_SIGNUP_SECRET`; otherwise the backend returns **403**.
+   - With `NODE_ENV=production` and no secret configured, the backend refuses every request.
+
+So exposing the page alone never lets anyone create an admin. The form shows a clear message for 404 (disabled) and 403 (wrong key). If the backend rejects the request, it also deletes the Firebase user it just created.
+
+To create the first admin:
+
+1. Set `NEXT_PUBLIC_ENABLE_ADMIN_SIGNUP=true` here, and `ENABLE_ADMIN_SIGNUP=true` plus `ADMIN_SIGNUP_SECRET` in the backend.
+2. Restart both apps.
+3. Sign up at `/auth/admin/sign-up` using the secret as the bootstrap key.
+4. Set both flags back to `false` and restart both apps.
+
+## Architecture
+
+- **Providers:** `src/app/layout.tsx` wraps the app in `ThemeProvider` → `LocaleProvider` → `ToastProvider` → `AuthProvider`.
+- **Authentication:**
+  - Users sign in through Firebase (`src/lib/firebase.ts`). `src/services/auth.service.ts` then calls the backend (`/auth/sign-in`, `/auth/social-sync`, `/auth/*/sign-up`).
+  - The session token is stored in `localStorage` and in `accessToken` / `userRole` cookies.
+  - `src/services/api.ts` attaches `Authorization: Bearer <token>` to every request.
+  - `AuthProvider` keeps the Firebase ID token fresh (`onIdTokenChanged`). The `admin`, `doctor` and `patient` layouts send signed-out users to the matching sign-in page.
+- **API layer:** one service per feature in `src/services/`, all built on the Axios client. The chatbot page and the notification bell call `fetch` directly with the same base URL.
+- **i18n:**
+  - `LocaleProvider` exposes `t(key, fallback)`, `language`, `setLanguage`, `localeTag` and date and time helpers.
+  - Dictionaries live in `src/i18n/{en,es,fr,de}.ts`. `en.ts` defines the `TranslationKey` type, and the other three are typed `Record<TranslationKey, string>`, so a missing translation fails the type check.
+  - The choice is saved in `localStorage` (`pulmoai-language`, `pulmoai-timezone`, `pulmoai-dateformat`) and synced across tabs.
+  - The provider sets `<html lang>` and `<html dir>`. A right-to-left language added to `RTL_LANG_CODES` in `src/i18n/index.ts` switches the page to `dir="rtl"`.
+- **Toasts:**
+  - `useToast()` provides `success`, `error`, `warning`, `info`, `loading`, `update`, `dismiss` and `fromError`.
+  - `fromError` turns an API error into a translated message: network, session-expired, server error, or the backend's own message.
+  - Toasts stack at most 4 high, and identical toasts merge with a ×N counter.
+  - `useStatusToasts()` turns a page's inline error and success messages into toasts.
+- **Theme:** `ThemeProvider` stores the light or dark theme and the sidebar width per portal and per user in `localStorage`. In the patient portal, `SettingsProvider` also loads saved preferences from the backend.
+
+## Deployment
+
+`.github/workflows/ci-cd.yml` runs on pushes and pull requests to `main`: `npm install`, `npx tsc --noEmit` and `npm run build` on Node 20. It does not deploy anything.
+
+To deploy (for example to Vercel or any Node host):
+
+1. Set the `NEXT_PUBLIC_*` variables in the host's build environment.
+2. Run `npm run build` and then `npm run start`.
+3. Set the backend's `FRONTEND_URL` to the deployed origin.
+4. Add the domain to Firebase console → Authentication → Settings → Authorized domains, so popup and phone sign-in work.
+
+## Security notes
+
+- **Public config:** `NEXT_PUBLIC_*` values are public. The Firebase web config is meant to be public; real access control comes from Firebase Auth and the backend's guards.
+- **Route protection is client-side today:**
+  - `middleware.ts` (role check on `/admin`, `/doctor`, `/patient` using the `accessToken` and `userRole` cookies) sits in the project root. Because this app uses a `src/` directory, Next.js only picks up middleware from `src/`, so it **does not currently run**.
+  - Portal pages are protected client-side by the portal layouts and server-side by the backend's guards. To turn the middleware on, move it to `src/middleware.ts`.
+  - Next.js 16 also deprecates the `middleware` file name in favour of `proxy`.
+- **Token storage:** the session cookies are set from JavaScript, so they are not `HttpOnly`, and the token is also kept in `localStorage`. Treat XSS as a token-theft risk, and avoid rendering untrusted HTML. Chatbot markdown is escaped by `src/lib/markdown.ts`.
+- **Admin sign-up:** keep `NEXT_PUBLIC_ENABLE_ADMIN_SIGNUP=false` everywhere except while creating an admin.
 
 ## License
 
@@ -152,4 +235,4 @@ This code is shared for viewing only. See [LICENSE](LICENSE) for details.
 
 ## Acknowledgements
 
-Built by <UMTians> as a final-year project at the University of Management and Technology, Lahore.
+Built as a final-year project at the University of Management and Technology, Lahore.
