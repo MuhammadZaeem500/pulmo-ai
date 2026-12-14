@@ -9,7 +9,7 @@ import {
   DirectMessage,
 } from "@/services/doctor-chat.service";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
 
 interface ChatWorkspaceProps {
   role: "PATIENT" | "DOCTOR";
@@ -23,6 +23,7 @@ export default function ChatWorkspace({
   peerLabel,
 }: ChatWorkspaceProps) {
   const { t, localeTag } = useLocale();
+  const toast = useToast();
   const searchParams = useSearchParams();
   const initialPeerId =
     searchParams.get("peerId") || searchParams.get("doctorId");
@@ -64,7 +65,10 @@ export default function ChatWorkspace({
           setSelectedPeerId((prev) => prev || list[0].peerId);
         }
       })
-      .catch((err) => console.error("Failed to load chat threads:", err))
+      .catch((err) => {
+        console.error("Failed to load chat threads:", err);
+        if (active) toast.fromError(err, "failedLoadConversations", "Couldn't load your conversations.");
+      })
       .finally(() => {
         if (active) setLoadingThreads(false);
       });
@@ -72,7 +76,7 @@ export default function ChatWorkspace({
     return () => {
       active = false;
     };
-  }, [initialPeerId, peerLabel, t]);
+  }, [initialPeerId, peerLabel, t, toast]);
 
   useEffect(() => {
     if (!selectedPeerId) return;
@@ -88,7 +92,11 @@ export default function ChatWorkspace({
         const list = await doctorChatService.getMessages(selectedPeerId);
         if (active) setMessages(list);
       } catch (err) {
-        if (initial) console.error("Failed to load messages:", err);
+        // Background polling stays quiet; only the first load reports failure.
+        if (initial) {
+          console.error("Failed to load messages:", err);
+          if (active) toast.fromError(err, "failedLoadMessages", "Couldn't load messages.");
+        }
       } finally {
         if (initial && active) setLoadingMessages(false);
       }
@@ -101,7 +109,7 @@ export default function ChatWorkspace({
       active = false;
       clearInterval(timer);
     };
-  }, [selectedPeerId]);
+  }, [selectedPeerId, toast]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -132,7 +140,7 @@ export default function ChatWorkspace({
       );
       setText("");
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to send message."));
+      toast.fromError(err, "failedSendMessage", "Failed to send the message.", "toastMessageFailed", "Message not sent");
     } finally {
       setSending(false);
     }

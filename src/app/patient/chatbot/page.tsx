@@ -29,16 +29,7 @@ import {
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { transcribeVoice, synthesizeSpeech } from "@/services/voice.service";
 import { useToast } from "@/hooks/useToast";
-import { useChatbotVoiceMode } from "@/hooks/useChatbotVoiceMode";
-import { ChatbotVoiceModeButton } from "@/components/chatbot/ChatbotVoiceModeButton";
-import { VoiceInputButton } from "@/components/chatbot/VoiceInputButton";
-import { VoiceToTextButton } from "@/components/chatbot/VoiceToTextButton";
-import { TwoWayVoiceChatButton } from "@/components/chatbot/TwoWayVoiceChatButton";
-import { VoiceControlsPanel } from "@/components/chatbot/VoiceControlsPanel";
-import { useVoiceDictation } from "@/hooks/useVoiceDictation";
-import { useVoiceToText } from "@/hooks/useVoiceToText";
-import { useTwoWayVoiceChat } from "@/hooks/useTwoWayVoiceChat";
-import { ToastContainer } from "@/components/ui/ToastContainer";
+import { getLocalizedErrorMessage } from "@/lib/error";
 import { parseMarkdown, renderMarkdown } from "@/lib/markdown";
 
 type Slot = {
@@ -105,6 +96,44 @@ const VIRTUAL_AUDIO_INPUT =
  */
 const NON_SPEECH_TRANSCRIPT = /^\[[^\]]+\]$/;
 
+type RecordingPurpose = "dictation" | "send" | "conversation";
+type VoiceChatPhase = "idle" | "listening" | "transcribing" | "thinking" | "speaking";
+
+/** Recorder formats in preference order; the first supported one is used. */
+const PREFERRED_RECORDING_MIME_TYPES = [
+  "audio/webm;codecs=opus",
+  "audio/webm",
+  "audio/mp4",
+  "audio/ogg;codecs=opus",
+  "audio/wav",
+];
+
+/**
+ * Voice-activity detection for voice chat mode. Peak amplitudes are 0..1 from
+ * the analyser; a turn ends after a short silence once speech was heard.
+ */
+const VAD_SPEECH_THRESHOLD = 0.08;
+const VAD_SILENCE_MS = 1500;
+const VAD_NO_SPEECH_TIMEOUT_MS = 12_000;
+const VAD_MAX_TURN_MS = 60_000;
+
+/**
+ * A 1-sample silent WAV. Playing it inside the click handler unlocks audio
+ * playback on Safari/iOS so the assistant reply can autoplay later, after the
+ * async transcribe -> chat -> TTS chain has left the user gesture.
+ */
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+
+function pickRecordingMimeType(): string | undefined {
+  if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) {
+    return undefined;
+  }
+  return PREFERRED_RECORDING_MIME_TYPES.find((type) =>
+    MediaRecorder.isTypeSupported(type),
+  );
+}
+
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 function speakWithBrowser(text: string, language: string): Promise<void> {
@@ -158,11 +187,8 @@ async function fetchWithRetry(
 
 export default function ChatbotPage() {
   const { t, langCode } = useLocale();
-  const {
-    toasts,
-    removeToast,
-    error: showVoiceToastError,
-  } = useToast();
+  const toast = useToast();
+  const { error: showVoiceToastError, info: showVoiceToastInfo } = toast;
   
   const [message, setMessage] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
@@ -229,50 +255,22 @@ export default function ChatbotPage() {
   const autoSpeakQueueRef = useRef<string | null>(null);
   const playbackGenerationRef = useRef(0);
 
-  // Three Distinct Voice Features
-  const [activeVoiceMode, setActiveVoiceMode] = useState<'none' | 'dictation' | 'voice-to-text' | 'two-way'>('none');
-
-  // Ref to hold sendChatMessage so voice hooks can call it without circular deps
-  const sendChatMessageRef = useRef<(userMessage: string, fileToSend: File | null) => Promise<boolean>>(async () => false);
-
-  // 1. Voice Dictation - Transcribe to text input field
-  const voiceDictation = useVoiceDictation({
-    onTranscriptUpdate: (transcript) => {
-      setMessage(transcript);
-    },
-    enabled: activeVoiceMode === 'dictation',
-  });
-
-  // 2. Voice-to-Text Reply - Single message, text-only response
-  const voiceToText = useVoiceToText({
-    onMessageReady: (transcript) => {
-      if (transcript.trim()) {
-        sendChatMessageRef.current(transcript, null).then(() => {
-          setActiveVoiceMode('none');
-        });
-      }
-    },
-    enabled: activeVoiceMode === 'voice-to-text',
-  });
-
-  // 3. Two-Way Voice Chat - Continuous back-and-forth with TTS
-  const twoWayVoiceChat = useTwoWayVoiceChat({
-    onUserMessage: (transcript) => {
-      if (transcript.trim()) {
-        sendChatMessageRef.current(transcript, null).then(() => {});
-      }
-    },
-    onAssistantResponse: (message) => {
-      // Store assistant text; TTS handled via speakText
-      if (message) {
-        setMessages((prev) => [
-          ...prev,
-          { role: 'assistant', content: message },
-        ]);
-      }
-    },
-    enabled: activeVoiceMode === 'two-way',
-  });
+  /**
+   * Voice features, all backed by the NestJS voice API:
+   * - dictation: record -> /voice/transcribe -> append text to the input box
+   * - send:      record -> /voice/transcribe -> send to the chatbot
+   * - voice chat: loop of record -> transcribe -> chatbot -> /voice/speak -> play
+   */
+  const [recordingPurpose, setRecordingPurpose] =
+    useState<RecordingPurpose | null>(null);
+  const recordingPurposeRef = useRef<RecordingPurpose | null>(null);
+  const [voiceChatActive, setVoiceChatActive] = useState(false);
+  const voiceChatActiveRef = useRef(false);
+  const [voiceChatPhase, setVoiceChatPhase] = useState<VoiceChatPhase>("idle");
+  const vadRef = useRef({ startedAt: 0, heardSpeech: false, lastVoiceAt: 0 });
+  const playbackDoneRef = useRef<(() => void) | null>(null);
+  const messageInputRef = useRef<HTMLInputElement>(null);
+  const listenForVoiceTurnRef = useRef<() => void>(() => {});
 
   const getToken = useCallback(() => {
     if (typeof window === "undefined") return "";
@@ -295,8 +293,9 @@ export default function ChatbotPage() {
       setChatHistory(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to fetch chat history:", err);
+      toast.fromError(err, "failedLoadChatHistory", "Couldn't load your chat history.");
     }
-  }, [getToken]);
+  }, [getToken, toast]);
 
   const refreshAudioInputs = useCallback(async () => {
     if (
@@ -417,10 +416,15 @@ export default function ChatbotPage() {
         ? localStorage.getItem(AUDIO_INPUT_STORAGE_KEY)
         : null;
 
+    // Restoring a device-local preference after hydration (localStorage is
+    // unavailable during SSR), so this one-off setState is intentional.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (saved) setSelectedInputId(saved);
   }, []);
 
   useEffect(() => {
+    // Syncs with an external system (the browser's device list).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refreshAudioInputs();
 
     const mediaDevices = navigator.mediaDevices;
@@ -511,10 +515,11 @@ export default function ChatbotPage() {
       }
     } catch (err) {
       console.error("Availability fetch failed:", err);
+      toast.fromError(err, "failedLoadSlots", "Couldn't load available times for this doctor.");
     } finally {
       setSlotLoading((prev) => ({ ...prev, [doctorId]: false }));
     }
-  }, [getToken]);
+  }, [getToken, toast]);
 
   useEffect(() => {
     let active = true;
@@ -532,10 +537,13 @@ export default function ChatbotPage() {
       })
       .catch((err) => {
         console.error("Failed to fetch chat history:", err);
+        if (active) toast.fromError(err, "failedLoadChatHistory", "Couldn't load your chat history.");
       });
     return () => {
       active = false;
     };
+    // `toast` changes with the language; switching language must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getToken]);
 
   useEffect(() => {
@@ -571,22 +579,6 @@ export default function ChatbotPage() {
       }
     };
   }, [previewUrl]);
-
-  // Initialize voice mode hook with callback to send transcript
-  const voiceMode = useChatbotVoiceMode({
-    onUserTranscript: async (transcript) => {
-      if (transcript.trim()) {
-        setMessage(transcript);
-        // Schedule the message to be sent after state update
-        setTimeout(() => {
-          const event = new Event('submit', { bubbles: true });
-          const form = document.querySelector('form[onSubmit]') as HTMLFormElement;
-          if (form) form.dispatchEvent(event);
-        }, 0);
-      }
-    },
-    enabled: true,
-  });
 
   const handleRefreshSlots = async (doctorId: string) => {
     requestedDoctorsRef.current.delete(doctorId);
@@ -632,14 +624,14 @@ export default function ChatbotPage() {
       setMessages(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to load session messages:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : t(
-              "chatbotLoadConversationFailed",
-              "Unable to load conversation.",
-            ),
+      const message = getLocalizedErrorMessage(
+        err,
+        t,
+        "chatbotLoadConversationFailed",
+        "Unable to load this conversation.",
       );
+      setError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }
@@ -714,9 +706,7 @@ export default function ChatbotPage() {
       await openFilePreview(file);
     } catch (err) {
       console.error("Attachment preview error:", err);
-      setError(
-        err instanceof Error ? err.message : "Unable to open this attachment.",
-      );
+      toast.fromError(err, "failedOpenAttachment", "Unable to open this attachment.");
     }
   };
 
@@ -755,9 +745,10 @@ export default function ChatbotPage() {
       setEditingSessionId(null);
       setNewTitle("");
       setOpenMenuId(null);
+      toast.success(t("toastChatRenamed", "Chat renamed"));
     } catch (err) {
       console.error("Rename failed:", err);
-      setError(err instanceof Error ? err.message : "Unable to rename chat.");
+      toast.fromError(err, "failedRenameChat", "Unable to rename this chat.");
     }
   };
 
@@ -790,11 +781,34 @@ export default function ChatbotPage() {
       setChatHistory((prev) => prev.filter((chat) => chat.id !== sessionId));
       if (activeSessionId === sessionId) handleNewChat();
       setOpenMenuId(null);
+      toast.success(t("toastChatDeleted", "Conversation deleted"));
     } catch (err) {
       console.error("Delete failed:", err);
-      setError(err instanceof Error ? err.message : "Unable to delete chat.");
+      toast.fromError(err, "failedDeleteChat", "Unable to delete this conversation.");
     }
   };
+
+  /** One reusable element, so a playback unlock in a click handler sticks. */
+  const getPlayer = useCallback((): HTMLAudioElement => {
+    if (!audioRef.current) {
+      const audio = new Audio();
+      audio.preload = "auto";
+      audioRef.current = audio;
+    }
+    return audioRef.current;
+  }, []);
+
+  /**
+   * Must run synchronously inside a click handler. Plays a silent clip on the
+   * shared element so later programmatic playback is not blocked by autoplay
+   * policies (notably Safari/iOS).
+   */
+  const unlockAudioPlayback = useCallback(() => {
+    const audio = getPlayer();
+    if (audio.src && !audio.paused) return;
+    audio.src = SILENT_WAV;
+    void audio.play().catch(() => {});
+  }, [getPlayer]);
 
   const releasePlaybackAudio = useCallback(() => {
     const audio = audioRef.current;
@@ -804,13 +818,17 @@ export default function ChatbotPage() {
       audio.pause();
       audio.removeAttribute("src");
       audio.load();
-      audioRef.current = null;
     }
 
     if (audioUrlRef.current) {
       URL.revokeObjectURL(audioUrlRef.current);
       audioUrlRef.current = null;
     }
+
+    // Settle any pending playText() so callers awaiting it never hang.
+    const done = playbackDoneRef.current;
+    playbackDoneRef.current = null;
+    done?.();
   }, []);
 
   const stopPlayback = useCallback(() => {
@@ -859,14 +877,16 @@ export default function ChatbotPage() {
         }
 
         const url = URL.createObjectURL(audioBlob);
-        const audio = new Audio(url);
+        const audio = getPlayer();
+        audio.pause();
+        audio.src = url;
 
         audioUrlRef.current = url;
-        audioRef.current = audio;
 
         setPreparingIndex(null);
         setSpeakingIndex(index);
         await new Promise<void>((resolve, reject) => {
+          playbackDoneRef.current = resolve;
           audio.onended = () => resolve();
           audio.onerror = () => {
             const mediaError = audio.error;
@@ -880,6 +900,7 @@ export default function ChatbotPage() {
           };
           void audio.play().catch(reject);
         });
+        playbackDoneRef.current = null;
         if (playbackGeneration === playbackGenerationRef.current) {
           releasePlaybackAudio();
           setSpeakingIndex(null);
@@ -916,6 +937,7 @@ export default function ChatbotPage() {
       }
     },
     [
+      getPlayer,
       langCode,
       releasePlaybackAudio,
       showVoiceToastError,
@@ -924,11 +946,16 @@ export default function ChatbotPage() {
     ],
   );
 
+  /**
+   * Sends a message to the chatbot. Resolves with the assistant's reply text,
+   * or null when the request failed (or another request is in flight).
+   */
   const sendChatMessage = async (
     userMessage: string,
     fileToSend: File | null,
-  ): Promise<boolean> => {
-    if (isLoading) return false;
+    options: { skipAutoSpeak?: boolean } = {},
+  ): Promise<string | null> => {
+    if (isLoading) return null;
 
     setMessages((prev) => [
       ...prev,
@@ -1019,7 +1046,7 @@ export default function ChatbotPage() {
       const assistantReply =
         data.content || t("chatbotNoResponse", "I could not generate a response.");
 
-      if (autoSpeak && assistantReply.trim()) {
+      if (autoSpeak && !options.skipAutoSpeak && assistantReply.trim()) {
         autoSpeakQueueRef.current = assistantReply;
       }
 
@@ -1071,10 +1098,12 @@ export default function ChatbotPage() {
         void fetchDoctorSlots(bookedDoctorId);
       }
 
-      return true;
+      return assistantReply;
     } catch (err) {
       console.error("Chatbot request failed:", err);
-      setError(err instanceof Error ? err.message : t("chatbotGenericError", "Something went wrong."));
+      const failure = getLocalizedErrorMessage(err, t, "chatbotGenericError", "Something went wrong.");
+      setError(failure);
+      toast.error(t("toastMessageFailed", "Message not sent"), failure);
       setMessages((prev) => [
         ...prev,
         {
@@ -1085,78 +1114,281 @@ export default function ChatbotPage() {
           ),
         },
       ]);
-      return false;
+      return null;
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Sync sendChatMessage into the ref used by voice mode hooks
-  useEffect(() => {
-    sendChatMessageRef.current = sendChatMessage;
-  }, [sendChatMessage]);
+  type TranscriptionResult =
+    | { status: "ok"; text: string }
+    | { status: "no-speech" }
+    | { status: "failed" };
 
-  const transcribeAndSend = async (audioBlob: Blob) => {
-    setIsTranscribing(true);
-    setError("");
+  /**
+   * Uploads a recording to POST /patient/chatbot/voice/transcribe and reports
+   * the outcome. Shows a toast unless `quietNoSpeech` suppresses the routine
+   * "nothing was said" case (voice chat simply listens again).
+   */
+  const transcribeRecording = async (
+    audioBlob: Blob,
+    { quietNoSpeech = false }: { quietNoSpeech?: boolean } = {},
+  ): Promise<TranscriptionResult> => {
+    const noSpeechMessage = t(
+      "voiceNoSpeechDetected",
+      "No speech was detected. Check that the correct microphone is selected and try again.",
+    );
+
+    if (!audioBlob.size) {
+      if (!quietNoSpeech) showVoiceToastError(noSpeechMessage);
+      return { status: "no-speech" };
+    }
 
     try {
       const transcript = (await transcribeVoice(audioBlob, langCode)).trim();
 
       if (!transcript || NON_SPEECH_TRANSCRIPT.test(transcript)) {
-        showVoiceToastError(
-          t(
-            "voiceNoSpeechDetected",
-            "No speech was detected. Check that the correct microphone is selected and try again.",
-          ),
-        );
-        return;
+        if (!quietNoSpeech) showVoiceToastError(noSpeechMessage);
+        return { status: "no-speech" };
       }
 
-      const sent = await sendChatMessage(transcript, null);
-
-      // Keep the transcript in the input if the request could not be sent, so
-      // the user does not have to repeat themselves.
-      if (!sent) setMessage(transcript);
+      return { status: "ok", text: transcript };
     } catch (err) {
       console.error("Voice transcription failed:", err);
 
       const detail = err instanceof Error ? err.message : "";
-      const noSpeech = /no speech/i.test(detail);
+      if (/no speech/i.test(detail)) {
+        if (!quietNoSpeech) showVoiceToastError(noSpeechMessage);
+        return { status: "no-speech" };
+      }
 
       showVoiceToastError(
-        noSpeech
-          ? t(
-              "voiceNoSpeechDetected",
-              "No speech was detected. Check that the correct microphone is selected and try again.",
-            )
-          : t(
-              "voiceTranscriptionFailed",
-              "We could not transcribe your recording. Please try again.",
-            ),
+        t(
+          "voiceTranscriptionFailed",
+          "We could not transcribe your recording. Please try again.",
+        ),
+        detail.replace(/^Voice transcription failed\s*/i, "").replace(/^\(HTTP \d+\):?\s*/, "") || undefined,
       );
+      return { status: "failed" };
+    }
+  };
+
+  /** Dictation: put the transcript into the input box for the user to edit. */
+  const dictateIntoInput = async (audioBlob: Blob) => {
+    setIsTranscribing(true);
+    setError("");
+
+    try {
+      const result = await transcribeRecording(audioBlob);
+      if (result.status !== "ok") return;
+
+      setMessage((prev) =>
+        prev.trim() ? `${prev.trimEnd()} ${result.text}` : result.text,
+      );
+      requestAnimationFrame(() => messageInputRef.current?.focus());
     } finally {
       setIsTranscribing(false);
     }
   };
 
-  const startRecording = async () => {
+  /** Speak & send: transcribe and send immediately as a chat message. */
+  const transcribeAndSend = async (audioBlob: Blob) => {
+    setIsTranscribing(true);
+    setError("");
+
+    try {
+      const result = await transcribeRecording(audioBlob);
+      if (result.status !== "ok") return;
+
+      const reply = await sendChatMessage(result.text, null);
+
+      // Keep the transcript in the input if the request could not be sent, so
+      // the user does not have to repeat themselves.
+      if (reply === null) setMessage(result.text);
+    } finally {
+      setIsTranscribing(false);
+    }
+  };
+
+  const silentVoiceTurnsRef = useRef(0);
+  const discardRecordingRef = useRef(false);
+  const maxTurnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const recordingCompleteRef = useRef<
+    (blob: Blob, purpose: RecordingPurpose, heardSpeech: boolean) => void
+  >(() => {});
+
+  const stopVoiceChat = useCallback(() => {
+    voiceChatActiveRef.current = false;
+    silentVoiceTurnsRef.current = 0;
+    setVoiceChatActive(false);
+    setVoiceChatPhase("idle");
+
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      discardRecordingRef.current = true;
+      recorder.stop();
+    }
+
+    stopPlayback();
+  }, [stopPlayback]);
+
+  /**
+   * One voice chat turn: transcribe -> chatbot -> text-to-speech -> play, then
+   * listen again while voice chat is still on.
+   */
+  const handleVoiceChatTurn = async (audioBlob: Blob) => {
+    if (!voiceChatActiveRef.current) return;
+
+    setVoiceChatPhase("transcribing");
+    setIsTranscribing(true);
+    let result: TranscriptionResult;
+    try {
+      result = await transcribeRecording(audioBlob, { quietNoSpeech: true });
+    } finally {
+      setIsTranscribing(false);
+    }
+
+    if (!voiceChatActiveRef.current) return;
+
+    if (result.status === "failed") {
+      // The toast already explains why; looping would only repeat the error.
+      stopVoiceChat();
+      return;
+    }
+
+    if (result.status === "no-speech") {
+      listenForVoiceTurnRef.current();
+      return;
+    }
+
+    silentVoiceTurnsRef.current = 0;
+    setVoiceChatPhase("thinking");
+    const reply = await sendChatMessage(result.text, null, {
+      skipAutoSpeak: true,
+    });
+
+    if (!voiceChatActiveRef.current) return;
+
+    if (reply === null) {
+      stopVoiceChat();
+      return;
+    }
+
+    setVoiceChatPhase("speaking");
+    // -1: voice chat playback is not tied to a single bubble's Listen button.
+    await playText(reply, -1);
+
+    if (voiceChatActiveRef.current) listenForVoiceTurnRef.current();
+  };
+
+  const handleRecordingComplete = (blob: Blob, purpose: RecordingPurpose, heardSpeech: boolean) => {
+    if (purpose === "conversation") {
+      if (!voiceChatActiveRef.current) return;
+
+      if (!heardSpeech || !blob.size) {
+        silentVoiceTurnsRef.current += 1;
+        if (silentVoiceTurnsRef.current >= 5) {
+          stopVoiceChat();
+          showVoiceToastInfo(
+            t(
+              "voiceChatEndedIdle",
+              "Voice chat ended because no speech was heard.",
+            ),
+          );
+          return;
+        }
+        listenForVoiceTurnRef.current();
+        return;
+      }
+
+      void handleVoiceChatTurn(blob);
+      return;
+    }
+
+    if (purpose === "dictation") {
+      void dictateIntoInput(blob);
+    } else {
+      void transcribeAndSend(blob);
+    }
+  };
+
+  // Always dispatch to the latest render's handlers, so a recording that
+  // finishes after a re-render uses the current session id and state.
+  useEffect(() => {
+    recordingCompleteRef.current = handleRecordingComplete;
+  });
+
+  const showMicrophoneError = (err: unknown) => {
+    const errorName = err instanceof Error ? err.name : "";
+
+    if (errorName === "NotAllowedError" || errorName === "SecurityError") {
+      showVoiceToastError(
+        t(
+          "voiceMicPermissionDenied",
+          "Microphone access was denied. Please allow microphone permissions in your browser to use voice chat.",
+        ),
+      );
+    } else if (
+      errorName === "NotFoundError" ||
+      errorName === "DevicesNotFoundError" ||
+      errorName === "OverconstrainedError"
+    ) {
+      showVoiceToastError(
+        t("voiceNoMicrophone", "No microphone was found on this device."),
+      );
+    } else if (errorName === "NotReadableError" || errorName === "AbortError") {
+      showVoiceToastError(
+        t(
+          "voiceMicBusy",
+          "Your microphone is in use by another app or could not be started.",
+        ),
+      );
+    } else {
+      console.error("Could not start voice recording:", err);
+      showVoiceToastError(
+        t(
+          "voiceRecordingFailed",
+          "Voice recording could not be started in this browser.",
+        ),
+      );
+    }
+  };
+
+  const startRecording = async (purpose: RecordingPurpose) => {
+    const existing = mediaRecorderRef.current;
+    if (existing && existing.state !== "inactive") return;
+
     autoSpeakQueueRef.current = null;
     stopPlayback();
 
     if (
-      typeof navigator === "undefined" ||
+      typeof window === "undefined" ||
       typeof MediaRecorder === "undefined" ||
       !navigator.mediaDevices?.getUserMedia
     ) {
       showVoiceToastError(
-        t(
-          "voiceUnsupported",
-          "Voice recording is not supported in this browser.",
-        ),
+        window?.isSecureContext === false
+          ? t(
+              "voiceInsecureContext",
+              "Microphone access requires HTTPS (or localhost).",
+            )
+          : t(
+              "voiceUnsupported",
+              "Voice recording is not supported in this browser.",
+            ),
       );
+      if (purpose === "conversation") stopVoiceChat();
       return;
     }
+
+    recordingPurposeRef.current = purpose;
+    setRecordingPurpose(purpose);
+    discardRecordingRef.current = false;
+    vadRef.current = {
+      startedAt: performance.now(),
+      heardSpeech: false,
+      lastVoiceAt: 0,
+    };
 
     try {
       // Chooses a real microphone and avoids virtual/loopback inputs that
@@ -1164,8 +1396,27 @@ export default function ChatbotPage() {
       const stream = await acquireMicrophone();
       mediaStreamRef.current = stream;
 
-      // Feed a lightweight level meter so the user can see whether the
-      // microphone is actually picking up speech before stopping.
+      // The user may have left voice chat while the permission prompt was up.
+      if (purpose === "conversation" && !voiceChatActiveRef.current) {
+        releaseMediaStream();
+        recordingPurposeRef.current = null;
+        setRecordingPurpose(null);
+        return;
+      }
+
+      const mimeType = pickRecordingMimeType();
+      const recorder = new MediaRecorder(
+        stream,
+        mimeType ? { mimeType } : undefined,
+      );
+
+      const stopForVad = () => {
+        if (recorder.state === "recording") recorder.stop();
+      };
+
+      // Feed a level meter (and, in voice chat, silence detection that ends
+      // the turn automatically).
+      let vadAvailable = false;
       try {
         const AudioContextCtor =
           window.AudioContext ||
@@ -1174,11 +1425,13 @@ export default function ChatbotPage() {
 
         if (AudioContextCtor) {
           const context = new AudioContextCtor();
+          void context.resume().catch(() => {});
           const analyser = context.createAnalyser();
           analyser.fftSize = 512;
           context.createMediaStreamSource(stream).connect(analyser);
           micAudioContextRef.current = context;
           micAnalyserRef.current = analyser;
+          vadAvailable = true;
 
           const samples = new Uint8Array(analyser.fftSize);
           let lastUpdate = 0;
@@ -1200,6 +1453,23 @@ export default function ChatbotPage() {
               setMicLevel((prev) => prev * 0.55 + peak * 0.45);
             }
 
+            if (recordingPurposeRef.current === "conversation") {
+              const vad = vadRef.current;
+              const now = performance.now();
+              if (peak > VAD_SPEECH_THRESHOLD) {
+                vad.heardSpeech = true;
+                vad.lastVoiceAt = now;
+              }
+              const elapsed = now - vad.startedAt;
+              if (
+                (vad.heardSpeech && now - vad.lastVoiceAt > VAD_SILENCE_MS) ||
+                (!vad.heardSpeech && elapsed > VAD_NO_SPEECH_TIMEOUT_MS)
+              ) {
+                stopForVad();
+                return;
+              }
+            }
+
             micFrameRef.current = requestAnimationFrame(tick);
           };
 
@@ -1209,73 +1479,79 @@ export default function ChatbotPage() {
         // A missing Web Audio API must not block recording.
       }
 
-      const preferredMimeTypes = [
-        "audio/webm;codecs=opus",
-        "audio/webm",
-        "audio/mp4",
-        "audio/ogg;codecs=opus",
-      ];
-      const mimeType = preferredMimeTypes.find((type) =>
-        MediaRecorder.isTypeSupported(type),
-      );
-
-      const recorder = new MediaRecorder(
-        stream,
-        mimeType ? { mimeType } : undefined,
-      );
-
       audioChunksRef.current = [];
 
       recorder.ondataavailable = (event: BlobEvent) => {
-        if (event.data.size > 0) {
+        if (event.data && event.data.size > 0) {
           audioChunksRef.current.push(event.data);
         }
       };
 
+      recorder.onerror = (event: Event) => {
+        console.error("MediaRecorder error:", event);
+        discardRecordingRef.current = true;
+        if (recorder.state !== "inactive") recorder.stop();
+        showVoiceToastError(
+          t("voiceRecordingFailed", "Voice recording could not be started in this browser."),
+        );
+        if (purpose === "conversation") stopVoiceChat();
+      };
+
+      // onstop fires after the final dataavailable event, so every chunk is
+      // in hand before the Blob is built.
       recorder.onstop = () => {
         const recordedBlob = new Blob(audioChunksRef.current, {
-          type: recorder.mimeType || "audio/webm",
+          type: recorder.mimeType || mimeType || "audio/webm",
         });
         audioChunksRef.current = [];
-        releaseMediaStream();
-        setIsRecording(false);
+        const heardSpeech = !vadAvailable || vadRef.current.heardSpeech;
+        const discarded = discardRecordingRef.current;
+        discardRecordingRef.current = false;
 
-        if (recordedBlob.size > 0) {
-          void transcribeAndSend(recordedBlob);
+        // Always free this recording's own microphone tracks; only reset the
+        // shared refs/state if no newer recording has taken over since.
+        stream.getTracks().forEach((track) => track.stop());
+        if (mediaRecorderRef.current === recorder) {
+          if (maxTurnTimerRef.current) {
+            clearTimeout(maxTurnTimerRef.current);
+            maxTurnTimerRef.current = null;
+          }
+          releaseMediaStream();
+          recordingPurposeRef.current = null;
+          setRecordingPurpose(null);
+          setIsRecording(false);
         }
+
+        if (discarded) return;
+
+        if (!recordedBlob.size && purpose !== "conversation") {
+          showVoiceToastError(
+            t(
+              "voiceEmptyRecording",
+              "The recording was empty. Please hold the button a little longer and try again.",
+            ),
+          );
+          return;
+        }
+
+        recordingCompleteRef.current(recordedBlob, purpose, heardSpeech);
       };
 
       mediaRecorderRef.current = recorder;
       recorder.start();
       setIsRecording(true);
+
+      // rAF pauses in background tabs, so cap a voice chat turn with a timer.
+      if (purpose === "conversation") {
+        maxTurnTimerRef.current = setTimeout(stopForVad, VAD_MAX_TURN_MS);
+      }
     } catch (err) {
       releaseMediaStream();
+      recordingPurposeRef.current = null;
+      setRecordingPurpose(null);
       setIsRecording(false);
-
-      const errorName = err instanceof DOMException ? err.name : "";
-
-      if (errorName === "NotAllowedError" || errorName === "SecurityError") {
-        showVoiceToastError(
-          t(
-            "voiceMicPermissionDenied",
-            "Microphone access was denied. Please allow microphone permissions in your browser to use voice chat.",
-          ),
-        );
-      } else if (
-        errorName === "NotFoundError" ||
-        errorName === "DevicesNotFoundError"
-      ) {
-        showVoiceToastError(
-          t("voiceNoMicrophone", "No microphone was found on this device."),
-        );
-      } else {
-        showVoiceToastError(
-          t(
-            "voiceUnsupported",
-            "Voice recording is not supported in this browser.",
-          ),
-        );
-      }
+      showMicrophoneError(err);
+      if (purpose === "conversation") stopVoiceChat();
     }
   };
 
@@ -1283,18 +1559,62 @@ export default function ChatbotPage() {
     const recorder = mediaRecorderRef.current;
 
     if (recorder && recorder.state !== "inactive") {
+      // A manual stop always means "I'm done talking".
+      vadRef.current.heardSpeech = true;
       recorder.stop();
     } else {
       releaseMediaStream();
+      recordingPurposeRef.current = null;
+      setRecordingPurpose(null);
       setIsRecording(false);
     }
   };
 
-  const handleMicClick = () => {
-    if (isRecording) {
+  const listenForVoiceTurn = () => {
+    if (!voiceChatActiveRef.current) return;
+    setVoiceChatPhase("listening");
+    void startRecording("conversation");
+  };
+
+  useEffect(() => {
+    listenForVoiceTurnRef.current = listenForVoiceTurn;
+  });
+
+  /** Dictation / speak-and-send toggle. */
+  const handleRecordClick = (purpose: "dictation" | "send") => {
+    if (isRecording && recordingPurpose === purpose) {
       stopRecording();
+      return;
+    }
+    if (isRecording || isTranscribing || voiceChatActive) return;
+    unlockAudioPlayback();
+    void startRecording(purpose);
+  };
+
+  const handleVoiceChatToggle = () => {
+    if (voiceChatActive) {
+      stopVoiceChat();
+      return;
+    }
+
+    unlockAudioPlayback();
+    voiceChatActiveRef.current = true;
+    silentVoiceTurnsRef.current = 0;
+    setVoiceChatActive(true);
+
+    // Abandon an in-progress dictation instead of blocking voice chat, and
+    // only re-acquire the mic once that recorder has fully stopped.
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      discardRecordingRef.current = true;
+      recorder.addEventListener(
+        "stop",
+        () => listenForVoiceTurnRef.current(),
+        { once: true },
+      );
+      recorder.stop();
     } else {
-      void startRecording();
+      listenForVoiceTurnRef.current();
     }
   };
 
@@ -1382,6 +1702,10 @@ export default function ChatbotPage() {
         ...prev,
         [doctorId]: confirmation,
       }));
+      toast.success(
+        t("appointmentBookedSuccess", "Appointment booked successfully!"),
+        confirmation || undefined,
+      );
       setBookingStatus((prev) => ({ ...prev, [doctorId]: "success" }));
       setBookingErrors((prev) => ({ ...prev, [doctorId]: "" }));
       setSelectedSlots((prev) => ({ ...prev, [doctorId]: "" }));
@@ -1389,14 +1713,15 @@ export default function ChatbotPage() {
       requestedDoctorsRef.current.delete(doctorId);
       await fetchDoctorSlots(doctorId);
     } catch (err) {
-      setBookingStatus((prev) => ({ ...prev, [doctorId]: "error" }));
-      setBookingErrors((prev) => ({
-        ...prev,
-        [doctorId]:
-          err instanceof Error
+      const failure =
+        err instanceof TypeError
+          ? getLocalizedErrorMessage(err, t, "bookingFailedTime", "Unable to book appointment.")
+          : err instanceof Error
             ? err.message
-            : t("bookingFailedTime", "Unable to book appointment."),
-      }));
+            : t("bookingFailedTime", "Unable to book appointment.");
+      setBookingStatus((prev) => ({ ...prev, [doctorId]: "error" }));
+      setBookingErrors((prev) => ({ ...prev, [doctorId]: failure }));
+      toast.error(t("toastBookingFailed", "Booking failed"), failure);
     }
   };
 
@@ -1417,7 +1742,10 @@ export default function ChatbotPage() {
   // Release the microphone and any playing audio when leaving the page.
   useEffect(() => {
     return () => {
+      voiceChatActiveRef.current = false;
+      if (maxTurnTimerRef.current) clearTimeout(maxTurnTimerRef.current);
       stopPlayback();
+      audioRef.current = null;
 
       const recorder = mediaRecorderRef.current;
       if (recorder && recorder.state !== "inactive") {
@@ -2122,16 +2450,20 @@ export default function ChatbotPage() {
               </div>
             )}
 
-            {(isRecording || isTranscribing) && (
-              <div className="mx-auto mb-2 flex w-fit items-center gap-2 rounded-lg px-3 py-1.5 text-xs">
-                {isRecording ? (
+            {voiceChatActive ? (
+              <div
+                className="mx-auto mb-2 flex w-fit max-w-full flex-wrap items-center justify-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-1.5 text-xs"
+                role="status"
+                aria-live="polite"
+              >
+                {voiceChatPhase === "listening" && (
                   <>
                     <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
                     <span className="font-medium text-red-600">
                       {t("voiceListening", "Listening...")}
                     </span>
                     <span
-                      className="relative ml-1 block h-1.5 w-16 overflow-hidden rounded-full bg-red-100"
+                      className="relative block h-1.5 w-16 overflow-hidden rounded-full bg-red-100"
                       aria-hidden="true"
                     >
                       <span
@@ -2141,16 +2473,84 @@ export default function ChatbotPage() {
                         }}
                       />
                     </span>
+                    <button
+                      type="button"
+                      onClick={stopRecording}
+                      disabled={!isRecording}
+                      className="rounded-md bg-white px-2 py-0.5 font-medium text-green-700 shadow-xs hover:bg-green-100 disabled:opacity-50"
+                    >
+                      {t("voiceSendNow", "Send now")}
+                    </button>
                   </>
-                ) : (
+                )}
+                {(voiceChatPhase === "transcribing" ||
+                  voiceChatPhase === "thinking") && (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
                     <span className="font-medium text-blue-600">
-                      {t("voiceTranscribing", "Transcribing...")}
+                      {voiceChatPhase === "transcribing"
+                        ? t("voiceTranscribing", "Transcribing...")
+                        : t("voiceThinking", "Thinking...")}
                     </span>
                   </>
                 )}
+                {voiceChatPhase === "speaking" && (
+                  <>
+                    <Volume2 className="h-3.5 w-3.5 animate-pulse text-green-700" />
+                    <span className="font-medium text-green-700">
+                      {t("voiceSpeaking", "Speaking...")}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={stopPlayback}
+                      className="rounded-md bg-white px-2 py-0.5 font-medium text-green-700 shadow-xs hover:bg-green-100"
+                    >
+                      {t("voiceSkip", "Skip")}
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={stopVoiceChat}
+                  className="flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 font-medium text-white hover:bg-red-600"
+                >
+                  <Square className="h-3 w-3" />
+                  {t("voiceExit", "End voice chat")}
+                </button>
               </div>
+            ) : (
+              (isRecording || isTranscribing) && (
+                <div className="mx-auto mb-2 flex w-fit items-center gap-2 rounded-lg px-3 py-1.5 text-xs">
+                  {isRecording ? (
+                    <>
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-red-500" />
+                      <span className="font-medium text-red-600">
+                        {recordingPurpose === "dictation"
+                          ? t("voiceDictating", "Dictating... tap the mic to stop")
+                          : t("voiceListening", "Listening...")}
+                      </span>
+                      <span
+                        className="relative ml-1 block h-1.5 w-16 overflow-hidden rounded-full bg-red-100"
+                        aria-hidden="true"
+                      >
+                        <span
+                          className="absolute inset-y-0 left-0 rounded-full bg-red-500 transition-[width] duration-100 ease-out"
+                          style={{
+                            width: `${Math.min(100, Math.round(micLevel * 160))}%`,
+                          }}
+                        />
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
+                      <span className="font-medium text-blue-600">
+                        {t("voiceTranscribing", "Transcribing...")}
+                      </span>
+                    </>
+                  )}
+                </div>
+              )
             )}
 
             {audioInputs.length > 1 && (
@@ -2168,7 +2568,7 @@ export default function ChatbotPage() {
                     "voiceSelectMicrophone",
                     "Choose which microphone to record with",
                   )}
-                  className="max-w-[220px] truncate rounded-md border border-gray-200 bg-white px-1.5 py-0.5 text-[11px] text-gray-700 outline-none focus:border-blue-400 disabled:opacity-60"
+                  className="max-w-55 truncate rounded-md border border-gray-200 bg-white px-1.5 py-0.5 text-[11px] text-gray-700 outline-none focus:border-blue-400 disabled:opacity-60"
                 >
                   {!audioInputs.some(
                     (device) => device.deviceId === selectedInputId,
@@ -2210,7 +2610,8 @@ export default function ChatbotPage() {
                       .toLowerCase();
 
                     if (!allowedExtensions.includes(extension)) {
-                      setError(
+                      toast.warning(
+                        t("toastFileRejected", "File not attached"),
                         t(
                           "chatbotUnsupportedFile",
                           "Supported files: PDF, JPG, PNG, WEBP, DOCX, TXT and CSV.",
@@ -2221,7 +2622,8 @@ export default function ChatbotPage() {
                     }
 
                     if (selectedFile.size > 10 * 1024 * 1024) {
-                      setError(
+                      toast.warning(
+                        t("toastFileRejected", "File not attached"),
                         t(
                           "chatbotFileTooLarge",
                           "File size must be 10 MB or less.",
@@ -2233,6 +2635,7 @@ export default function ChatbotPage() {
 
                     setError("");
                     setAttachedFile(selectedFile);
+                    toast.info(t("toastFileAttached", "File attached"), selectedFile.name);
                   }}
                   className="hidden"
                   accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.txt,.csv,image/jpeg,image/png,image/webp,application/pdf"
@@ -2251,6 +2654,7 @@ export default function ChatbotPage() {
                 </button>
 
                 <input
+                  ref={messageInputRef}
                   type="text"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
@@ -2258,95 +2662,100 @@ export default function ChatbotPage() {
                     "describeSymptomsOrAttach",
                     "Describe your symptoms or attach a medical file...",
                   )}
-                  className="flex-1 bg-transparent px-2 py-2 text-xs text-gray-900 outline-hidden placeholder:text-gray-400 sm:py-3 sm:text-sm"
+                  className="min-w-0 flex-1 bg-transparent px-2 py-2.5 text-sm text-gray-900 outline-hidden placeholder:text-gray-400 sm:py-3"
                 />
 
-                {/* Voice Mode Selector & Distinct Controls */}
-                <div className="flex items-center gap-1.5 px-2">
+                {/* Voice controls. All are type="button" so they never submit the form. */}
+                <div className="relative z-10 flex shrink-0 items-center gap-1 px-1 sm:gap-1.5 sm:px-2">
                   <button
                     type="button"
-                    onClick={() => {
-                      if (activeVoiceMode === 'dictation') {
-                        voiceDictation.stopListening();
-                        setActiveVoiceMode('none');
-                      } else {
-                        // Stop other voice modes
-                        voiceToText.stopRecording();
-                        twoWayVoiceChat.stopVoiceChat();
-                        voiceMode.deactivateVoiceMode();
-                        setActiveVoiceMode('dictation');
-                        voiceDictation.startListening();
-                      }
-                    }}
-                    title={t('voiceDictation', 'Dictation (Speech-to-Input)')}
-                    className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                      activeVoiceMode === 'dictation' && voiceDictation.isListening
-                        ? 'bg-red-500 text-white animate-pulse'
-                        : 'bg-blue-50 text-blue-600 hover:bg-blue-100'
+                    onClick={() => handleRecordClick("dictation")}
+                    disabled={
+                      voiceChatActive ||
+                      (isTranscribing && !isRecording) ||
+                      (isRecording && recordingPurpose !== "dictation")
+                    }
+                    aria-pressed={isRecording && recordingPurpose === "dictation"}
+                    title={t("voiceDictation", "Dictate into the message box")}
+                    className={`flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors sm:px-2.5 disabled:cursor-not-allowed disabled:opacity-50 ${
+                      isRecording && recordingPurpose === "dictation"
+                        ? "animate-pulse bg-red-500 text-white"
+                        : "bg-blue-50 text-blue-600 hover:bg-blue-100"
                     }`}
                   >
-                    <Mic className="h-4 w-4" />
-                    <span className="hidden md:inline">Dictation</span>
+                    {isRecording && recordingPurpose === "dictation" ? (
+                      <Square className="h-4 w-4" />
+                    ) : (
+                      <Mic className="h-4 w-4" />
+                    )}
+                    <span className="hidden md:inline">
+                      {t("voiceDictationLabel", "Dictate")}
+                    </span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (activeVoiceMode === 'voice-to-text') {
-                        voiceToText.stopRecording();
-                        setActiveVoiceMode('none');
-                      } else {
-                        voiceDictation.stopListening();
-                        twoWayVoiceChat.stopVoiceChat();
-                        voiceMode.deactivateVoiceMode();
-                        setActiveVoiceMode('voice-to-text');
-                        voiceToText.startRecording();
-                      }
-                    }}
-                    title={t('voiceSpeakMessage', 'Voice-to-Text Message (Auto-Send)')}
-                    className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                      activeVoiceMode === 'voice-to-text' && voiceToText.isRecording
-                        ? 'bg-orange-500 text-white animate-pulse'
-                        : 'bg-orange-50 text-orange-600 hover:bg-orange-100'
+                    onClick={() => handleRecordClick("send")}
+                    disabled={
+                      voiceChatActive ||
+                      isLoading ||
+                      (isTranscribing && !isRecording) ||
+                      (isRecording && recordingPurpose !== "send")
+                    }
+                    aria-pressed={isRecording && recordingPurpose === "send"}
+                    title={t("voiceSpeakMessage", "Speak and send a message")}
+                    className={`flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors sm:px-2.5 disabled:cursor-not-allowed disabled:opacity-50 ${
+                      isRecording && recordingPurpose === "send"
+                        ? "animate-pulse bg-orange-500 text-white"
+                        : "bg-orange-50 text-orange-600 hover:bg-orange-100"
                     }`}
                   >
-                    <Mic className="h-4 w-4" />
-                    <span className="hidden md:inline">Speak & Send</span>
+                    {isRecording && recordingPurpose === "send" ? (
+                      <Square className="h-4 w-4" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                    <span className="hidden md:inline">
+                      {t("voiceSpeakAndSend", "Speak & Send")}
+                    </span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => {
-                      if (activeVoiceMode === 'two-way') {
-                        twoWayVoiceChat.stopVoiceChat();
-                        setActiveVoiceMode('none');
-                      } else {
-                        voiceDictation.stopListening();
-                        voiceToText.stopRecording();
-                        voiceMode.deactivateVoiceMode();
-                        setActiveVoiceMode('two-way');
-                        twoWayVoiceChat.startVoiceChat();
-                      }
-                    }}
-                    title={t('voiceChat', 'Live Two-Way Voice Chat')}
-                    className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                      activeVoiceMode === 'two-way' && twoWayVoiceChat.isVoiceChatActive
-                        ? 'bg-green-500 text-white animate-pulse'
-                        : 'bg-green-50 text-green-600 hover:bg-green-100'
+                    onClick={handleVoiceChatToggle}
+                    aria-pressed={voiceChatActive}
+                    title={
+                      voiceChatActive
+                        ? t("voiceExit", "End voice chat")
+                        : t("voiceChat", "Start a two-way voice conversation")
+                    }
+                    className={`flex h-9 min-w-9 cursor-pointer items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium transition-colors sm:px-2.5 ${
+                      voiceChatActive
+                        ? "bg-green-600 text-white hover:bg-green-700"
+                        : "bg-green-50 text-green-600 hover:bg-green-100"
                     }`}
                   >
-                    <Volume2 className="h-4 w-4" />
-                    <span className="hidden md:inline">Live Chat</span>
+                    {voiceChatActive ? (
+                      <VolumeX className="h-4 w-4" />
+                    ) : (
+                      <Volume2 className="h-4 w-4" />
+                    )}
+                    <span className="hidden md:inline">
+                      {voiceChatActive
+                        ? t("voiceChatEnd", "End Chat")
+                        : t("voiceChatStart", "Voice Chat")}
+                    </span>
                   </button>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLoading || (!message.trim() && !attachedFile)}
-                  className="mr-1.5 flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-linear-to-r from-[#2F80ED] to-[#14B8A6] px-3 py-2 text-xs font-medium text-white shadow-xs transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+                  aria-label={t("send", "Send")}
+                  className="mr-1.5 flex h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-linear-to-r from-[#2F80ED] to-[#14B8A6] px-2.5 text-xs font-medium text-white shadow-xs transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
                 >
-                  <span>{t("send", "Send")}</span>
-                  <Send className="h-3 w-3" />
+                  <span className="hidden sm:inline">{t("send", "Send")}</span>
+                  <Send className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                 </button>
               </div>
             </form>
@@ -2357,7 +2766,7 @@ export default function ChatbotPage() {
       {/* File Preview Modal */}
       {previewFile && (
         <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-2 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-2 backdrop-blur-sm sm:p-6"
           onClick={closeFilePreview}
         >
           <div
@@ -2409,7 +2818,7 @@ export default function ChatbotPage() {
                       {t("loadingFileContent", "Loading file content...")}
                     </div>
                   ) : (
-                    <pre className="whitespace-pre-wrap break-words p-4 font-mono text-xs text-gray-800 sm:p-6 sm:text-sm">
+                    <pre className="whitespace-pre-wrap wrap-break-word p-4 font-mono text-xs text-gray-800 sm:p-6 sm:text-sm">
                       {previewText || t("emptyFile", "This file is empty.")}
                     </pre>
                   )}
@@ -2457,7 +2866,6 @@ export default function ChatbotPage() {
         </div>
       )}
 
-      <ToastContainer toasts={toasts} onClose={removeToast} />
     </>
   );
 }

@@ -72,7 +72,7 @@ export function parseMarkdown(text: string): ParsedNode[] {
  */
 function parseLine(text: string): ParsedNode[] {
   const nodes: ParsedNode[] = [];
-  let remaining = text;
+  const remaining = text;
   const boldRegex = /\*\*([^*]+)\*\*/g;
   let lastIndex = 0;
   let match;
