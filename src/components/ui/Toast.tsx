@@ -1,167 +1,187 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import {
-  AlertCircle,
-  CheckCircle2,
-  Info,
-  XCircle,
-  X,
-  Loader2,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from "lucide-react";
 
 export type ToastType = "success" | "error" | "warning" | "info" | "loading";
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
 
 export interface ToastMessage {
   id: string;
   type: ToastType;
   title: string;
   message?: string;
+  /** Auto-dismiss delay in ms. 0 keeps the toast until it is dismissed. */
   duration?: number;
-  action?: {
-    label: string;
-    onClick: () => void;
-  };
+  action?: ToastAction;
+  /** Incremented when an identical toast is raised again: restarts the timer. */
+  bump?: number;
+  /** How many times an identical toast was raised while this one was visible. */
+  count?: number;
+  /** Provider-internal grouping key; ignored by the card. */
+  dedupeKey?: string;
 }
 
 interface ToastProps extends ToastMessage {
   onClose: (id: string) => void;
+  closeLabel: string;
 }
 
-export const Toast: React.FC<ToastProps> = ({
+const EXIT_MS = 200;
+
+const STYLES: Record<
+  ToastType,
+  { icon: typeof Info; card: string; icon_: string; bar: string; action: string }
+> = {
+  success: {
+    icon: CheckCircle2,
+    card: "border-emerald-200 bg-white dark:border-emerald-800 dark:bg-slate-900",
+    icon_: "text-emerald-600 dark:text-emerald-400",
+    bar: "bg-emerald-500",
+    action: "text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950",
+  },
+  error: {
+    icon: XCircle,
+    card: "border-red-200 bg-white dark:border-red-800 dark:bg-slate-900",
+    icon_: "text-red-600 dark:text-red-400",
+    bar: "bg-red-500",
+    action: "text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-950",
+  },
+  warning: {
+    icon: AlertTriangle,
+    card: "border-amber-200 bg-white dark:border-amber-800 dark:bg-slate-900",
+    icon_: "text-amber-600 dark:text-amber-400",
+    bar: "bg-amber-500",
+    action: "text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950",
+  },
+  info: {
+    icon: Info,
+    card: "border-blue-200 bg-white dark:border-blue-800 dark:bg-slate-900",
+    icon_: "text-blue-600 dark:text-blue-400",
+    bar: "bg-blue-500",
+    action: "text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-950",
+  },
+  loading: {
+    icon: Loader2,
+    card: "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900",
+    icon_: "text-slate-500 animate-spin motion-reduce:animate-none",
+    bar: "bg-slate-400",
+    action: "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800",
+  },
+};
+
+/**
+ * One toast card. Owns its own timer so hovering or focusing it pauses
+ * auto-dismiss (WCAG 2.2.1), and re-arms the timer when `bump` changes.
+ */
+export function Toast({
   id,
   type,
   title,
   message,
-  onClose,
+  duration = 4000,
   action,
-}) => {
-  const [isExiting, setIsExiting] = useState(false);
+  bump = 0,
+  count = 1,
+  onClose,
+  closeLabel,
+}: ToastProps) {
+  const [exiting, setExiting] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const remainingRef = useRef(duration);
+  const startedRef = useRef(0);
+  const s = STYLES[type];
+  const Icon = s.icon;
+
+  const close = useCallback(() => {
+    setExiting(true);
+    window.setTimeout(() => onClose(id), EXIT_MS);
+  }, [id, onClose]);
+
+  // A repeat of the same toast restarts the countdown instead of stacking.
+  useEffect(() => {
+    remainingRef.current = duration;
+  }, [bump, duration]);
 
   useEffect(() => {
-    if (type === "loading") return;
+    if (!duration || paused || exiting) return;
+    startedRef.current = Date.now();
+    const timer = window.setTimeout(close, remainingRef.current);
+    return () => {
+      window.clearTimeout(timer);
+      remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedRef.current));
+    };
+  }, [duration, paused, exiting, close, bump]);
 
-    const duration = type === "error" ? 5000 : 4000;
-    const timer = setTimeout(() => {
-      setIsExiting(true);
-      setTimeout(() => onClose(id), 300);
-    }, duration);
-
-    return () => clearTimeout(timer);
-  }, [id, type, onClose]);
-
-  const handleClose = () => {
-    setIsExiting(true);
-    setTimeout(() => onClose(id), 300);
-  };
-
-  const config = {
-    success: {
-      bg: "bg-emerald-50 dark:bg-emerald-950",
-      border: "border-emerald-200 dark:border-emerald-800",
-      icon: CheckCircle2,
-      iconColor: "text-emerald-600 dark:text-emerald-400",
-      titleColor: "text-emerald-900 dark:text-emerald-100",
-      messageColor: "text-emerald-700 dark:text-emerald-200",
-      progressBg: "bg-emerald-500",
-    },
-    error: {
-      bg: "bg-red-50 dark:bg-red-950",
-      border: "border-red-200 dark:border-red-800",
-      icon: XCircle,
-      iconColor: "text-red-600 dark:text-red-400",
-      titleColor: "text-red-900 dark:text-red-100",
-      messageColor: "text-red-700 dark:text-red-200",
-      progressBg: "bg-red-500",
-    },
-    warning: {
-      bg: "bg-amber-50 dark:bg-amber-950",
-      border: "border-amber-200 dark:border-amber-800",
-      icon: AlertCircle,
-      iconColor: "text-amber-600 dark:text-amber-400",
-      titleColor: "text-amber-900 dark:text-amber-100",
-      messageColor: "text-amber-700 dark:text-amber-200",
-      progressBg: "bg-amber-500",
-    },
-    info: {
-      bg: "bg-blue-50 dark:bg-blue-950",
-      border: "border-blue-200 dark:border-blue-800",
-      icon: Info,
-      iconColor: "text-blue-600 dark:text-blue-400",
-      titleColor: "text-blue-900 dark:text-blue-100",
-      messageColor: "text-blue-700 dark:text-blue-200",
-      progressBg: "bg-blue-500",
-    },
-    loading: {
-      bg: "bg-slate-50 dark:bg-slate-950",
-      border: "border-slate-200 dark:border-slate-800",
-      icon: Loader2,
-      iconColor: "text-slate-600 dark:text-slate-400 animate-spin",
-      titleColor: "text-slate-900 dark:text-slate-100",
-      messageColor: "text-slate-700 dark:text-slate-200",
-      progressBg: "bg-slate-500",
-    },
-  };
-
-  const c = config[type];
-  const IconComponent = c.icon;
+  const urgent = type === "error" || type === "warning";
 
   return (
     <div
-      className={`transform transition-all duration-300 ease-in-out ${
-        isExiting ? "translate-x-full opacity-0" : "translate-x-0 opacity-100"
+      role={urgent ? "alert" : "status"}
+      aria-live={urgent ? "assertive" : "polite"}
+      aria-atomic="true"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className={`pointer-events-auto w-full overflow-hidden rounded-xl border shadow-lg ring-1 ring-black/5 ${s.card} ${
+        exiting ? "toast-exit" : "toast-enter"
       }`}
     >
-      <div className={`${c.bg} ${c.border} border rounded-xl shadow-lg p-4 max-w-sm w-full`}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3 flex-1">
-            <IconComponent className={`w-5 h-5 mt-0.5 flex-shrink-0 ${c.iconColor}`} />
-            <div className="flex-1 min-w-0">
-              <h3 className={`font-semibold text-sm ${c.titleColor}`}>{title}</h3>
-              {message && (
-                <p className={`text-sm mt-1 ${c.messageColor} break-words`}>{message}</p>
-              )}
-            </div>
-          </div>
-          {type !== "loading" && (
+      <div className="flex items-start gap-3 p-3.5 sm:p-4">
+        <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${s.icon_}`} aria-hidden="true" />
+        <div className="min-w-0 flex-1 text-start">
+          <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            {title}
+            {count > 1 && (
+              <span className="ms-1.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                ×{count}
+              </span>
+            )}
+          </p>
+          {message && (
+            <p className="mt-0.5 text-sm wrap-break-word text-slate-600 dark:text-slate-300">{message}</p>
+          )}
+          {action && (
             <button
-              onClick={handleClose}
-              className="flex-shrink-0 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors p-1 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-lg"
+              type="button"
+              onClick={() => {
+                action.onClick();
+                close();
+              }}
+              className={`-ms-2 mt-2 rounded-lg px-2 py-1 text-xs font-semibold transition-colors ${s.action}`}
             >
-              <X className="w-4 h-4" />
+              {action.label}
             </button>
           )}
         </div>
-
-        {action && (
+        {type !== "loading" && (
           <button
-            onClick={() => {
-              action.onClick();
-              handleClose();
-            }}
-            className={`mt-3 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${
-              type === "success"
-                ? "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900"
-                : type === "error"
-                  ? "text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900"
-                  : type === "warning"
-                    ? "text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900"
-                    : "text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900"
-            }`}
+            type="button"
+            onClick={close}
+            aria-label={closeLabel}
+            className="-me-1 -mt-1 shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
-            {action.label}
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
-
-        <div className="mt-3 h-1 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+      </div>
+      {duration > 0 && (
+        <div className="h-0.5 bg-slate-100 dark:bg-slate-800" aria-hidden="true">
           <div
-            className={`h-full ${c.progressBg} animate-shrink`}
+            key={bump}
+            className={`toast-progress h-full ${s.bar}`}
             style={{
-              animation: type === "error" ? "shrink 5s linear forwards" : "shrink 4s linear forwards",
+              animationDuration: `${duration}ms`,
+              animationPlayState: paused ? "paused" : "running",
             }}
           />
         </div>
-      </div>
+      )}
     </div>
   );
-};
+}

@@ -1,46 +1,18 @@
-import React from "react";
-import { ToastMessage } from "@/components/ui/Toast";
+"use client";
 
-export const useToast = () => {
-  const [toasts, setToasts] = React.useState<ToastMessage[]>([]);
+import { useMemo } from "react";
+import { useToastContext, type ToastApi } from "@/components/providers/ToastProvider";
 
-  const addToast = (toast: Omit<ToastMessage, "id">) => {
-    const id = `toast-${Date.now()}-${Math.random()}`;
-    const newToast: ToastMessage = {
-      ...toast,
-      id,
-      duration: toast.duration ?? (toast.type === "error" ? 5000 : 4000),
-    };
-    setToasts((prev) => [...prev, newToast]);
-    return id;
-  };
+export type { ToastApi } from "@/components/providers/ToastProvider";
 
-  const removeToast = (id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  };
-
-  const success = (title: string, message?: string, action?: ToastMessage["action"]) =>
-    addToast({ type: "success", title, message, action });
-
-  const error = (title: string, message?: string, action?: ToastMessage["action"]) =>
-    addToast({ type: "error", title, message, action });
-
-  const warning = (title: string, message?: string, action?: ToastMessage["action"]) =>
-    addToast({ type: "warning", title, message, action });
-
-  const info = (title: string, message?: string, action?: ToastMessage["action"]) =>
-    addToast({ type: "info", title, message, action });
-
-  const loading = (title: string, message?: string) =>
-    addToast({ type: "loading", title, message, duration: 0 });
-
-  return {
-    toasts,
-    removeToast,
-    success,
-    error,
-    warning,
-    info,
-    loading,
-  };
-};
+/**
+ * App-wide toast API (success / error / warning / info / loading / update /
+ * dismiss / fromError). Toasts render once, from <ToastProvider> in the root
+ * layout, so pages no longer mount their own container.
+ *
+ * `toasts` and `removeToast` are kept for older call sites.
+ */
+export function useToast(): ToastApi & { toasts: never[]; removeToast: (id: string) => void } {
+  const api = useToastContext();
+  return useMemo(() => ({ ...api, toasts: [], removeToast: api.dismiss }), [api]);
+}
