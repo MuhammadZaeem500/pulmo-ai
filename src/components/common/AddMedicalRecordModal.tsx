@@ -4,7 +4,8 @@ import { useState } from "react";
 import { X, Loader2, Stethoscope } from "lucide-react";
 import { medicalRecordsService } from "@/services/medical-records.service";
 import { AddMedicalRecordModalProps, MedicalRecordEntry } from "@/types/modal.types";
-import { getErrorMessage } from "@/lib/error";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useToast } from "@/hooks/useToast";
 
 function getInitialRecordForm(recordToEdit?: MedicalRecordEntry | null) {
   if (recordToEdit) {
@@ -54,11 +55,14 @@ function AddMedicalRecordModalBody({
   onSave,
   recordToEdit,
 }: Omit<AddMedicalRecordModalProps, "isOpen"> & { recordToEdit?: MedicalRecordEntry | null }) {
+  const { t } = useLocale();
+  const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState(() => getInitialRecordForm(recordToEdit));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     try {
       setSubmitting(true);
 
@@ -70,9 +74,14 @@ function AddMedicalRecordModalBody({
       }
 
       onSave(savedRecord);
+      toast.success(
+        recordToEdit?.id
+          ? t("toastRecordUpdated", "Medical record updated")
+          : t("toastRecordCreated", "Medical record added"),
+      );
       onClose();
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to save record."));
+      toast.fromError(err, "failedSaveRecord", "Failed to save the record.");
     } finally {
       setSubmitting(false);
     }
@@ -89,13 +98,15 @@ function AddMedicalRecordModalBody({
             </div>
             <div>
               <h2 className="text-base sm:text-xl font-bold text-gray-950 tracking-tight">
-                {recordToEdit ? "Edit Medical Record" : "Add Medical Record"}
+                {recordToEdit ? t("editMedicalRecord", "Edit Medical Record") : t("addMedicalRecord", "Add Medical Record")}
               </h2>
-              <p className="hidden lg:block text-[11px] sm:text-xs text-gray-500">Record comprehensive intake details and AI assessments</p>
+              <p className="hidden lg:block text-[11px] sm:text-xs text-gray-500">{t("recordIntakeSubtitle", "Record comprehensive intake details and AI assessments")}</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label={t("close", "Close")}
             className="p-1.5 sm:p-2 text-gray-400 hover:text-gray-600 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -107,21 +118,21 @@ function AddMedicalRecordModalBody({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div>
               <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
-                Primary Symptom *
+                {t("primarySymptomLabel", "Primary Symptom *")}
               </label>
               <input
                 type="text"
                 required
                 value={formData.primarySymptom}
                 onChange={(e) => setFormData({ ...formData, primarySymptom: e.target.value })}
-                placeholder="e.g. Persistent cough"
+                placeholder={t("primarySymptomPlaceholder", "e.g. Persistent cough")}
                 className="w-full px-3.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-950 focus:outline-none focus:border-[#2F80ED] bg-slate-50/50"
               />
             </div>
 
             <div>
               <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
-                Duration (Days) *
+                {t("durationDaysLabel", "Duration (Days) *")}
               </label>
               <input
                 type="number"
@@ -137,69 +148,69 @@ function AddMedicalRecordModalBody({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div>
               <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
-                Diagnosis
+                {t("diagnosis", "Diagnosis")}
               </label>
               <input
                 type="text"
                 value={formData.diagnosis}
                 onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
-                placeholder="e.g. Mild Bronchitis"
+                placeholder={t("diagnosisPlaceholder", "e.g. Mild Bronchitis")}
                 className="w-full px-3.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-950 focus:outline-none focus:border-[#2F80ED] bg-slate-50/50"
               />
             </div>
 
             <div>
               <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
-                Urgency Level
+                {t("urgencyLevel", "Urgency Level")}
               </label>
               <select
                 value={formData.urgencyLevel}
                 onChange={(e) => setFormData({ ...formData, urgencyLevel: e.target.value })}
                 className="w-full px-3.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-950 bg-slate-50/50 focus:outline-none focus:border-[#2F80ED]"
               >
-                <option value="Low">Low</option>
-                <option value="Medium">Medium</option>
-                <option value="High">High</option>
-                <option value="Emergency">Emergency</option>
+                <option value="Low">{t("low", "Low")}</option>
+                <option value="Medium">{t("medium", "Medium")}</option>
+                <option value="High">{t("high", "High")}</option>
+                <option value="Emergency">{t("emergency", "Emergency")}</option>
               </select>
             </div>
           </div>
 
           <div>
             <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
-              Symptoms Discussed
+              {t("symptomsDiscussed", "Symptoms Discussed")}
             </label>
             <input
               type="text"
               value={formData.symptomsDiscussed}
               onChange={(e) => setFormData({ ...formData, symptomsDiscussed: e.target.value })}
-              placeholder="e.g. Shortness of breath, fatigue"
+              placeholder={t("symptomsDiscussedPlaceholder", "e.g. Shortness of breath, fatigue")}
               className="w-full px-3.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-950 focus:outline-none focus:border-[#2F80ED] bg-slate-50/50"
             />
           </div>
 
           <div>
             <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
-              Recommendations
+              {t("recommendations", "Recommendations")}
             </label>
             <textarea
               rows={2}
               value={formData.recommendations}
               onChange={(e) => setFormData({ ...formData, recommendations: e.target.value })}
-              placeholder="e.g. Rest, stay hydrated, use inhaler"
+              placeholder={t("recommendationsPlaceholder", "e.g. Rest, stay hydrated, use inhaler")}
               className="w-full px-3.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-950 focus:outline-none focus:border-[#2F80ED] bg-slate-50/50 resize-none"
             />
           </div>
 
           <div>
             <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
-              Medical History / Notes
+              {t("medicalHistoryNotes", "Medical History / Notes")}
             </label>
             <textarea
               rows={2}
               value={formData.medicalHistory}
               onChange={(e) => setFormData({ ...formData, medicalHistory: e.target.value })}
-              placeholder="e.g. Previous asthma history"
+              placeholder={t("medicalHistoryPlaceholder", "e.g. Previous asthma history")}
               className="w-full px-3.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-950 focus:outline-none focus:border-[#2F80ED] bg-slate-50/50 resize-none"
             />
           </div>
@@ -211,7 +222,7 @@ function AddMedicalRecordModalBody({
               onClick={onClose}
               className="px-4 py-2.5 text-xs sm:text-sm font-medium text-gray-600 hover:text-gray-800 transition-colors cursor-pointer text-center"
             >
-              Cancel
+              {t("cancel", "Cancel")}
             </button>
             <button
               type="submit"
@@ -219,7 +230,7 @@ function AddMedicalRecordModalBody({
               className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#2F80ED] text-white text-xs sm:text-sm font-medium rounded-xl hover:bg-[#2668c7] transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              {recordToEdit ? "Update Record" : "Save Record"}
+              {recordToEdit ? t("updateRecord", "Update Record") : t("saveRecord", "Save Record")}
             </button>
           </div>
         </form>

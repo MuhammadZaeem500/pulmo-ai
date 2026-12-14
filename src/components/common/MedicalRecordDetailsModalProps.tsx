@@ -5,7 +5,7 @@ import { useState } from "react";
 import { medicalRecordsService } from "@/services/medical-records.service";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { MedicalRecordEntry } from "@/types/modal.types";
-import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
 
 interface MedicalRecordDetailsModalProps {
   isOpen: boolean;
@@ -17,6 +17,7 @@ interface MedicalRecordDetailsModalProps {
 
 export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onEdit, onDelete }: MedicalRecordDetailsModalProps) {
   const { t, formatDate } = useLocale();
+  const toast = useToast();
   const [deleting, setDeleting] = useState(false);
 
   if (!isOpen || !record) return null;
@@ -27,9 +28,10 @@ export default function MedicalRecordDetailsModal({ isOpen, onClose, record, onE
       setDeleting(true);
       await medicalRecordsService.deleteRecord(record.id);
       onDelete(record.id);
+      toast.success(t("toastRecordDeleted", "Medical record deleted"));
       onClose();
     } catch (err: unknown) {
-      alert(getErrorMessage(err, t("failedDeleteRecord", "Failed to delete record.")));
+      toast.fromError(err, "failedDeleteMedicalRecord", "Failed to delete the medical record.");
     } finally {
       setDeleting(false);
     }

@@ -16,7 +16,7 @@ export default function HeroSection() {
           
          
           <Link href="/" className="flex shrink-0 items-center gap-2 sm:gap-2.5 group">
-            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 flex items-center justify-center shadow-md shadow-blue-500/20 text-white">
+            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-linear-to-tr from-blue-600 to-teal-400 flex items-center justify-center shadow-md shadow-blue-500/20 text-white">
               <Activity className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
             <span className="hidden sm:inline text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
@@ -40,7 +40,7 @@ export default function HeroSection() {
             </Link>
             <Link 
               href="/auth/patient/sign-up" 
-              className="rounded-full bg-gradient-to-r from-teal-400 to-teal-500 px-4 py-2 text-xs sm:px-6 sm:py-2.5 sm:text-sm font-semibold text-white shadow-lg shadow-teal-500/25 hover:from-teal-500 hover:to-teal-600 transition transform hover:-translate-y-0.5 whitespace-nowrap"
+              className="rounded-full bg-linear-to-r from-teal-400 to-teal-500 px-4 py-2 text-xs sm:px-6 sm:py-2.5 sm:text-sm font-semibold text-white shadow-lg shadow-teal-500/25 hover:from-teal-500 hover:to-teal-600 transition transform hover:-translate-y-0.5 whitespace-nowrap"
             >
               {t("signUpButton", "Get Started")}
             </Link>
@@ -50,7 +50,7 @@ export default function HeroSection() {
         </div>
       </header>
 
-      <section className="relative min-h-[90vh] bg-gradient-to-br from-blue-700 via-blue-600 to-teal-500 text-white overflow-hidden flex flex-col pt-20">
+      <section className="relative min-h-[90vh] bg-linear-to-br from-blue-700 via-blue-600 to-teal-500 text-white overflow-hidden flex flex-col pt-20">
      
       <div className="mx-auto max-w-7xl px-6 lg:px-8 py-12 lg:py-20 my-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full">
         
@@ -66,7 +66,7 @@ export default function HeroSection() {
          
           <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.1] mb-6">
             {t("breatheBetter", "Breathe Better,")} <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-teal-200 via-teal-100 to-white">
+            <span className="text-transparent bg-clip-text bg-linear-to-r from-teal-200 via-teal-100 to-white">
               {t("liveHealthier", "Live Healthier")}
             </span>
           </h1>
@@ -86,7 +86,7 @@ export default function HeroSection() {
               <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link
-              href="/clinic-finder"
+              href="/patient/clinics-specialists"
               className="rounded-xl bg-white/10 border border-white/30 px-7 py-4 text-sm font-semibold text-white backdrop-blur-md hover:bg-white/20 transition flex items-center gap-2"
             >
               <Stethoscope className="h-4 w-4 text-teal-300" />
@@ -116,7 +116,7 @@ export default function HeroSection() {
         <div className="lg:col-span-5 relative w-full flex justify-center">
           
          
-          <div className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-teal-400 to-blue-500 opacity-30 blur-2xl"></div>
+          <div className="absolute -inset-1 rounded-3xl bg-linear-to-r from-teal-400 to-blue-500 opacity-30 blur-2xl"></div>
 
          
           <div className="relative w-full max-w-md rounded-3xl bg-white/10 backdrop-blur-xl border border-white/20 p-6 shadow-2xl shadow-blue-900/40 text-white">
@@ -134,7 +134,7 @@ export default function HeroSection() {
               </div>
              
               <div className="w-full bg-white/20 rounded-full h-2 overflow-hidden">
-                <div className="bg-gradient-to-r from-teal-300 to-teal-400 h-full rounded-full w-3/4 animate-pulse"></div>
+                <div className="bg-linear-to-r from-teal-300 to-teal-400 h-full rounded-full w-3/4 animate-pulse"></div>
               </div>
             </div>
 

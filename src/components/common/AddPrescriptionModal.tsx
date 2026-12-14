@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { X, Loader2, Pill } from "lucide-react";
 import { prescriptionService } from "@/services/prescription.service";
 import api from "@/services/api";
-import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface PatientOption {
   id: string;
@@ -20,6 +21,8 @@ export default function AddPrescriptionModal({
   onClose: () => void;
   onSave: (data?: Record<string, unknown>) => void;
 }) {
+  const { t } = useLocale();
+  const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [patients, setPatients] = useState<PatientOption[]>([]);
   const [formData, setFormData] = useState({
@@ -35,22 +38,27 @@ export default function AddPrescriptionModal({
     if (isOpen) {
       api.get<PatientOption[]>("/doctor/patient-select").then((res) => {
         setPatients(res.data);
-      }).catch((err) => console.error("Failed to load patients list", err));
+      }).catch((err) => {
+        console.error("Failed to load patients list", err);
+        toast.fromError(err, "failedLoadPatientsList", "Couldn't load your patient list.");
+      });
     }
-  }, [isOpen]);
+  }, [isOpen, toast]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     try {
       setSubmitting(true);
       await prescriptionService.createPrescription(formData);
       onSave(formData);
       setFormData({ patientId: "", medicationName: "", dosage: "", frequency: "", duration: "", instructions: "" });
+      toast.success(t("toastPrescriptionIssued", "Prescription issued"));
       onClose();
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to issue prescription."));
+      toast.fromError(err, "failedIssuePrescription", "Failed to issue the prescription.");
     } finally {
       setSubmitting(false);
     }

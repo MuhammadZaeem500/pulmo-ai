@@ -9,7 +9,7 @@ export default function CtaSection() {
 
   return (
     <section className="relative py-24 lg:py-32 bg-linear-to-br from-blue-700 via-blue-600 to-teal-500 text-white overflow-hidden text-center">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-white/10 via-transparent to-transparent pointer-events-none"></div>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,var(--tw-gradient-stops))] from-white/10 via-transparent to-transparent pointer-events-none"></div>
 
       <div className="relative mx-auto max-w-5xl px-6 lg:px-8 flex flex-col items-center">
         <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-md border border-white/20 shadow-inner">
@@ -33,7 +33,7 @@ export default function CtaSection() {
             {t("getStartedToday", "Get Started Today")}
           </Link>
           <Link
-            href="/clinic-finder"
+            href="/patient/clinics-specialists"
             className="rounded-xl bg-white/10 border border-white/30 px-7 py-4 text-sm font-semibold text-white backdrop-blur-md hover:bg-white/20 transition transform hover:-translate-y-0.5"
           >
             {t("scheduleConsultation", "Schedule Consultation")}

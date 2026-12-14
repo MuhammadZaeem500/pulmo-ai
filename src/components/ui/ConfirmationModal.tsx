@@ -31,13 +31,13 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   const resolvedConfirmText = confirmText ?? t("confirm", "Confirm");
   const resolvedCancelText = cancelText ?? t("cancel", "Cancel");
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 backdrop-blur-sm p-3 sm:p-4">
       <div
         className={`${
           isDangerous
             ? "bg-red-50 dark:bg-red-950 border-red-200 dark:border-red-800"
             : "bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800"
-        } rounded-2xl shadow-2xl p-6 sm:p-8 max-w-md w-full border`}
+        } rounded-2xl shadow-2xl p-5 sm:p-8 max-w-md w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto border`}
       >
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
@@ -45,7 +45,7 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
             <div
               className={`${
                 isDangerous ? "bg-red-100 dark:bg-red-900" : "bg-blue-100 dark:bg-blue-900"
-              } p-3 rounded-lg flex-shrink-0`}
+              } p-3 rounded-lg shrink-0`}
             >
               <AlertTriangle
                 className={`w-6 h-6 ${

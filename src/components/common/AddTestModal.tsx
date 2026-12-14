@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import { X, Loader2, FlaskConical } from "lucide-react";
 import { testService } from "@/services/test.service";
 import api from "@/services/api";
-import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface TestPatientOption {
   id: string;
@@ -21,6 +22,8 @@ export default function AddTestModal({
   onClose: () => void;
   onSave: (data?: Record<string, unknown>) => void;
 }) {
+  const { t } = useLocale();
+  const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [patients, setPatients] = useState<TestPatientOption[]>([]);
   const [formData, setFormData] = useState({
@@ -34,22 +37,27 @@ export default function AddTestModal({
     if (isOpen) {
       api.get<TestPatientOption[]>("/doctor/patient-select").then((res) => {
         setPatients(res.data);
-      }).catch((err) => console.error("Failed to load patients", err));
+      }).catch((err) => {
+        console.error("Failed to load patients", err);
+        toast.fromError(err, "failedLoadPatientsList", "Couldn't load your patient list.");
+      });
     }
-  }, [isOpen]);
+  }, [isOpen, toast]);
 
   if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     try {
       setSubmitting(true);
       await testService.createTest(formData);
       onSave(formData);
       setFormData({ patientId: "", testName: "", description: "", status: "Pending" });
+      toast.success(t("toastTestRecommended", "Diagnostic test recommended"));
       onClose();
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to recommend test."));
+      toast.fromError(err, "failedRecommendTest", "Failed to recommend the test.");
     } finally {
       setSubmitting(false);
     }

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { X, Save, Loader2, Calendar, Clock } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useToast } from "@/hooks/useToast";
 
 interface ConsultationHoursModalProps {
   isOpen: boolean;
@@ -28,6 +29,7 @@ export default function ConsultationHoursModal({
   onSave,
 }: ConsultationHoursModalProps) {
   const { t } = useLocale();
+  const toast = useToast();
   const [loading, setLoading] = useState(false);
   
   // State storing schedule per day: { Monday: { active: true, open: "09:00", close: "17:00" }, ... }
@@ -80,6 +82,7 @@ export default function ConsultationHoursModal({
       onClose();
     } catch (error) {
       console.error("Failed to save schedule", error);
+      toast.fromError(error, "failedSaveSchedule", "Failed to save your consultation hours.");
     } finally {
       setLoading(false);
     }

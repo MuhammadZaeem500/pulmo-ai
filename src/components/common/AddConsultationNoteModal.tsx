@@ -5,7 +5,8 @@ import { X, Loader2, FileText } from "lucide-react";
 import { consultationService } from "@/services/consultation.service";
 import api from "@/services/api";
 import { ConsultationNoteModalProps, ConsultationNoteRecord } from "@/types/modal.types";
-import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface PatientSelectOption {
   id: string;
@@ -43,6 +44,8 @@ function AddConsultationNoteModalBody({
   onSave,
   noteToEdit,
 }: Omit<ConsultationNoteModalProps, "isOpen">) {
+  const { t } = useLocale();
+  const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
   const [patients, setPatients] = useState<PatientSelectOption[]>([]);
   const [formData, setFormData] = useState(() => getInitialNoteForm(noteToEdit));
@@ -51,14 +54,20 @@ function AddConsultationNoteModalBody({
     let active = true;
     api.get<PatientSelectOption[]>("/doctor/patient-select").then((res) => {
       if (active) setPatients(res.data);
-    }).catch((err) => console.error("Failed to load patients list", err));
+    }).catch((err) => {
+      console.error("Failed to load patients list", err);
+      if (active) toast.fromError(err, "failedLoadPatientsList", "Couldn't load your patient list.");
+    });
     return () => {
       active = false;
     };
+    // Mount-only load; `toast` changes with the language and must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     try {
       setSubmitting(true);
       let saved: ConsultationNoteRecord;
@@ -68,9 +77,14 @@ function AddConsultationNoteModalBody({
         saved = await consultationService.createNote(formData);
       }
       onSave(saved);
+      toast.success(
+        noteToEdit
+          ? t("toastNoteUpdated", "Consultation note updated")
+          : t("toastNoteCreated", "Consultation note saved"),
+      );
       onClose();
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to save note."));
+      toast.fromError(err, "failedSaveNote", "Failed to save the note.");
     } finally {
       setSubmitting(false);
     }

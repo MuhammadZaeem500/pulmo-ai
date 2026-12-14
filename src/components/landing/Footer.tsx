@@ -6,12 +6,11 @@ import { Activity } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { useToast } from "@/hooks/useToast";
-import { ToastContainer } from "@/components/ui/ToastContainer";
 
 export default function Footer() {
   const { t } = useLocale();
   const { user } = useAuth();
-  const { toasts, removeToast, warning } = useToast();
+  const { warning } = useToast();
 
   const featureLinks = [
     { href: "/patient/chatbot", label: t("aiChatbot", "AI Chatbot") },
@@ -123,26 +122,6 @@ export default function Footer() {
               </h3>
               <ul className="space-y-3 text-sm">
                 <li>
-                  <Link href="/about" className="hover:text-white transition">
-                    {t("aboutUs", "About Us")}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/careers" className="hover:text-white transition">
-                    {t("careers", "Careers")}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/blog" className="hover:text-white transition">
-                    {t("blog", "Blog")}
-                  </Link>
-                </li>
-                <li>
-                  <Link href="/press" className="hover:text-white transition">
-                    {t("pressKit", "Press Kit")}
-                  </Link>
-                </li>
-                <li>
                   <a
                     href="mailto:zaeemsheikh102@gmail.com?subject=PulmoAI%20Support%20%26%20Contact"
                     className="hover:text-white transition"
@@ -204,7 +183,6 @@ export default function Footer() {
           </p> */}
         </div>
       </div>
-      <ToastContainer toasts={toasts} onClose={removeToast} />
     </footer>
   );
 }
