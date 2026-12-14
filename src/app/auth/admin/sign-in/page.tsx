@@ -3,15 +3,17 @@
 import { authService } from "@/services/auth.service";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
-import Link from "next/link";
 import { Stethoscope, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import AuthHeroBanner from "@/components/admin/AuthHeroBanner";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useStatusToasts } from "@/hooks/useStatusToasts";
+import { useToast } from "@/hooks/useToast";
 
 export default function AdminSignInPage() {
   const router = useRouter();
   const { t } = useLocale();
+  const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -19,6 +21,7 @@ export default function AdminSignInPage() {
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
+  useStatusToasts({ error, success: successMessage });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,6 +35,7 @@ export default function AdminSignInPage() {
         setError(t("accessDeniedAdminOnly", "Access denied. This portal is for administrators only."));
         return;
       }
+      toast.success(t("toastSignedIn", "Signed in successfully"));
       router.push("/admin/dashboard");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));
@@ -155,15 +159,6 @@ export default function AdminSignInPage() {
             >
               {loading ? t("signingInAdmin", "Signing In...") : t("signInButton", "Sign In")}
             </button>
-            <p className="text-center text-xs text-slate-500">
-              {/* Don&apos;t have an account?{" "} */}
-              <Link
-                href="/auth/admin/sign-up"
-                className="font-bold text-blue-600 hover:underline"
-              >
-                {/* Create account */}
-              </Link>
-            </p>
           </form>
 
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start gap-3">

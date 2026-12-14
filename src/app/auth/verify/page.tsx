@@ -6,6 +6,7 @@ import { Activity, CheckCircle2, AlertTriangle, Loader2, Mail } from "lucide-rea
 import { authService } from "@/services/auth.service";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useStatusToasts } from "@/hooks/useStatusToasts";
 
 type Status = "verifying" | "success" | "error";
 
@@ -15,11 +16,21 @@ function VerifyEmailContent() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") || "";
 
-  const [status, setStatus] = useState<Status>("verifying");
-  const [message, setMessage] = useState("");
+  const [fetchedStatus, setStatus] = useState<Status>("verifying");
+  const [fetchedMessage, setMessage] = useState("");
+  // A link without a token is an error we can derive during render.
+  const status: Status = token ? fetchedStatus : "error";
+  const message = token
+    ? fetchedMessage
+    : t("verifyMissingToken", "This verification link is missing its token. Please request a new email.");
   const [email, setEmail] = useState("");
   const [resending, setResending] = useState(false);
   const [resendNotice, setResendNotice] = useState("");
+  useStatusToasts({
+    success: status === "success" ? message : "",
+    error: status === "error" ? message : "",
+    info: resendNotice,
+  });
 
   // React strict mode mounts twice in development; never consume the token twice.
   const startedRef = useRef(false);
@@ -28,16 +39,7 @@ function VerifyEmailContent() {
     if (startedRef.current) return;
     startedRef.current = true;
 
-    if (!token) {
-      setStatus("error");
-      setMessage(
-        t(
-          "verifyMissingToken",
-          "This verification link is missing its token. Please request a new email."
-        )
-      );
-      return;
-    }
+    if (!token) return;
 
     let cancelled = false;
 

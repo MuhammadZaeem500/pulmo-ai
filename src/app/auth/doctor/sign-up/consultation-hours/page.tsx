@@ -8,6 +8,8 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { doctorConsultationHoursService, type ConsultationScheduleDay } from "@/services/doctor.service";
 import { getErrorMessage } from "@/lib/error";
+import { useStatusToasts } from "@/hooks/useStatusToasts";
+import { useToast } from "@/hooks/useToast";
 
 const WEEKDAYS = [
   "Monday",
@@ -78,6 +80,7 @@ function timeToMinutes(value: string): number {
 export default function DoctorConsultationHoursPage() {
   const router = useRouter();
   const { t, localeTag } = useLocale();
+  const toast = useToast();
   const [days, setDays] = useState<ConsultationScheduleDay[]>(defaultSchedule);
   const [slotDurationMinutes, setSlotDurationMinutes] = useState(30);
   const [bufferMinutes, setBufferMinutes] = useState(0);
@@ -85,6 +88,7 @@ export default function DoctorConsultationHoursPage() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  useStatusToasts({ error });
 
   useEffect(() => {
     let active = true;
@@ -226,6 +230,7 @@ export default function DoctorConsultationHoursPage() {
         slotDurationMinutes,
         bufferMinutes,
       });
+      toast.success(t("toastScheduleUpdated", "Consultation hours updated"));
       router.replace("/auth/doctor/pending-verification");
     } catch (saveError: unknown) {
       setError(

@@ -7,10 +7,13 @@ import AuthHeroBanner from "@/components/patient/AuthHeroBanner";
 import { authService } from "@/services/auth.service";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useStatusToasts } from "@/hooks/useStatusToasts";
+import { useToast } from "@/hooks/useToast";
 
 export default function SignUp() {
   const router = useRouter();
   const { t } = useLocale();
+  const toast = useToast();
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -29,6 +32,7 @@ export default function SignUp() {
   const [awaitingVerification, setAwaitingVerification] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
   const [resendNotice, setResendNotice] = useState("");
+  useStatusToasts({ error, info: resendNotice });
 
   const handleResendVerification = async () => {
     if (!awaitingVerification) return;
@@ -81,9 +85,14 @@ export default function SignUp() {
       // until the emailed link is clicked.
       if (result?.requiresEmailVerification !== false) {
         setAwaitingVerification(formData.email);
+        toast.success(
+          t("toastAccountCreated", "Account created"),
+          t("toastCheckEmailVerify", "Check your email to verify your account"),
+        );
         return;
       }
 
+      toast.success(t("toastAccountCreated", "Account created"));
       router.push("/patient/dashboard");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));
@@ -106,6 +115,7 @@ export default function SignUp() {
       } else {
         await authService.loginWithGithub("PATIENT");
       }
+      toast.success(t("toastAccountCreated", "Account created"));
       router.push("/patient/dashboard");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));

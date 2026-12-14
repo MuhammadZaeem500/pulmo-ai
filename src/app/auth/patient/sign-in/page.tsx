@@ -6,10 +6,13 @@ import { Activity, Mail, Lock, Loader2, Eye, EyeOff, AlertTriangle, CheckCircle2
 import { authService, isEmailNotVerifiedError } from "@/services/auth.service";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useStatusToasts } from "@/hooks/useStatusToasts";
+import { useToast } from "@/hooks/useToast";
 
 export default function Login() {
   const router = useRouter();
   const { t } = useLocale();
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
@@ -24,6 +27,7 @@ export default function Login() {
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
   const [resendNotice, setResendNotice] = useState("");
+  useStatusToasts({ error, success: successMessage, info: resendNotice });
 
   const handleResendVerification = async () => {
     if (!unverifiedEmail) return;
@@ -60,6 +64,7 @@ export default function Login() {
         setError(t("accessDeniedPatientOnly", "Access denied. This portal is for patients only."));
         return;
       }
+      toast.success(t("toastSignedIn", "Signed in successfully"));
       router.push("/patient/dashboard");
     } catch (err: unknown) {
       if (isEmailNotVerifiedError(err)) {
@@ -86,6 +91,7 @@ export default function Login() {
         );
         return;
       }
+      toast.success(t("toastSignedIn", "Signed in successfully"));
       router.push("/patient/dashboard");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));
@@ -108,6 +114,7 @@ export default function Login() {
         );
         return;
       }
+      toast.success(t("toastSignedIn", "Signed in successfully"));
       router.push("/patient/dashboard");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));

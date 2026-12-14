@@ -1,3 +1,4 @@
+import axios from 'axios';
 import api from '@/services/api';
 import {
   getFirebaseAuth,
@@ -67,6 +68,8 @@ export interface AdminSignupInput {
   organization?: string;
   role?: string;
   password: string;
+  /** Developer bootstrap key; sent as the x-admin-bootstrap-key header. */
+  bootstrapKey?: string;
 }
 
 interface AuthErrorLike {
@@ -720,14 +723,9 @@ export const authService = {
 
     const idToken = await firebaseUser.getIdToken();
 
-    this.setAuthSession(idToken, 'ADMIN', {
-      uid: firebaseUser.uid,
-      email: firebaseUser.email,
-      fullName: data.fullName,
-      role: 'ADMIN',
-    });
-
-    // 2. Send admin profile to backend
+    // 2. Register with the backend. The endpoint is gated (404 when disabled,
+    // 403 without a valid bootstrap key), so no admin session is stored until
+    // the backend has accepted the account.
     const payload = {
       fullName: data.fullName,
       email: data.email,
@@ -736,26 +734,37 @@ export const authService = {
       password: data.password,
       firebaseUid: firebaseUser.uid,
       idToken,
-      role: 'ADMIN',
     };
 
     try {
       const response = await api.post('/auth/admin/sign-up', payload, {
         headers: {
           Authorization: `Bearer ${idToken}`,
+          'x-admin-bootstrap-key': data.bootstrapKey?.trim() ?? '',
         },
       });
-      const data = response.data as BackendAuthPayload | null;
-      if (data?.accessToken) {
+      const body = response.data as BackendAuthPayload | null;
+      if (body?.accessToken) {
         this.setAuthSession(
-          data.accessToken,
-          data.user?.role || data.role || 'ADMIN',
-          data.user ?? null,
+          body.accessToken,
+          body.user?.role || body.role || 'ADMIN',
+          body.user ?? null,
         );
       }
-      return data;
+      return body;
     } catch (err: unknown) {
       console.error('Backend admin signup error:', err);
+      // Don't leave an orphaned Firebase account behind a rejected sign-up.
+      await firebaseUser.delete().catch(() => {});
+      if (axios.isAxiosError(err)) {
+        const status = err.response?.status;
+        if (status === 404) {
+          throw new Error('Admin registration is disabled on this server.');
+        }
+        if (status === 403) {
+          throw new Error('The admin bootstrap key is missing or incorrect.');
+        }
+      }
       throw err;
     }
   },

@@ -6,6 +6,7 @@ import { Stethoscope, Lock, ArrowLeft, CheckCircle } from "lucide-react";
 import { authService } from "@/services/auth.service";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useStatusToasts } from "@/hooks/useStatusToasts";
 
 function DoctorResetPasswordForm() {
   const router = useRouter();
@@ -20,6 +21,13 @@ function DoctorResetPasswordForm() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  useStatusToasts({
+    error,
+    success:
+      step === "success"
+        ? t("toastPasswordResetDone", "Password reset. You can sign in with your new password.")
+        : "",
+  });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 

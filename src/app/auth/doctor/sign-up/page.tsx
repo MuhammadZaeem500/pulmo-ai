@@ -27,6 +27,8 @@ import {
   ConfirmationResult,
 } from "firebase/auth";
 import "@/lib/firebase";
+import { useStatusToasts } from "@/hooks/useStatusToasts";
+import { useToast } from "@/hooks/useToast";
 
 type DocFieldKey =
   | "cnicFront"
@@ -36,6 +38,7 @@ type DocFieldKey =
 
 export default function DoctorRegisterPage() {
   const { t } = useLocale();
+  const toast = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [step, setStep] = useState(1);
@@ -69,6 +72,7 @@ export default function DoctorRegisterPage() {
     pmdcCertificate: null as File | null,
     otp: ["", "", "", "", "", ""],
   });
+  useStatusToasts({ error });
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -308,6 +312,7 @@ export default function DoctorRegisterPage() {
           idToken: phoneIdToken,
           otp: otpCode,
         });
+        toast.success(t("toastPhoneVerified", "Phone verified"), t("toastAccountCreated", "Account created"));
         router.push("/auth/doctor/sign-up/consultation-hours");
       } catch (err: unknown) {
         const code = (err as { code?: string })?.code;

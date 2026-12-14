@@ -8,10 +8,13 @@ import { Stethoscope, ArrowLeft, Eye, EyeOff, Loader2, Clock } from "lucide-reac
 import AuthHeroBanner from "@/components/doctor/AuthHeroBanner";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useStatusToasts } from "@/hooks/useStatusToasts";
+import { useToast } from "@/hooks/useToast";
 
 export default function DoctorLoginPage() {
   const router = useRouter();
   const { t } = useLocale();
+  const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
@@ -43,6 +46,7 @@ export default function DoctorLoginPage() {
     password: "",
     rememberMe: false,
   });
+  useStatusToasts({ error, success: successMessage, info: resendNotice });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -79,6 +83,7 @@ export default function DoctorLoginPage() {
         return;
       }
 
+      toast.success(t("toastSignedIn", "Signed in successfully"));
       router.push("/doctor/dashboard");
     } catch (err: unknown) {
       // Unverified email takes precedence: the account cannot be used at all yet.
