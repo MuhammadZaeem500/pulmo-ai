@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
 import { Edit3, Save, X, Shield, Award, Building2, Clock, Loader2, Calendar, CheckCircle2, XCircle } from "lucide-react";
 import { profileService } from "@/services/profile.service";
-import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 const DAYS_OF_WEEK = [
   "Monday",
@@ -171,6 +172,8 @@ function ConsultationHoursModal({
 }
 
 export default function DoctorProfilePage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -213,6 +216,7 @@ export default function DoctorProfilePage() {
       applyProfileData(data);
     } catch (err) {
       console.error("Failed to load profile", err);
+      toast.fromError(err, "failedLoadProfile", "Couldn't load your profile.");
     } finally {
       setLoading(false);
     }
@@ -226,6 +230,7 @@ export default function DoctorProfilePage() {
         if (active) applyProfileData(data);
       } catch (err) {
         console.error("Failed to load profile", err);
+        if (active) toast.fromError(err, "failedLoadProfile", "Couldn't load your profile.");
       } finally {
         if (active) setLoading(false);
       }
@@ -233,21 +238,22 @@ export default function DoctorProfilePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [toast]);
 
   const handleChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
   const handleSave = async () => {
+    if (saving) return;
     try {
       setSaving(true);
       await profileService.updateProfile(formData);
       setIsEditing(false);
-      alert("Profile updated successfully!");
+      toast.success(t("toastProfileUpdated", "Profile updated"));
       void fetchProfile();
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to update profile."));
+      toast.fromError(err, "failedUpdateProfile", "Failed to update your profile.");
     } finally {
       setSaving(false);
     }
@@ -534,10 +540,12 @@ export default function DoctorProfilePage() {
           try {
             setFormData((prev) => ({ ...prev, consultationHours: newHours }));
             await profileService.updateProfile({ ...formData, consultationHours: newHours });
-            alert("Consultation hours updated successfully!");
-            fetchProfile();
+            toast.success(t("toastScheduleUpdated", "Consultation hours updated"));
+            void fetchProfile();
           } catch (err: unknown) {
-            alert(getErrorMessage(err, "Failed to update consultation hours."));
+            toast.fromError(err, "failedSaveSchedule", "Failed to save your consultation hours.");
+            // Re-throw so the hours modal stays open for another attempt.
+            throw err;
           }
         }}
       />

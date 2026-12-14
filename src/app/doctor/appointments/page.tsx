@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { appointmentService } from "@/services/appointment.service";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 // Normalize DB enum values (e.g. "COMPLETED") to display labels (e.g. "Completed")
 const normalizeStatus = (raw: string): string => {
@@ -97,6 +99,8 @@ const formatDateHeading = (dateKey: string): { title: string; subtitle: string }
 };
 
 export default function DoctorAppointmentsPage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const router = useRouter();
   const [appointments, setAppointments] = useState<DoctorAppointmentItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,6 +122,7 @@ export default function DoctorAppointmentsPage() {
         }
       } catch (err) {
         console.error("Failed to load appointments", err);
+        if (active) toast.fromError(err, "failedLoadAppointments", "Couldn't load your appointments.");
       } finally {
         if (active) setLoading(false);
       }
@@ -125,9 +130,10 @@ export default function DoctorAppointmentsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [toast]);
 
   const handleComplete = async (id: string) => {
+    if (completing) return;
     setCompleting(id);
     try {
       await appointmentService.updateStatus(id, "Completed");
@@ -136,9 +142,9 @@ export default function DoctorAppointmentsPage() {
           appt.id === id ? { ...appt, status: "Completed" } : appt,
         ),
       );
+      toast.success(t("toastAppointmentCompleted", "Appointment marked as completed"));
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      alert(msg || "Failed to update appointment status.");
+      toast.fromError(err, "failedUpdateAppointment", "Failed to update the appointment status.");
     } finally {
       setCompleting(null);
     }

@@ -5,7 +5,8 @@ import DashboardCard from "@/components/common/DashboardCard";
 import { Search, Plus, TestTube, Loader2, Trash2 } from "lucide-react";
 import { testService } from "@/services/test.service";
 import AddTestModal from "@/components/common/AddTestModal";
-import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface RecommendedTestEntry {
   name: string;
@@ -24,6 +25,8 @@ interface DoctorTestRecommendation {
 }
 
 export default function DoctorRecommendedTestsPage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [testRecommendations, setTestRecommendations] = useState<DoctorTestRecommendation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -36,10 +39,11 @@ export default function DoctorRecommendedTestsPage() {
       setTestRecommendations(data);
     } catch (err) {
       console.error("Failed to load test recommendations", err);
+      toast.fromError(err, "failedLoadTests", "Couldn't load test recommendations.");
     } finally {
       setLoading(false);
     }
-  }, [searchQuery]);
+  }, [searchQuery, toast]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -49,12 +53,13 @@ export default function DoctorRecommendedTestsPage() {
   }, [fetchTests]);
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this test recommendation?")) {
+    if (confirm(t("confirmDeleteTest", "Are you sure you want to delete this test recommendation?"))) {
       try {
         await testService.deleteTest(id);
-        setTestRecommendations((prev) => prev.filter((t) => t.id !== id));
+        setTestRecommendations((prev) => prev.filter((item) => item.id !== id));
+        toast.success(t("toastTestDeleted", "Test recommendation deleted"));
       } catch (err: unknown) {
-        alert(getErrorMessage(err, "Failed to delete test."));
+        toast.fromError(err, "failedDeleteTest", "Failed to delete the test recommendation.");
       }
     }
   };

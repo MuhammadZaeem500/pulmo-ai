@@ -6,6 +6,8 @@ import AvailableDoctorCard from '@/components/common/AvailableDoctorCard';
 import PreviousAppointmentCard from '@/components/common/PreviousAppointmentCard';
 import { Loader2 } from 'lucide-react';
 import api from '@/services/api';
+import { useToast } from '@/hooks/useToast';
+import { useLocale } from '@/components/providers/LocaleProvider';
 
 interface PatientAppointmentItem {
   id: string;
@@ -46,6 +48,8 @@ interface PatientDirectoryDoctor {
 }
 
 export default function AppointmentsPage() {
+  const toast = useToast();
+  const { t } = useLocale();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'book' | 'previous'>('book');
   
@@ -79,6 +83,7 @@ export default function AppointmentsPage() {
         if (active) setAvailableDoctors(response.data?.data || []);
       } catch (error) {
         console.error('Error fetching doctors:', error);
+        if (active) toast.fromError(error, 'failedLoadDoctors', "Couldn't load the list of doctors.");
       } finally {
         if (active) setLoadingDoctors(false);
       }
@@ -90,6 +95,7 @@ export default function AppointmentsPage() {
         if (active) setAppointments(response.data?.data || []);
       } catch (error) {
         console.error('Error fetching appointments:', error);
+        if (active) toast.fromError(error, 'failedLoadAppointments', "Couldn't load your appointments.");
       } finally {
         if (active) setLoadingAppointments(false);
       }
@@ -98,6 +104,8 @@ export default function AppointmentsPage() {
     return () => {
       active = false;
     };
+    // Mount-only fetch; `toast` changes with the language and must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Robust lookup supporting id, userId, or nested user records
@@ -114,6 +122,7 @@ export default function AppointmentsPage() {
       setAppointments(response.data?.data || []);
     } catch (error) {
       console.error('Error fetching appointments:', error);
+      toast.fromError(error, 'failedLoadAppointments', "Couldn't load your appointments.");
     } finally {
       setLoadingAppointments(false);
     }
@@ -138,7 +147,10 @@ export default function AppointmentsPage() {
     if (!dayEntry) return true;
 
     if (dayEntry.toLowerCase().includes('closed')) {
-      alert(`The doctor is closed on ${dayOfWeek}. Please choose another date.`);
+      toast.warning(
+        t('toastUnavailableTime', 'Time not available'),
+        t('toastDoctorClosed', 'The doctor is closed on {day}. Please choose another date.').replace('{day}', dayOfWeek),
+      );
       return false;
     }
 
@@ -148,7 +160,14 @@ export default function AppointmentsPage() {
 
     if (openTime && closeTime) {
       if (time < openTime || time > closeTime) {
-        alert(`Selected time (${time}) is outside the doctor's working hours for ${dayOfWeek} (${openTime} - ${closeTime}).`);
+        toast.warning(
+          t('toastUnavailableTime', 'Time not available'),
+          t('toastOutsideHours', "{time} is outside the doctor's hours on {day} ({open} – {close}).")
+            .replace('{time}', time)
+            .replace('{day}', dayOfWeek)
+            .replace('{open}', openTime)
+            .replace('{close}', closeTime),
+        );
         return false;
       }
     }
@@ -159,21 +178,19 @@ export default function AppointmentsPage() {
   // Handle booking submission with strict validation
   const handleBookAppointment = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!selectedDoctorId) {
-      alert('Please select a doctor from the list.');
-      return;
-    }
-    if (!date) {
-      alert('Please select an appointment date.');
-      return;
-    }
-    if (!time) {
-      alert('Please select an appointment time.');
-      return;
-    }
-    if (!reason.trim()) {
-      alert('Please provide a reason or symptoms for your visit.');
+    if (submitting) return;
+
+    const formIssue = !selectedDoctorId
+      ? t('toastSelectDoctor', 'Please select a doctor from the list.')
+      : !date
+        ? t('toastSelectDate', 'Please select an appointment date.')
+        : !time
+          ? t('toastSelectTime', 'Please select an appointment time.')
+          : !reason.trim()
+            ? t('toastProvideReason', 'Please describe the reason or symptoms for your visit.')
+            : '';
+    if (formIssue) {
+      toast.warning(t('toastCheckBookingForm', 'Check your booking details'), formIssue);
       return;
     }
 
@@ -194,7 +211,10 @@ export default function AppointmentsPage() {
         reason,
       });
 
-      alert('Appointment booked successfully!');
+      toast.success(
+        t('appointmentBookedSuccess', 'Appointment booked successfully!'),
+        t('toastAppointmentBookedDesc', 'You can follow it under Previous Appointments.'),
+      );
       setReason('');
       setDate('');
       setSelectedDoctorId('');
@@ -202,7 +222,7 @@ export default function AppointmentsPage() {
       setActiveTab('previous');
     } catch (error) {
       console.error('Error booking appointment:', error);
-      alert('Failed to book appointment. Please try again.');
+      toast.fromError(error, 'failedBookAppointment', 'Failed to book appointment. Please try again.');
     } finally {
       setSubmitting(false);
     }

@@ -5,7 +5,8 @@ import DashboardCard from "@/components/common/DashboardCard";
 import { Search, Plus, Pill, CheckCircle2, Loader2, Trash2 } from "lucide-react";
 import { prescriptionService } from "@/services/prescription.service";
 import AddPrescriptionModal from "@/components/common/AddPrescriptionModal";
-import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface DoctorMedicationItem {
   name: string;
@@ -26,6 +27,8 @@ interface DoctorPrescriptionItem {
 }
 
 export default function DoctorPrescriptionsPage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [prescriptions, setPrescriptions] = useState<DoctorPrescriptionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,10 +48,11 @@ export default function DoctorPrescriptionsPage() {
       setPrescriptions(items);
     } catch (err: unknown) {
       console.error("-> Failed to load prescriptions:", err);
+      toast.fromError(err, "failedLoadPrescriptions", "Couldn't load prescriptions.");
     } finally {
       setLoading(false);
     }
-  }, [searchQuery]);
+  }, [searchQuery, toast]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -58,12 +62,13 @@ export default function DoctorPrescriptionsPage() {
   }, [fetchPrescriptions]);
 
   const handleDelete = async (id: string) => {
-    if (confirm("Are you sure you want to delete this prescription?")) {
+    if (confirm(t("confirmDeletePrescription", "Are you sure you want to delete this prescription?"))) {
       try {
         await prescriptionService.deletePrescription(id);
         setPrescriptions((prev) => prev.filter((rx) => rx.id !== id));
+        toast.success(t("toastPrescriptionDeleted", "Prescription deleted"));
       } catch (err: unknown) {
-        alert(getErrorMessage(err, "Failed to delete prescription."));
+        toast.fromError(err, "failedDeletePrescription", "Failed to delete the prescription.");
       }
     }
   };

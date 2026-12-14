@@ -15,6 +15,7 @@ import {
   Loader2,
 } from "lucide-react";
 import api from "@/services/api";
+import { useToast } from "@/hooks/useToast";
 
 interface AdminDashboardActivity {
   title: string;
@@ -43,6 +44,7 @@ interface RawAuditLog {
 }
 
 export default function AdminDashboardPage() {
+  const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [metrics, setMetrics] = useState({
     totalDoctors: 0,
@@ -97,13 +99,14 @@ export default function AdminDashboardPage() {
         }
       } catch (err) {
         console.error("Failed to load live dashboard data", err);
+        toast.fromError(err, "failedLoadDashboard", "Couldn't load the dashboard.");
       } finally {
         setLoading(false);
       }
     }
 
     fetchDashboardData();
-  }, []);
+  }, [toast]);
 
   if (loading) {
     return (

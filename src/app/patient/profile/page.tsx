@@ -7,6 +7,8 @@ import MetricCard from "@/components/common/MetricCard";
 import ProfilePrescriptionItem from "@/components/common/ProfilePrescriptionItem";
 import { patientProfileService } from "@/services/profile.service";
 import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface PatientProfileData {
   fullName?: string;
@@ -47,6 +49,8 @@ function EditProfileModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const { t } = useLocale();
+  const toast = useToast();
   const [form, setForm] = useState({
     fullName:    initial.fullName    ?? "",
     phoneNumber: initial.phoneNumber ?? "",
@@ -65,9 +69,11 @@ function EditProfileModal({
     try {
       await patientProfileService.updateProfile(form);
       onSaved();
+      toast.success(t("toastProfileUpdated", "Profile updated"));
       onClose();
     } catch (err: unknown) {
-      setError(getErrorMessage(err, "Failed to save profile."));
+      setError(getErrorMessage(err, t("failedSaveProfile", "Failed to save your profile.")));
+      toast.fromError(err, "failedSaveProfile", "Failed to save your profile.");
     } finally {
       setSaving(false);
     }
@@ -182,6 +188,7 @@ const formatGender = (g: string | null): string => {
 };
 
 export default function ProfilePage() {
+  const toast = useToast();
   const [loading,       setLoading]       = useState(true);
   const [showEdit,      setShowEdit]      = useState(false);
   const [profile,       setProfile]       = useState<PatientProfileResponse | null>(null);
@@ -197,6 +204,7 @@ export default function ProfilePage() {
       setSummary(data.summary || {});
     } catch (err) {
       console.error("Failed to load patient profile", err);
+      toast.fromError(err, "failedLoadProfile", "Couldn't load your profile.");
     } finally {
       setLoading(false);
     }
@@ -214,6 +222,7 @@ export default function ProfilePage() {
         }
       } catch (err) {
         console.error("Failed to load patient profile", err);
+        if (active) toast.fromError(err, "failedLoadProfile", "Couldn't load your profile.");
       } finally {
         if (active) setLoading(false);
       }
@@ -221,7 +230,7 @@ export default function ProfilePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [toast]);
 
   if (loading) {
     return (

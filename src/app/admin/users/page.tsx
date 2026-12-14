@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { User } from "@/types/admin.types";
 import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface RawAdminUser {
   id: number;
@@ -29,6 +31,8 @@ interface RawAdminUser {
 }
 
 export default function AdminUsersPage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -103,14 +107,22 @@ export default function AdminUsersPage() {
       if (selectedUser && selectedUser.id === userId) {
         setSelectedUser(prev => prev ? { ...prev, status: nextStatusUI } : null);
       }
+      if (nextStatusUI === "Suspended") {
+        toast.warning(t("toastUserSuspended", "User suspended"), targetUser.email);
+      } else {
+        toast.success(t("toastUserReactivated", "User reactivated"), targetUser.email);
+      }
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to update user status."));
+      toast.fromError(err, "failedUpdateUserStatus", "Failed to update the user's status.");
     }
   };
 
   const handleDeleteUser = async (userId: number | string, email: string) => {
     const confirmed = window.confirm(
-      `Permanently delete ${email}?\n\nThis removes the Supabase user record and their Firebase Authentication account. This action cannot be undone.`,
+      t(
+        "confirmDeleteUser",
+        "Permanently delete {email}?\n\nThis removes their database record and Firebase sign-in account. This action cannot be undone.",
+      ).replace("{email}", email),
     );
     if (!confirmed) return;
 
@@ -122,8 +134,9 @@ export default function AdminUsersPage() {
         setSelectedUser(null);
         setIsModalOpen(false);
       }
+      toast.success(t("toastUserDeleted", "User deleted"), email);
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to delete user."));
+      toast.fromError(err, "failedDeleteUser", "Failed to delete the user.");
     } finally {
       setDeletingUserId(null);
     }

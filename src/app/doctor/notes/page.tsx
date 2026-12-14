@@ -5,9 +5,12 @@ import { Search, FileText, Plus, Loader2, Edit2, Trash2 } from "lucide-react";
 import { consultationService } from "@/services/consultation.service";
 import AddConsultationNoteModal from "@/components/common/AddConsultationNoteModal";
 import { ConsultationNoteRecord } from "@/types/modal.types";
-import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 export default function ConsultationNotesPage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [notes, setNotes] = useState<ConsultationNoteRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -21,10 +24,11 @@ export default function ConsultationNotesPage() {
       setNotes(data);
     } catch (err) {
       console.error("Failed to load notes", err);
+      toast.fromError(err, "failedLoadNotes", "Couldn't load consultation notes.");
     } finally {
       setLoading(false);
     }
-  }, [searchQuery]);
+  }, [searchQuery, toast]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -49,13 +53,22 @@ export default function ConsultationNotesPage() {
 
   // 2. Add delete note handler function
   const handleDeleteNote = async (noteId: string, patientName: string) => {
-    if (!confirm(`Are you sure you want to delete the consultation note for ${patientName}?`)) return;
+    if (
+      !confirm(
+        t("confirmDeleteNoteFor", "Are you sure you want to delete the consultation note for {name}?").replace(
+          "{name}",
+          patientName,
+        ),
+      )
+    )
+      return;
 
     try {
       await consultationService.deleteNote(noteId); // Ensure this method exists in your consultation.service.ts
-      setNotes(notes.filter((note) => note.id !== noteId));
+      setNotes((prev) => prev.filter((note) => note.id !== noteId));
+      toast.success(t("toastNoteDeleted", "Consultation note deleted"));
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to delete consultation note."));
+      toast.fromError(err, "failedDeleteNote", "Failed to delete the consultation note.");
     }
   };
 

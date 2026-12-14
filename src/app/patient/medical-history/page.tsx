@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import MedicalRecordCard from "@/components/common/MedicalRecordCard";
 import AddMedicalRecordModal from "@/components/common/AddMedicalRecordModal";
 import Modal from "@/components/common/Modal";
@@ -13,10 +13,13 @@ import {
   Stethoscope,
   FlaskConical,
   Trash2,
+  RefreshCw,
 } from "lucide-react";
 import { medicalRecordsService } from "@/services/medical-records.service";
 import { MedicalRecordEntry } from "@/types/modal.types";
-import { getErrorMessage } from "@/lib/error";
+import { getLocalizedErrorMessage } from "@/lib/error";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { useToast } from "@/hooks/useToast";
 
 interface ConsultationHistoryItem {
   id: string;
@@ -56,6 +59,13 @@ interface HistoryModalItem {
 }
 
 export default function MedicalHistory() {
+  const { t, localeTag } = useLocale();
+  const toast = useToast();
+  const notifyDownloadUnavailable = () =>
+    toast.info(
+      t("toastDownloadUnavailable", "Downloads aren't available yet"),
+      t("toastDownloadUnavailableDesc", "PDF export of your records is coming soon."),
+    );
   const [searchQuery, setSearchQuery] = useState("");
   const [medicalRecords, setMedicalRecords] = useState<MedicalRecordEntry[]>([]);
   const [consultations, setConsultations] = useState<ConsultationHistoryItem[]>([]);
@@ -71,6 +81,13 @@ export default function MedicalHistory() {
   const [recordToEdit, setRecordToEdit] = useState<MedicalRecordEntry | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const [reloadToken, setReloadToken] = useState(0);
+  const retryLoad = useCallback(() => {
+    setLoading(true);
+    setError("");
+    setReloadToken((n) => n + 1);
+  }, []);
+
   useEffect(() => {
     let active = true;
     (async () => {
@@ -80,9 +97,15 @@ export default function MedicalHistory() {
           setMedicalRecords(data?.medicalRecords || []);
           setConsultations(data?.consultations || []);
           setTests(data?.tests || []);
+          setError("");
         }
       } catch (err: unknown) {
-        if (active) setError(getErrorMessage(err, "Failed to load medical history."));
+        console.error("Failed to load medical history:", err);
+        if (active) {
+          setError(
+            getLocalizedErrorMessage(err, t, "failedLoadMedicalHistory", "Failed to load your medical history."),
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -90,7 +113,15 @@ export default function MedicalHistory() {
     return () => {
       active = false;
     };
-  }, []);
+    // `t` is intentionally excluded: switching language must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reloadToken]);
+
+  /** Translates backend enum-like values (e.g. "HIGH", "Pending"). */
+  const translateValue = (value: string | undefined, fallbackKey: string, fallback: string) => {
+    if (!value) return t(fallbackKey, fallback);
+    return t(value.trim().toLowerCase(), value);
+  };
 
   const handleSaveRecord = (savedRecord: MedicalRecordEntry) => {
     setMedicalRecords((prevRecords) => {
@@ -161,7 +192,7 @@ export default function MedicalHistory() {
   };
 
   const handleDeleteRecord = async (recordId: string) => {
-    if (!confirm("Are you sure you want to delete this medical record?"))
+    if (!confirm(t("confirmDeleteRecord", "Are you sure you want to delete this medical record?")))
       return;
 
     try {
@@ -169,8 +200,9 @@ export default function MedicalHistory() {
       await medicalRecordsService.deleteRecord(recordId);
       setMedicalRecords((prev) => prev.filter((r) => r.id !== recordId));
       setIsDetailsModalOpen(false);
+      toast.success(t("toastRecordDeleted", "Medical record deleted"));
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to delete medical record."));
+      toast.fromError(err, "failedDeleteMedicalRecord", "Failed to delete the medical record.");
     } finally {
       setDeleting(false);
     }
@@ -178,7 +210,9 @@ export default function MedicalHistory() {
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return "—";
-    return new Date(dateString).toLocaleDateString("en-US", {
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return "—";
+    return date.toLocaleDateString(localeTag, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -215,16 +249,17 @@ export default function MedicalHistory() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight mb-1">
-            Medical History
+            {t("medicalHistoryTitle", "Medical History")}
           </h1>
           <p className="text-slate-500 text-xs sm:text-sm font-medium">
-            View and manage your complete medical records and consultations
+            {t("medicalHistorySubtitle", "View and manage your complete medical records and consultations")}
           </p>
         </div>
 
         {/* Compact Side-by-Side Action Buttons */}
         <div className="grid grid-cols-2 gap-2 w-full sm:w-auto">
           <button
+            type="button"
             onClick={() => {
               setRecordToEdit(null);
               setIsAddModalOpen(true);
@@ -232,12 +267,12 @@ export default function MedicalHistory() {
             className="flex items-center justify-center gap-1.5 px-3 py-2 bg-[#2F80ED] text-white rounded-xl hover:bg-[#2668c7] transition-colors cursor-pointer shadow-xs font-medium text-xs"
           >
             <Plus className="w-3.5 h-3.5" />
-            Add Record
+            {t("addRecord", "Add Record")}
           </button>
 
-          <button className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800 text-white rounded-xl hover:bg-slate-700 transition-colors cursor-pointer shadow-xs font-medium text-xs">
+          <button type="button" onClick={notifyDownloadUnavailable} className="flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800 text-white rounded-xl hover:bg-slate-700 transition-colors cursor-pointer shadow-xs font-medium text-xs">
             <Download className="w-3.5 h-3.5" />
-            Download
+            {t("download", "Download")}
           </button>
         </div>
       </div>
@@ -250,15 +285,28 @@ export default function MedicalHistory() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search medical history..."
+            placeholder={t("searchMedicalHistory", "Search medical history...")}
+            aria-label={t("searchMedicalHistory", "Search medical history...")}
             className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-xl bg-white focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 text-xs text-gray-900 shadow-xs"
           />
         </div>
       </div>
 
       {error && (
-        <div className="mb-4 p-3 bg-red-50 border border-red-200 text-red-600 rounded-xl text-xs font-medium">
-          {error}
+        <div
+          role="alert"
+          className="mb-4 flex flex-col gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-600 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={retryLoad}
+            disabled={loading}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold text-red-600 hover:bg-red-100 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            {t("tryAgain", "Try Again")}
+          </button>
         </div>
       )}
 
@@ -272,31 +320,29 @@ export default function MedicalHistory() {
           <div>
             <h2 className="text-sm sm:text-base font-bold text-gray-900 mb-2.5 flex items-center gap-2">
               <FileText className="w-4 h-4 text-[#2F80ED]" />
-              Disease Records & Intakes
+              {t("diseaseRecordsIntakes", "Disease Records & Intakes")}
             </h2>
             <div className="space-y-2.5">
               {filteredRecords.map((record) => (
                 <MedicalRecordCard
                   key={record.id}
                   date={formatDate(record.createdAt)}
-                  diagnosis={record.diagnosis || record.primarySymptom || "Medical Record"}
-                  symptoms={record.primarySymptom || "None specified"}
-                  urgency={record.urgencyLevel || record.urgency || "Normal"}
-                  urgencyLabel="Urgency Level"
+                  diagnosis={record.diagnosis || record.primarySymptom || t("medicalRecord", "Medical Record")}
+                  symptoms={record.primarySymptom || t("noneSpecified", "None specified")}
+                  urgency={translateValue(record.urgencyLevel || record.urgency, "normal", "Normal")}
+                  urgencyLabel={t("urgencyLevel", "Urgency Level")}
                   recommendations={
-                    record.recommendations || record.medicalHistory || "None"
+                    record.recommendations || record.medicalHistory || t("none", "None")
                   }
                   onViewDetails={() => handleOpenDetails(record, "record")}
-                  onDownloadReport={() =>
-                    console.log(`Download report for record ${record.id}`)
-                  }
+                  onDownloadReport={notifyDownloadUnavailable}
                 />
               ))}
 
               {filteredRecords.length === 0 && (
                 <div className="text-center py-6 bg-white rounded-xl border border-gray-100 shadow-xs">
                   <p className="text-gray-400 text-xs">
-                    No medical records found.
+                    {t("noMedicalRecordsFound", "No medical records found.")}
                   </p>
                 </div>
               )}
@@ -307,7 +353,7 @@ export default function MedicalHistory() {
           <div>
             <h2 className="text-sm sm:text-base font-bold text-gray-900 mb-2.5 flex items-center gap-2">
               <Stethoscope className="w-4 h-4 text-emerald-600" />
-              Doctor Consultations & Notes
+              {t("doctorConsultationsNotes", "Doctor Consultations & Notes")}
             </h2>
             <div className="space-y-2.5">
               {filteredConsultations.map((consultation) => (
@@ -317,31 +363,27 @@ export default function MedicalHistory() {
                   diagnosis={
                     consultation.diagnosis ||
                     consultation.chiefComplaint ||
-                    "Consultation Visit"
+                    t("consultationVisit", "Consultation Visit")
                   }
                   symptoms={
-                    consultation.chiefComplaint || "No chief complaint recorded"
+                    consultation.chiefComplaint || t("noChiefComplaint", "No chief complaint recorded.")
                   }
-                  urgency="Stable"
-                  urgencyLabel="Status"
+                  urgency={t("stable", "Stable")}
+                  urgencyLabel={t("status", "Status")}
                   recommendations={
-                    consultation.visitNotes || "No specific notes provided."
+                    consultation.visitNotes || t("noSpecificNotes", "No specific notes provided.")
                   }
                   onViewDetails={() =>
                     handleOpenDetails(consultation, "consultation")
                   }
-                  onDownloadReport={() =>
-                    console.log(
-                      `Download report for consultation ${consultation.id}`,
-                    )
-                  }
+                  onDownloadReport={notifyDownloadUnavailable}
                 />
               ))}
 
               {filteredConsultations.length === 0 && (
                 <div className="text-center py-6 bg-white rounded-xl border border-gray-100 shadow-xs">
                   <p className="text-gray-400 text-xs">
-                    No doctor consultations recorded yet.
+                    {t("noConsultationsRecorded", "No doctor consultations recorded yet.")}
                   </p>
                 </div>
               )}
@@ -352,29 +394,27 @@ export default function MedicalHistory() {
           <div>
             <h2 className="text-sm sm:text-base font-bold text-gray-900 mb-2.5 flex items-center gap-2">
               <FlaskConical className="w-4 h-4 text-purple-600" />
-              Recommended Diagnostic Tests
+              {t("recommendedDiagnosticTests", "Recommended Diagnostic Tests")}
             </h2>
             <div className="space-y-2.5">
               {filteredTests.map((test) => (
                 <MedicalRecordCard
                   key={test.id}
                   date={formatDate(test.createdAt)}
-                  diagnosis={test.testName || test.name || "Diagnostic Test"}
-                  symptoms={test.description || "No description provided"}
-                  urgency={test.status || "Pending"}
-                  urgencyLabel="Test Status"
-                  recommendations="Diagnostic Test Recommendation"
+                  diagnosis={test.testName || test.name || t("diagnosticTest", "Diagnostic Test")}
+                  symptoms={test.description || t("noDescriptionProvided", "No description provided.")}
+                  urgency={translateValue(test.status, "pending", "Pending")}
+                  urgencyLabel={t("testStatus", "Test Status")}
+                  recommendations={t("diagnosticTestRecommendation", "Diagnostic Test Recommendation")}
                   onViewDetails={() => handleOpenDetails(test, "test")}
-                  onDownloadReport={() =>
-                    console.log(`Download report for test ${test.id}`)
-                  }
+                  onDownloadReport={notifyDownloadUnavailable}
                 />
               ))}
 
               {filteredTests.length === 0 && (
                 <div className="text-center py-6 bg-white rounded-xl border border-gray-100 shadow-xs">
                   <p className="text-gray-400 text-xs">
-                    No recommended diagnostic tests found.
+                    {t("noRecommendedTestsFound", "No recommended diagnostic tests found.")}
                   </p>
                 </div>
               )}
@@ -400,10 +440,10 @@ export default function MedicalHistory() {
         onClose={() => setIsDetailsModalOpen(false)}
         title={
           selectedItem?.type === "consultation"
-            ? "Consultation Details"
+            ? t("consultationDetails", "Consultation Details")
             : selectedItem?.type === "test"
-              ? "Diagnostic Test Details"
-              : "Disease Record & Intake Details"
+              ? t("diagnosticTestDetails", "Diagnostic Test Details")
+              : t("diseaseRecordDetails", "Disease Record & Intake Details")
         }
       >
         {selectedItem && (
@@ -411,11 +451,11 @@ export default function MedicalHistory() {
             {/* Header timestamp & main title */}
             <div className="bg-gray-50 p-3 rounded-xl border border-gray-100 space-y-1">
               <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600">
-                Logged on {formatDate(selectedItem.createdAt)}
+                {t("loggedOn", "Logged on")} {formatDate(selectedItem.createdAt)}
               </span>
               <p className="text-gray-900 font-semibold text-sm">
                 {selectedItem.type === "consultation"
-                  ? selectedItem.diagnosis || "Consultation Visit"
+                  ? selectedItem.diagnosis || t("consultationVisit", "Consultation Visit")
                   : selectedItem.type === "test"
                     ? selectedItem.testName
                     : selectedItem.diagnosis || selectedItem.primarySymptom}
@@ -426,20 +466,20 @@ export default function MedicalHistory() {
               <div className="space-y-2.5">
                 <div className="p-3 rounded-xl border border-gray-100 bg-white space-y-0.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    Chief Complaint / Symptoms
+                    {t("chiefComplaintSymptoms", "Chief Complaint / Symptoms")}
                   </span>
                   <p className="font-medium text-gray-800">
                     {selectedItem.chiefComplaint ||
-                      "No chief complaint recorded."}
+                      t("noChiefComplaint", "No chief complaint recorded.")}
                   </p>
                 </div>
 
                 <div className="space-y-0.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    Visit Notes / Observations
+                    {t("visitNotesObservations", "Visit Notes / Observations")}
                   </span>
                   <div className="p-2.5 bg-gray-50 rounded-xl text-gray-700 text-xs leading-relaxed border border-gray-100">
-                    {selectedItem.visitNotes || "No specific notes provided."}
+                    {selectedItem.visitNotes || t("noSpecificNotes", "No specific notes provided.")}
                   </div>
                 </div>
               </div>
@@ -448,29 +488,29 @@ export default function MedicalHistory() {
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="p-3 rounded-xl border border-gray-100 bg-white space-y-0.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Test Status
+                      {t("testStatus", "Test Status")}
                     </span>
                     <p className="font-medium text-purple-600 pt-0.5">
-                      {selectedItem.status || "Pending"}
+                      {translateValue(selectedItem.status, "pending", "Pending")}
                     </p>
                   </div>
 
                   <div className="p-3 rounded-xl border border-gray-100 bg-white space-y-0.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                      Category
+                      {t("category", "Category")}
                     </span>
                     <p className="font-medium text-gray-800 pt-0.5">
-                      Diagnostic Test
+                      {t("diagnosticTest", "Diagnostic Test")}
                     </p>
                   </div>
                 </div>
 
                 <div className="space-y-0.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    Test Description / Instructions
+                    {t("testDescriptionInstructions", "Test Description / Instructions")}
                   </span>
                   <div className="p-2.5 bg-gray-50 rounded-xl text-gray-700 text-xs leading-relaxed border border-gray-100">
-                    {selectedItem.description || "No description provided."}
+                    {selectedItem.description || t("noDescriptionProvided", "No description provided.")}
                   </div>
                 </div>
               </div>
@@ -478,32 +518,34 @@ export default function MedicalHistory() {
               <div className="space-y-2.5">
                 <div className="p-3 rounded-xl border border-gray-100 bg-white space-y-0.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    Urgency Level
+                    {t("urgencyLevel", "Urgency Level")}
                   </span>
                   <p className="font-medium text-slate-800 pt-0.5">
-                    {selectedItem.urgencyLevel ||
-                      selectedItem.urgency ||
-                      "Normal"}
+                    {translateValue(
+                      selectedItem.urgencyLevel || selectedItem.urgency,
+                      "normal",
+                      "Normal",
+                    )}
                   </p>
                 </div>
 
                 <div className="p-3 rounded-xl border border-gray-100 bg-white space-y-0.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    Symptoms Discussed
+                    {t("symptomsDiscussed", "Symptoms Discussed")}
                   </span>
                   <p className="font-medium text-gray-800">
-                    {selectedItem.primarySymptom || "None"}
+                    {selectedItem.primarySymptom || t("none", "None")}
                   </p>
                 </div>
 
                 <div className="space-y-0.5">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    Medical Notes & Recommendations
+                    {t("medicalNotesRecommendations", "Medical Notes & Recommendations")}
                   </span>
                   <div className="p-2.5 bg-gray-50 rounded-xl text-gray-700 text-xs leading-relaxed border border-gray-100">
                     {selectedItem.recommendations ||
                       selectedItem.medicalHistory ||
-                      "No recommendations recorded."}
+                      t("noRecommendationsRecorded", "No recommendations recorded.")}
                   </div>
                 </div>
               </div>
@@ -519,7 +561,7 @@ export default function MedicalHistory() {
                   className="flex items-center gap-1 px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium rounded-xl transition-colors cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  {deleting ? "Deleting..." : "Delete Record"}
+                  {deleting ? t("deleting", "Deleting...") : t("deleteRecord", "Delete Record")}
                 </button>
               ) : (
                 <div />
@@ -530,7 +572,7 @@ export default function MedicalHistory() {
                 onClick={() => setIsDetailsModalOpen(false)}
                 className="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded-xl transition-colors cursor-pointer"
               >
-                Close
+                {t("close", "Close")}
               </button>
             </div>
           </div>

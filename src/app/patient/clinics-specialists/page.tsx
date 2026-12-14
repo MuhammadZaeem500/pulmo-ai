@@ -5,6 +5,7 @@ import DoctorClinicCard from "@/components/common/DoctorClinicCard";
 import { Search, Building2, User, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import api from "@/services/api";
+import { useToast } from "@/hooks/useToast";
 
 interface DirectoryEntity {
   id: string;
@@ -25,6 +26,7 @@ interface DirectoryEntity {
 }
 
 export default function ClinicsSpecialistsPage() {
+  const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<"clinics" | "specialists">(
     "clinics",
@@ -48,13 +50,14 @@ export default function ClinicsSpecialistsPage() {
         setData(response.data?.data || response.data || []);
       } catch (error) {
         console.error("Error fetching data:", error);
+        toast.fromError(error, "failedLoadDirectory", "Couldn't load the directory.");
       } finally {
         setLoading(false);
       }
     };
 
     fetchData();
-  }, [activeTab]);
+  }, [activeTab, toast]);
 
   const filteredData = data.filter((item) => {
     const searchLower = searchQuery.toLowerCase();

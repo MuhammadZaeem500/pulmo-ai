@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import api from "@/services/api";
 import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface AdminClinicRecord {
   id: string;
@@ -49,6 +51,8 @@ interface RawAdminClinic {
 }
 
 export default function AdminClinicsPage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"All" | "Verified" | "Pending" | "Suspended">("All");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -127,9 +131,10 @@ export default function AdminClinicsPage() {
       });
 
       setIsModalOpen(false);
+      toast.success(t("toastClinicCreated", "Clinic added"), clinicData.name);
       fetchClinics();
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to create clinic."));
+      toast.fromError(err, "failedCreateClinic", "Failed to add the clinic.");
     }
   };
 
@@ -138,20 +143,23 @@ export default function AdminClinicsPage() {
       const newActiveState = currentStatus !== "Verified";
       await api.patch(`/admin/clinics/${clinicId}/status`, { isActive: newActiveState });
       setActiveDropdownId(null);
+      if (newActiveState) toast.success(t("toastClinicActivated", "Clinic verified"));
+      else toast.warning(t("toastClinicDeactivated", "Clinic deactivated"));
       fetchClinics();
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to update clinic status."));
+      toast.fromError(err, "failedUpdateClinicStatus", "Failed to update the clinic's status.");
     }
   };
 
   const handleDeleteClinic = async (clinicId: string) => {
-    if (!confirm("Are you sure you want to delete this clinic facility?")) return;
+    if (!confirm(t("confirmDeleteClinic", "Are you sure you want to delete this clinic facility?"))) return;
     try {
       await api.delete(`/admin/clinics/${clinicId}`);
       setActiveDropdownId(null);
+      toast.success(t("toastClinicDeleted", "Clinic deleted"));
       fetchClinics();
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to delete clinic."));
+      toast.fromError(err, "failedDeleteClinic", "Failed to delete the clinic.");
     }
   };
 
@@ -168,9 +176,10 @@ export default function AdminClinicsPage() {
       });
       setIsEditModalOpen(false);
       setSelectedClinic(null);
+      toast.success(t("toastClinicUpdated", "Clinic details updated"));
       fetchClinics();
-    } catch {
-      alert("Failed to update facility details.");
+    } catch (err: unknown) {
+      toast.fromError(err, "failedUpdateClinic", "Failed to update the facility details.");
     }
   };
 

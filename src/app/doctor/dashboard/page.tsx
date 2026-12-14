@@ -11,6 +11,7 @@ import {
   CheckCircle2, 
   Loader2 
 } from "lucide-react";
+import { useToast } from "@/hooks/useToast";
 import api from "@/services/api"; 
 
 interface DoctorScheduleItem {
@@ -54,6 +55,7 @@ interface DoctorDashboardData {
 }
 
 export default function DoctorDashboardPage() {
+  const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState<DoctorDashboardData>({
     metrics: {
@@ -77,13 +79,14 @@ export default function DoctorDashboardPage() {
         setDashboardData(data);
       } catch (err) {
         console.error("Failed to load dashboard data", err);
+        toast.fromError(err, "failedLoadDashboard", "Couldn't load the dashboard.");
       } finally {
         setLoading(false);
       }
     };
 
     fetchDashboard();
-  }, []);
+  }, [toast]);
 
   if (loading) {
     return (

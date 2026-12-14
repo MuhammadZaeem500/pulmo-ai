@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import api from "@/services/api";
 import { ShieldCheck, UserCheck, XCircle, Stethoscope, Mail, Eye, X, FileText, ExternalLink } from "lucide-react";
 import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface PendingDoctorProfile {
   id: string;
@@ -38,6 +40,8 @@ type VerificationDocKey =
   | "pmdcCertificateUrl";
 
 export default function DoctorVerificationPage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const [pendingDoctors, setPendingDoctors] = useState<PendingDoctorProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -68,6 +72,7 @@ export default function DoctorVerificationPage() {
   }, []);
 
   const handleStatusUpdate = async (doctorId: string, status: "APPROVED" | "REJECTED") => {
+    if (actionLoading) return;
     try {
       setActionLoading(doctorId);
 
@@ -75,9 +80,13 @@ export default function DoctorVerificationPage() {
       
       setPendingDoctors((prev) => prev.filter((doc) => doc.id !== doctorId));
       setSelectedDoctor(null);
-      
+      if (status === "APPROVED") {
+        toast.success(t("toastDoctorApproved", "Doctor approved"));
+      } else {
+        toast.info(t("toastDoctorRejected", "Doctor application rejected"));
+      }
     } catch (err: unknown) {
-      alert(getErrorMessage(err, "Failed to update doctor status. Please try again."));
+      toast.fromError(err, "failedUpdateDoctorStatus", "Failed to update the doctor's status. Please try again.");
     } finally {
       setActionLoading(null);
     }
@@ -201,7 +210,7 @@ export default function DoctorVerificationPage() {
                   <button
                     onClick={() => handleStatusUpdate(doc.id, "APPROVED")}
                     disabled={actionLoading === doc.id}
-                    className="py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold text-sm hover:from-blue-700 hover:to-blue-800 transition-all flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 disabled:pointer-events-none"
+                    className="py-2.5 px-4 rounded-xl bg-linear-to-r from-blue-600 to-blue-700 text-white font-semibold text-sm hover:from-blue-700 hover:to-blue-800 transition-all flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 disabled:pointer-events-none"
                   >
                     <UserCheck className="w-4 h-4" />
                     {actionLoading === doc.id ? "Updating..." : "Verify"}
@@ -218,8 +227,8 @@ export default function DoctorVerificationPage() {
 
       {/* DETAIL MODAL FOR SUBMITTED RECORDS */}
       {selectedDoctor && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 space-y-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 backdrop-blur-xs p-3 sm:p-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-6 space-y-6 shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div>
                 <h2 className="text-lg font-extrabold text-slate-900">Doctor Credentials Review</h2>
@@ -288,7 +297,7 @@ export default function DoctorVerificationPage() {
               </div>
 
               {/* Submitted Verification Documents */}
-              <div className="bg-gradient-to-br from-blue-50 to-slate-50 p-4 rounded-2xl space-y-3 border border-blue-100">
+              <div className="bg-linear-to-br from-blue-50 to-slate-50 p-4 rounded-2xl space-y-3 border border-blue-100">
                 <div className="flex items-center gap-2">
                   <FileText className="w-4 h-4 text-blue-600" />
                   <span className="text-blue-700 font-bold text-xs uppercase tracking-wider">Submitted Verification Documents</span>
@@ -392,7 +401,7 @@ export default function DoctorVerificationPage() {
       )}
       {/* DOCUMENT PREVIEW MODAL */}
       {previewDoc && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
           <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] p-6 space-y-4 shadow-2xl border border-slate-100">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-slate-900">{previewDoc.label}</h3>
@@ -403,7 +412,7 @@ export default function DoctorVerificationPage() {
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center min-h-[300px] max-h-[70vh]">
+            <div className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center min-h-75 max-h-[70vh]">
               {previewDoc.url.match(/\.pdf$/i) || previewDoc.url.startsWith('data:application/pdf') ? (
                 <iframe
                   src={previewDoc.url}

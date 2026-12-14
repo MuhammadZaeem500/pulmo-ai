@@ -9,18 +9,13 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 import { useSettings, type UserPreferences } from "@/components/providers/SettingsProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useToast } from "@/hooks/useToast";
-import { ToastContainer } from "@/components/ui/ToastContainer";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 
 // ─── Change Password Modal ───────────────────────────────────────────────────
-function ChangePasswordModal({ 
-  onClose,
-  onSuccess,
-}: { 
-  onClose: () => void;
-  onSuccess: (title: string, message?: string) => void;
-}) {
+function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   const { changePassword, saving } = useSettings();
+  const { t } = useLocale();
+  const toast = useToast();
   const [current, setCurrent] = useState("");
   const [next, setNext]       = useState("");
   const [confirm, setConfirm] = useState("");
@@ -31,21 +26,26 @@ function ChangePasswordModal({
     setLocalError("");
 
     if (next.length < 6) {
-      setLocalError("New password must be at least 6 characters.");
+      setLocalError(t("passwordMinSix", "New password must be at least 6 characters."));
       return;
     }
     if (next !== confirm) {
-      setLocalError("Passwords do not match.");
+      setLocalError(t("passwordMismatch", "Passwords do not match"));
       return;
     }
 
     try {
       await changePassword(current, next);
-      onSuccess("Password Changed", "Your password has been updated successfully!");
+      toast.success(
+        t("passwordChangedTitle", "Password Changed"),
+        t("passwordChangedDesc", "Your password has been updated successfully!"),
+      );
       onClose();
     } catch (err: unknown) {
       const errorObj = err as { message?: string };
-      setLocalError(errorObj?.message || "Failed to change password.");
+      const message = errorObj?.message || t("failedChangePassword", "Failed to change password.");
+      setLocalError(message);
+      toast.error(t("failedChangePassword", "Failed to change password."), message);
     }
   };
 
@@ -115,8 +115,8 @@ function ChangePasswordModal({
 export default function SettingsPage() {
   const { setTheme } = useTheme();
   const { preferences, loading, saving, updatePreference, deleteAccount } = useSettings();
-  const { setLanguage, setTimeZone } = useLocale();
-  const { toasts, removeToast, success, error, loading: showLoading } = useToast();
+  const { t, language: activeLanguage, setLanguage, setTimeZone } = useLocale();
+  const toast = useToast();
   const [showPwModal, setShowPwModal] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showFinalConfirm, setShowFinalConfirm] = useState(false);
@@ -130,24 +130,39 @@ export default function SettingsPage() {
       if (key === "darkMode") {
         setTheme(!currentValue ? "dark" : "light");
       }
+      toast.success(t("toastPreferenceSaved", "Preference saved"), undefined, { dedupeKey: "pref-saved" });
     } catch (err) {
       console.error("Failed to toggle preference", err);
+      toast.fromError(err, "failedSavePreference", "Couldn't save your preference.", "toastPreferenceSaveFailed", "Couldn't save your preference");
     }
   };
 
   // ── Handle dropdown change ─────────────────────────────────────────────────
   const handleSelectChange = async (key: keyof UserPreferences, value: string) => {
+    // Apply locally first so the UI switches instantly (and is persisted to
+    // localStorage) even if saving to the server fails.
+    if (key === "language") {
+      setLanguage(value);
+    } else if (key === "timeZone") {
+      setTimeZone(value);
+    }
+
     try {
       await updatePreference(key, value as UserPreferences[typeof key]);
-      
-      // Update locale providers for real-time translation updates
-      if (key === "language") {
-        setLanguage(value);
-      } else if (key === "timeZone") {
-        setTimeZone(value);
-      }
+      toast.success(
+        key === "language" ? t("toastLanguageChanged", "Language changed") : t("toastPreferenceSaved", "Preference saved"),
+        undefined,
+        { dedupeKey: "pref-saved" },
+      );
     } catch (err) {
       console.error("Failed to update preference", err);
+      toast.fromError(
+        err,
+        "failedSavePreference",
+        "Your change applies on this device but wasn't saved to your account.",
+        "toastPreferenceSaveFailed",
+        "Couldn't save your preference",
+      );
     }
   };
 
@@ -164,10 +179,12 @@ export default function SettingsPage() {
   const handleFinalConfirmDelete = async () => {
     setShowFinalConfirm(false);
     setIsDeleting(true);
-    
+    const loadingId = toast.loading(
+      t("deletingAccountTitle", "Deleting Account"),
+      t("deletingAccountDesc", "Please wait while we delete your account and data..."),
+    );
+
     try {
-      // Show loading toast
-      showLoading("Deleting Account", "Please wait while we delete your account and data...");
       
       // Delete account from backend database
       await deleteAccount();
@@ -176,10 +193,14 @@ export default function SettingsPage() {
       await authService.deleteAccount();
       
       // Show success message
-      success(
-        "Account Deleted Successfully",
-        "Your account and all associated data have been permanently deleted. You will be redirected to login."
-      );
+      toast.update(loadingId, {
+        type: "success",
+        title: t("accountDeletedTitle", "Account Deleted Successfully"),
+        message: t(
+          "accountDeletedDesc",
+          "Your account and all associated data have been permanently deleted. You will be redirected to login.",
+        ),
+      });
       
       // Redirect after a short delay
       setTimeout(() => {
@@ -188,10 +209,13 @@ export default function SettingsPage() {
     } catch (err: unknown) {
       console.error("Failed to delete account", err);
       setIsDeleting(false);
-      const errorObj = err as { message?: string };
-      error(
+      toast.dismiss(loadingId);
+      toast.fromError(
+        err,
+        "failedDeleteAccountDesc",
+        "An error occurred while deleting your account. Please try again or contact support.",
+        "failedDeleteAccount",
         "Failed to Delete Account",
-        errorObj?.message || "An error occurred while deleting your account. Please try again or contact support."
       );
     }
   };
@@ -216,8 +240,7 @@ export default function SettingsPage() {
     <>
       {showPwModal && (
         <ChangePasswordModal 
-          onClose={() => setShowPwModal(false)} 
-          onSuccess={success}
+          onClose={() => setShowPwModal(false)}
         />
       )}
 
@@ -330,7 +353,7 @@ export default function SettingsPage() {
                 <p className="text-xs text-gray-500 mt-0.5">Choose your preferred language</p>
               </div>
               <select
-                value={preferences.language}
+                value={activeLanguage === "English (US)" ? "English" : activeLanguage}
                 onChange={(e) => handleSelectChange("language", e.target.value)}
                 disabled={saving}
                 className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-xs disabled:opacity-50"
@@ -338,6 +361,7 @@ export default function SettingsPage() {
                 <option value="English">English</option>
                 <option value="Spanish">Spanish</option>
                 <option value="French">French</option>
+                <option value="German">German</option>
               </select>
             </div>
 
@@ -373,7 +397,6 @@ export default function SettingsPage() {
 
         </div>
       </div>
-      <ToastContainer toasts={toasts} onClose={removeToast} />
     </>
   );
 }

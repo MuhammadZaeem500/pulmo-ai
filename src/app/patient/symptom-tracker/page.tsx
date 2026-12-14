@@ -5,8 +5,13 @@ import { Plus, TrendingUp, Loader2, Trash2, AlertCircle } from "lucide-react";
 import SymptomCard from "@/components/common/SymptomCard";
 import Modal from "@/components/common/Modal";
 import { symptomService } from "@/services/symptom.service";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { getLocalizedErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
 
 export default function SymptomTrackerPage() {
+  const { t, localeTag } = useLocale();
+  const toast = useToast();
   const [symptoms, setSymptoms] = useState<Array<Record<string, unknown>>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -32,18 +37,21 @@ export default function SymptomTrackerPage() {
         const data = await symptomService.getAssessments();
         setSymptoms(Array.isArray(data) ? data : (data as { data?: unknown[] })?.data || []);
       } catch (err: unknown) {
-        const errorObj = err as { response?: { data?: { message?: string } } };
-        setError(errorObj.response?.data?.message || "Failed to load symptom history");
+        console.error("Failed to load symptom history:", err);
+        setError(getLocalizedErrorMessage(err, t, "failedLoadSymptoms", "Failed to load your symptom history."));
         setSymptoms([]);
       } finally {
         setLoading(false);
       }
     }
     fetchSymptoms();
+    // `t` is intentionally excluded: switching language must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleLogSymptomSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     if (!formData.symptomText.trim()) return;
 
     try {
@@ -62,21 +70,24 @@ export default function SymptomTrackerPage() {
 
       setSymptoms((prev) => [newAssessment, ...(prev || [])]);
       setIsCreateModalOpen(false);
+      toast.success(
+        t("toastSymptomLogged", "Symptom logged"),
+        t("toastSymptomLoggedDesc", "It has been added to your symptom timeline."),
+      );
       setFormData({ 
         symptomText: "", 
         urgency: "MEDIUM", 
         recommendedSpecialist: "Pulmonologist" 
       });
     } catch (err: unknown) {
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      alert(errorObj.response?.data?.message || "Failed to log symptom");
+      toast.fromError(err, "failedLogSymptom", "Failed to log the symptom.");
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDeleteAssessment = async (id: string) => {
-    if (!confirm("Are you sure you want to delete this symptom record?")) return;
+    if (!confirm(t("confirmDeleteSymptom", "Are you sure you want to delete this symptom record?"))) return;
 
     try {
       setDeleting(true);
@@ -84,9 +95,9 @@ export default function SymptomTrackerPage() {
       setSymptoms((prev) => (prev || []).filter((s) => s?.id !== id));
       setIsHistoryModalOpen(false);
       setSelectedAssessment(null);
+      toast.success(t("toastSymptomDeleted", "Symptom record deleted"));
     } catch (err: unknown) {
-      const errorObj = err as { response?: { data?: { message?: string } } };
-      alert(errorObj.response?.data?.message || "Failed to delete symptom record");
+      toast.fromError(err, "failedDeleteSymptom", "Failed to delete the symptom record.");
     } finally {
       setDeleting(false);
     }
@@ -117,6 +128,24 @@ export default function SymptomTrackerPage() {
     }
   };
 
+  const urgencyLabel = (urgency: string) => {
+    switch (urgency) {
+      case "LOW": return t("low", "Low");
+      case "MEDIUM": return t("medium", "Medium");
+      case "HIGH": return t("high", "High");
+      case "EMERGENCY": return t("emergency", "Emergency");
+      default: return urgency;
+    }
+  };
+
+  const formatShortDate = (value: unknown) => {
+    if (!value) return "";
+    const date = new Date(String(value));
+    return Number.isNaN(date.getTime())
+      ? ""
+      : date.toLocaleDateString(localeTag, { month: "short", day: "numeric", year: "numeric" });
+  };
+
   const safeSymptoms = Array.isArray(symptoms) ? symptoms.filter(Boolean) : [];
   const totalCount = safeSymptoms.length;
   const improvingCount = safeSymptoms.filter((s) => s?.urgency === "LOW" || s?.urgency === "MEDIUM").length;
@@ -128,51 +157,52 @@ export default function SymptomTrackerPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight mb-1">
-            Symptom Tracker
+            {t("symptomTrackerTitle", "Symptom Tracker")}
           </h1>
           <p className="text-slate-500 text-xs sm:text-sm font-medium">
-            Monitor and track your symptoms over time
+            {t("symptomTrackerSubtitle", "Monitor and track your symptoms over time")}
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => setIsCreateModalOpen(true)}
           className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 sm:px-5 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer text-xs sm:text-sm w-full sm:w-auto"
         >
           <Plus className="w-4 h-4" />
-          Log Symptom
+          {t("logSymptom", "Log Symptom")}
         </button>
       </div>
 
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6">
         <div className="bg-white p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-gray-100 shadow-xs">
-          <p className="text-xs sm:text-sm font-medium text-gray-500">Total Symptoms Logged</p>
+          <p className="text-xs sm:text-sm font-medium text-gray-500">{t("totalSymptomsLogged", "Total Symptoms Logged")}</p>
           <p className="text-2xl sm:text-3xl font-bold text-blue-600 mt-1 sm:mt-2">{totalCount}</p>
         </div>
         <div className="bg-white p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-gray-100 shadow-xs">
-          <p className="text-xs sm:text-sm font-medium text-gray-500">Improving / Stable</p>
+          <p className="text-xs sm:text-sm font-medium text-gray-500">{t("improvingStable", "Improving / Stable")}</p>
           <p className="text-2xl sm:text-3xl font-bold text-[#14B8A6] mt-1 sm:mt-2">{improvingCount}</p>
         </div>
         <div className="bg-white p-4 sm:p-6 rounded-xl sm:rounded-2xl border border-gray-100 shadow-xs">
-          <p className="text-xs sm:text-sm font-medium text-gray-500">Need Attention</p>
+          <p className="text-xs sm:text-sm font-medium text-gray-500">{t("needAttention", "Need Attention")}</p>
           <p className="text-2xl sm:text-3xl font-bold text-rose-600 mt-1 sm:mt-2">{attentionCount}</p>
         </div>
       </div>
 
       {/* Timeline */}
       <div className="space-y-3 sm:space-y-4">
-        <h2 className="text-base sm:text-lg font-bold text-gray-900 px-1">Symptom Timeline</h2>
+        <h2 className="text-base sm:text-lg font-bold text-gray-900 px-1">{t("symptomTimeline", "Symptom Timeline")}</h2>
         
         {loading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="w-7 h-7 sm:w-8 sm:h-8 animate-spin text-blue-600" />
           </div>
         ) : error ? (
-          <p className="text-rose-600 text-xs px-1">{error}</p>
+          <p role="alert" className="text-rose-600 text-xs px-1">{error}</p>
         ) : safeSymptoms.length === 0 ? (
           <div className="text-center py-8 bg-white rounded-xl border border-gray-100 shadow-xs">
-            <p className="text-gray-400 text-xs sm:text-sm">No symptoms logged yet.</p>
+            <p className="text-gray-400 text-xs sm:text-sm">{t("noSymptomsLogged", "No symptoms logged yet")}</p>
           </div>
         ) : (
           <div className="space-y-2.5 sm:space-y-3">
@@ -182,7 +212,7 @@ export default function SymptomTrackerPage() {
                   key={String(item.id || idx)}
                   symptom={String(item.symptomText || "")}
                   severity={formatSeverityLabel(String(item.urgency || "MEDIUM"))}
-                  date={item.createdAt ? new Date(String(item.createdAt)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : ""}
+                  date={formatShortDate(item.createdAt)}
                   trendIcon={getTrendIconType(String(item.urgency || "MEDIUM"))}
                   onViewHistory={() => openHistoryModal(item)}
                 />
@@ -196,10 +226,10 @@ export default function SymptomTrackerPage() {
       <div className="bg-white rounded-xl sm:rounded-2xl p-4 sm:p-6 border border-gray-100 shadow-xs space-y-1.5 sm:space-y-2">
         <div className="flex items-center gap-2 text-blue-600 font-semibold text-sm sm:text-base">
           <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5" />
-          <h3>Symptom Trends</h3>
+          <h3>{t("symptomTrends", "Symptom Trends")}</h3>
         </div>
         <p className="text-gray-500 text-xs sm:text-sm leading-relaxed">
-          Track patterns in your symptoms to better understand your health journey and share insights with your healthcare provider.
+          {t("symptomTrendsDesc", "Track patterns in your symptoms to better understand your health journey and share insights with your healthcare provider.")}
         </p>
       </div>
 
@@ -207,18 +237,18 @@ export default function SymptomTrackerPage() {
       <Modal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
-        title="Log New Symptom"
+        title={t("logNewSymptom", "Log New Symptom")}
       >
         <form onSubmit={handleLogSymptomSubmit} className="space-y-3.5 sm:space-y-4">
           <div>
             <label className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-              Symptom Description 
+              {t("symptomDescription", "Symptom Description")}
             </label>
             <textarea
               rows={3}
               value={formData.symptomText}
               onChange={(e) => setFormData({ ...formData, symptomText: e.target.value })}
-              placeholder="e.g., Shortness of breath, dry cough..."
+              placeholder={t("symptomPlaceholder", "e.g., Shortness of breath, dry cough...")}
               className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-[10px] sm:text-sm text-gray-900 bg-gray-50/50 resize-none"
               required
             />
@@ -226,30 +256,30 @@ export default function SymptomTrackerPage() {
 
           <div>
             <label className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-              Severity / Urgency Level
+              {t("severityUrgencyLevel", "Severity / Urgency Level")}
             </label>
             <select
               value={formData.urgency}
               onChange={(e) => setFormData({ ...formData, urgency: e.target.value as "LOW" | "MEDIUM" | "HIGH" | "EMERGENCY" })}
               className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-[10px] sm:text-sm text-gray-900 bg-gray-50/50"
             >
-              <option value="LOW">Low</option>
-              <option value="MEDIUM">Medium</option>
-              <option value="HIGH">High</option>
-              <option value="EMERGENCY">Emergency</option>
+              <option value="LOW">{t("low", "Low")}</option>
+              <option value="MEDIUM">{t("medium", "Medium")}</option>
+              <option value="HIGH">{t("high", "High")}</option>
+              <option value="EMERGENCY">{t("emergency", "Emergency")}</option>
             </select>
           </div>
 
           <div>
             <label className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
-              Recommended Specialist
+              {t("recommendedSpecialistLabel", "Recommended Specialist")}
             </label>
             <input
               type="text"
               value={formData.recommendedSpecialist}
               onChange={(e) => setFormData({ ...formData, recommendedSpecialist: e.target.value })}
               className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-[10px] sm:text-sm text-gray-900 bg-gray-50/50"
-              placeholder="Pulmonologist"
+              placeholder={t("pulmonologist", "Pulmonologist")}
             />
           </div>
 
@@ -259,7 +289,7 @@ export default function SymptomTrackerPage() {
               onClick={() => setIsCreateModalOpen(false)}
               className="px-4 py-2.5 text-xs sm:text-sm font-medium text-gray-600 hover:bg-gray-100 rounded-xl transition-colors cursor-pointer text-center"
             >
-              Cancel
+              {t("cancel", "Cancel")}
             </button>
             <button
               type="submit"
@@ -267,7 +297,7 @@ export default function SymptomTrackerPage() {
               className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-medium rounded-xl shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              Save Symptom
+              {t("saveSymptom", "Save Symptom")}
             </button>
           </div>
         </form>
@@ -277,21 +307,22 @@ export default function SymptomTrackerPage() {
       <Modal
         isOpen={isHistoryModalOpen}
         onClose={() => setIsHistoryModalOpen(false)}
-        title="Symptom Assessment Details"
+        title={t("symptomAssessmentDetails", "Symptom Assessment Details")}
       >
         {selectedAssessment && (
           <div className="space-y-4 sm:space-y-6 text-xs sm:text-sm">
             <div className="bg-slate-50 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border border-gray-100 space-y-2">
               <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-600">
-                Logged on {selectedAssessment.createdAt ? new Date(String(selectedAssessment.createdAt)).toLocaleString() : ""}
+                {t("loggedOn", "Logged on")}{" "}
+                {selectedAssessment.createdAt ? new Date(String(selectedAssessment.createdAt)).toLocaleString(localeTag) : ""}
               </span>
               <p className="text-gray-900 font-medium text-sm sm:text-base">
                 &ldquo;{String(selectedAssessment.symptomText || "")}&rdquo;
               </p>
               <div className="flex items-center gap-2 sm:gap-3 pt-1">
-                <span className="text-xs text-gray-500">Urgency:</span>
+                <span className="text-xs text-gray-500">{t("urgencyColon", "Urgency:")}</span>
                 <span className="px-2.5 py-0.5 sm:py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
-                  {String(selectedAssessment.urgency || "")}
+                  {urgencyLabel(String(selectedAssessment.urgency || ""))}
                 </span>
               </div>
             </div>
@@ -299,7 +330,7 @@ export default function SymptomTrackerPage() {
             {/* AI Predictions / Specialist section */}
             <div className="space-y-2.5 sm:space-y-3">
               <h4 className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700">
-                AI Diagnostic Predictions
+                {t("aiDiagnosticPredictions", "AI Diagnostic Predictions")}
               </h4>
               {selectedAssessment.predictions && (selectedAssessment.predictions as unknown[]).length > 0 ? (
                 <div className="space-y-2">
@@ -307,19 +338,19 @@ export default function SymptomTrackerPage() {
                     <div key={idx} className="flex items-center justify-between p-3 border border-gray-100 rounded-xl bg-white shadow-2xs">
                       <span className="text-xs sm:text-sm font-medium text-gray-800">{String(pred?.condition || "")}</span>
                       <span className="text-xs font-bold text-teal-600">
-                        {pred?.confidence ? Math.round(Number(pred.confidence) * 100) : 0}% Match
+                        {pred?.confidence ? Math.round(Number(pred.confidence) * 100) : 0}% {t("matchPercent", "Match")}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs text-gray-500">No AI predictions attached.</p>
+                <p className="text-xs text-gray-500">{t("noAiPredictions", "No AI predictions attached.")}</p>
               )}
 
               {Boolean(selectedAssessment.recommendedSpecialist) && (
                 <div className="pt-1 text-xs text-gray-600 flex items-center gap-1.5">
                   <AlertCircle className="w-4 h-4 text-blue-600 shrink-0" />
-                  <span>Recommended Specialist: <strong>{String(selectedAssessment.recommendedSpecialist)}</strong></span>
+                  <span>{t("recommendedSpecialistColon", "Recommended Specialist:")} <strong>{String(selectedAssessment.recommendedSpecialist)}</strong></span>
                 </div>
               )}
             </div>
@@ -332,7 +363,7 @@ export default function SymptomTrackerPage() {
                 className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                Delete Record
+                {t("deleteRecord", "Delete Record")}
               </button>
 
               <button
@@ -340,7 +371,7 @@ export default function SymptomTrackerPage() {
                 onClick={() => setIsHistoryModalOpen(false)}
                 className="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer text-center"
               >
-                Close
+                {t("close", "Close")}
               </button>
             </div>
           </div>

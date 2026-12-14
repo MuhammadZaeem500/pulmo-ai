@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import api from "@/services/api";
 import { useTheme, type AppTheme, type SidebarWidthMode } from "@/components/providers/ThemeProvider";
-import { getErrorMessage } from "@/lib/error";
+import { useLocale } from "@/components/providers/LocaleProvider";
+import { getLocalizedErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
 
 type AdminSettingsTab = "Account" | "Security" | "Notification" | "Language" | "Theme";
 type AdminThemeOption = "Light" | "Blue Dark" | "Teal";
@@ -34,6 +36,13 @@ export default function AdminSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const toast = useToast();
+  /** Inline banner + matching toast for every save outcome. */
+  const notify = (type: 'success' | 'error', text: string) => {
+    setMessage({ type, text });
+    if (type === 'success') toast.success(text);
+    else toast.error(text);
+  };
 
   // Account State
   const [fullName, setFullName] = useState("");
@@ -60,7 +69,8 @@ export default function AdminSettingsPage() {
   const [notifSms, setNotifSms] = useState(false);
 
   // Language & Regional State
-  const [language, setLanguage] = useState("English (US)");
+  // Language is the global locale so a change applies to the UI immediately.
+  const { t, language, setLanguage } = useLocale();
   const [dateFormat, setDateFormat] = useState("MM/DD/YYYY");
   const [timeZone, setTimeZone] = useState("UTC");
 
@@ -100,7 +110,6 @@ export default function AdminSettingsPage() {
           setNotifEmailDigest(settings.notifEmailDigest ?? true);
           setNotifSms(settings.notifSms ?? false);
 
-          if (settings.language) setLanguage(settings.language);
           if (settings.dateFormat) setDateFormat(settings.dateFormat);
           if (settings.timeZone) setTimeZone(settings.timeZone);
           if (settings.theme) {
@@ -113,13 +122,15 @@ export default function AdminSettingsPage() {
           }
         }
       } catch (err: unknown) {
-        setMessage({ type: 'error', text: getErrorMessage(err, "Failed to load settings.") });
+        setMessage({ type: 'error', text: getLocalizedErrorMessage(err, t, "failedLoadSettings", "Couldn't load your settings.") });
       } finally {
         setLoading(false);
       }
     }
 
     loadSettings();
+    // `t` only words the load-error banner; switching language must not refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyGlobalTheme, applyGlobalSidebarWidth]);
 
 const handleSave = async () => {
@@ -133,18 +144,16 @@ const handleSave = async () => {
           organization,
           bio,
         });
-        setMessage({ type: 'success', text: 'Account settings saved successfully!' });
+        notify('success', t("toastSettingsSaved", "Settings saved"));
       } else if (activeTab === "Security") {
         if (newPassword || currentPassword) {
           if (!currentPassword || !newPassword || !confirmPassword) {
-            alert("Please fill in all password fields.");
-            setMessage({ type: 'error', text: "Please fill in all password fields." });
+            notify('error', t("fillAllPasswordFields", "Please fill in all password fields."));
             setSaving(false);
             return;
           }
           if (newPassword !== confirmPassword) {
-            alert("New passwords do not match.");
-            setMessage({ type: 'error', text: "New passwords do not match." });
+            notify('error', t("passwordsDoNotMatchNew", "New passwords do not match."));
             setSaving(false);
             return;
           }
@@ -170,11 +179,12 @@ const handleSave = async () => {
         setNewPassword("");
         setConfirmPassword("");
 
-        const successText = newPassword 
-          ? 'Password changed successfully! Security notification dispatched.' 
-          : 'Security settings saved successfully!';
-        
-        setMessage({ type: 'success', text: successText });
+        notify(
+          'success',
+          newPassword
+            ? t("toastPasswordChangedAlert", "Password changed. A security notification was sent.")
+            : t("toastSettingsSaved", "Settings saved"),
+        );
       } else if (activeTab === "Notification") {
         await api.patch('/admin/settings', {
           notifVerification,
@@ -184,14 +194,14 @@ const handleSave = async () => {
           notifEmailDigest,
           notifSms,
         });
-        setMessage({ type: 'success', text: 'Notification preferences saved successfully!' });
+        notify('success', t("toastSettingsSaved", "Settings saved"));
       } else if (activeTab === "Language") {
         await api.patch('/admin/settings', {
           language,
           dateFormat,
           timeZone,
         });
-        setMessage({ type: 'success', text: 'Language & regional settings saved successfully!' });
+        notify('success', t("toastLanguageChanged", "Language changed"));
       } else {
         applyGlobalTheme(selectedTheme as AppTheme);
         applyGlobalSidebarWidth(sidebarWidth as SidebarWidthMode);
@@ -199,15 +209,14 @@ const handleSave = async () => {
           theme: selectedTheme,
           sidebarWidth,
         });
-        setMessage({ type: 'success', text: 'Theme settings saved successfully!' });
+        notify('success', t("toastSettingsSaved", "Settings saved"));
       }
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: unknown) {
       console.error("Settings save error details:", err);
-      const errorMsg = getErrorMessage(err, "Failed to save changes.");
-      alert(`Error: ${errorMsg}`);
-      setMessage({ type: 'error', text: errorMsg });
+      const errorMsg = getLocalizedErrorMessage(err, t, "failedSaveChanges", "Failed to save changes.");
+      notify('error', errorMsg);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);
@@ -468,13 +477,14 @@ const handleSave = async () => {
                   <div className="space-y-1.5">
                     <label className="text-xs font-bold text-slate-700">Interface Language</label>
                     <select
-                      value={language}
+                      value={language === "English (US)" ? "English" : language}
                       onChange={(e) => setLanguage(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
                     >
-                      <option value="English (US)">English (US)</option>
+                      <option value="English">English</option>
                       <option value="Spanish">Spanish</option>
                       <option value="French">French</option>
+                      <option value="German">German</option>
                     </select>
                   </div>
 

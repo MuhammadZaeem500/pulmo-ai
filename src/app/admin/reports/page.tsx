@@ -15,6 +15,8 @@ import {
 import { ReportItem, RecentDownload } from "@/types/admin.types";
 import { fetchAdminReportsData } from "@/services/admin.service"; // Point to your existing api file
 import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface RawReportItem {
   id: string;
@@ -26,6 +28,8 @@ interface RawReportItem {
 }
 
 export default function AdminReportsPage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const [reports, setReports] = useState<ReportItem[]>([]);
   const [recentDownloads, setRecentDownloads] = useState<RecentDownload[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -75,22 +79,24 @@ useEffect(() => {
     loadReportsData();
   }, []);
 
+  // There is no report generation/export endpoint yet: say so instead of
+  // pretending the action ran.
+  const notifyReportsUnavailable = (detail: string) =>
+    toast.info(t("toastReportsUnavailable", "Report exports aren't available yet"), detail, {
+      dedupeKey: "reports-unavailable",
+    });
+
   const handleAction = async (id: string) => {
-    try {
-      alert(`Generating report for: ${id}`);
-      // Add API call here if you have a generate endpoint: e.g., await api.post(`/admin/reports/${id}/generate`);
-    } catch {
-      alert("Failed to generate report.");
-    }
+    const report = reports.find((item) => item.id === id);
+    notifyReportsUnavailable(report?.title ?? id);
   };
 
   const handleDownload = async (title: string, format = "PDF") => {
-    alert(`Downloading: ${title} as ${format}`);
-    // Add real file download blob handling here if connected to an export endpoint
+    notifyReportsUnavailable(`${title} (${format})`);
   };
 
   const handleExport = async (format: string) => {
-    alert(`Exporting raw data as ${format}...`);
+    notifyReportsUnavailable(format);
   };
 
   if (loading) {

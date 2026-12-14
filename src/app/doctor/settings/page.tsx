@@ -8,10 +8,12 @@ import { useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
 import { getErrorMessage } from "@/lib/error";
 import Link from "next/link";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { useToast } from "@/hooks/useToast";
 
 export default function DoctorSettingsPage() {
+  const toast = useToast();
   const { setTheme: applyGlobalTheme } = useTheme();
-  const { t } = useLocale();
+  const { t, language, setLanguage } = useLocale();
   const [activeTab, setActiveTab] = useState("account");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -42,7 +44,6 @@ export default function DoctorSettingsPage() {
   });
 
   const [theme, setTheme] = useState("light");
-  const [language, setLanguage] = useState("English");
   const [timeZone, setTimeZone] = useState("UTC-5 (Eastern Time)");
 
   // Load profile and preferences on mount
@@ -76,16 +77,18 @@ export default function DoctorSettingsPage() {
           });
           setTheme(loadedTheme);
           applyGlobalTheme(loadedTheme as AppTheme);
-          setLanguage(prefs.language || "English");
+          // The global locale (localStorage first, then server prefs via the
+          // doctor layout) is the source of truth; don't override it here.
           setTimeZone(prefs.timeZone || "UTC-5 (Eastern Time)");
         }
       } catch (err) {
         console.error("Failed to load doctor settings", err);
+        toast.fromError(err, "failedLoadSettings", "Couldn't load your settings.");
       } finally {
         setLoading(false);
       }
     })();
-  }, [applyGlobalTheme]);
+  }, [applyGlobalTheme, toast]);
 
   const handleSaveAccount = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,9 +97,11 @@ export default function DoctorSettingsPage() {
     setSaving(true);
     try {
       await doctorSettingsService.updateProfile(accountData);
-      setSuccessMsg("Account profile updated successfully!");
+      setSuccessMsg(t("toastProfileUpdated", "Profile updated"));
+      toast.success(t("toastProfileUpdated", "Profile updated"));
     } catch (err: unknown) {
-      setError(getErrorMessage(err, "Failed to update profile."));
+      setError(getErrorMessage(err, t("failedUpdateProfile", "Failed to update your profile.")));
+      toast.fromError(err, "failedUpdateProfile", "Failed to update your profile.");
     } finally {
       setSaving(false);
     }
@@ -108,11 +113,13 @@ export default function DoctorSettingsPage() {
     setSuccessMsg("");
 
     if (securityData.newPassword.length < 6) {
-      setError("New password must be at least 6 characters.");
+      setError(t("passwordMinSix", "New password must be at least 6 characters."));
+      toast.warning(t("passwordMinSix", "New password must be at least 6 characters."));
       return;
     }
     if (securityData.newPassword !== securityData.confirmPassword) {
-      setError("New passwords do not match.");
+      setError(t("passwordsDoNotMatchNew", "New passwords do not match."));
+      toast.warning(t("passwordsDoNotMatchNew", "New passwords do not match."));
       return;
     }
 
@@ -122,10 +129,15 @@ export default function DoctorSettingsPage() {
         securityData.currentPassword,
         securityData.newPassword
       );
-      setSuccessMsg("Password changed successfully!");
+      setSuccessMsg(t("passwordChangedDesc", "Your password has been updated successfully!"));
+      toast.success(
+        t("passwordChangedTitle", "Password Changed"),
+        t("passwordChangedDesc", "Your password has been updated successfully!"),
+      );
       setSecurityData({ currentPassword: "", newPassword: "", confirmPassword: "" });
     } catch (err: unknown) {
-      setError(getErrorMessage(err, "Failed to change password."));
+      setError(getErrorMessage(err, t("failedChangePassword", "Failed to change password.")));
+      toast.fromError(err, "failedChangePassword", "Failed to change password.");
     } finally {
       setSaving(false);
     }
@@ -137,8 +149,17 @@ export default function DoctorSettingsPage() {
     setNotifications(updatedNotifs);
     try {
       await doctorSettingsService.updatePreferences(updatedNotifs);
+      toast.success(t("toastPreferenceSaved", "Preference saved"), undefined, { dedupeKey: "pref-saved" });
     } catch (err) {
       console.error("Failed to update notification preference", err);
+      setNotifications((prev) => ({ ...prev, [key]: currentVal }));
+      toast.fromError(
+        err,
+        "failedSavePreference",
+        "Your change applies on this device but wasn't saved to your account.",
+        "toastPreferenceSaveFailed",
+        "Couldn't save your preference",
+      );
     }
   };
 
@@ -157,8 +178,20 @@ export default function DoctorSettingsPage() {
         timeZone,
         [key]: value,
       });
+      toast.success(
+        key === "language" ? t("toastLanguageChanged", "Language changed") : t("toastPreferenceSaved", "Preference saved"),
+        undefined,
+        { dedupeKey: "pref-saved" },
+      );
     } catch (err) {
       console.error("Failed to update preference", err);
+      toast.fromError(
+        err,
+        "failedSavePreference",
+        "Your change applies on this device but wasn't saved to your account.",
+        "toastPreferenceSaveFailed",
+        "Couldn't save your preference",
+      );
     }
   };
 
@@ -272,7 +305,7 @@ export default function DoctorSettingsPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 text-white font-semibold text-xs hover:opacity-95 transition-opacity shadow-sm flex items-center gap-2 disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl bg-linear-to-r from-blue-600 to-teal-500 text-white font-semibold text-xs hover:opacity-95 transition-opacity shadow-sm flex items-center gap-2 disabled:opacity-50"
                   >
                     {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     Save Changes
@@ -325,7 +358,7 @@ export default function DoctorSettingsPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 text-white font-semibold text-xs hover:opacity-95 transition-opacity shadow-sm flex items-center gap-2 disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl bg-linear-to-r from-blue-600 to-teal-500 text-white font-semibold text-xs hover:opacity-95 transition-opacity shadow-sm flex items-center gap-2 disabled:opacity-50"
                   >
                     {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     Save Changes

@@ -16,6 +16,8 @@ import {
 import { Notification } from "@/types/admin.types";
 import api from "@/services/api";
 import { getErrorMessage } from "@/lib/error";
+import { useToast } from "@/hooks/useToast";
+import { useLocale } from "@/components/providers/LocaleProvider";
 
 interface RawAdminNotification {
   id: string;
@@ -28,6 +30,8 @@ interface RawAdminNotification {
 }
 
 export default function AdminNotificationsPage() {
+  const { t } = useLocale();
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<"All" | "Unread" | "Read" | "Verification" | "Security" | "System" | "Update">("All");
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -84,8 +88,10 @@ const handleMarkAllRead = async () => {
     try {
       await api.patch('/admin/notifications/read-all');
       setNotifications(notifications.map(n => ({ ...n, isRead: true, isUrgent: false, borderColor: undefined })));
+      toast.success(t("toastAllNotificationsRead", "All notifications marked as read"));
     } catch (err) {
       console.error("Failed to mark all read", err);
+      toast.fromError(err, "failedUpdateNotifications", "Couldn't update notifications.");
     }
   };
 
@@ -96,6 +102,7 @@ const handleMarkAllRead = async () => {
       setNotifications(notifications.map(n => n.id === id ? { ...n, isRead: true, isUrgent: false, borderColor: undefined } : n));
     } catch (err) {
       console.error("Failed to mark notification read", err);
+      toast.fromError(err, "failedUpdateNotifications", "Couldn't update notifications.");
     }
   };
 
@@ -103,9 +110,11 @@ const handleDismiss = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
       await api.delete(`/admin/notifications/${id}`);
-      setNotifications(notifications.filter(n => n.id !== id)); // Changed .map to .filter
+      setNotifications(notifications.filter(n => n.id !== id));
+      toast.success(t("toastNotificationDismissed", "Notification dismissed"));
     } catch (err) {
       console.error("Failed to delete notification", err);
+      toast.fromError(err, "failedUpdateNotifications", "Couldn't update notifications.");
     }
   };
 

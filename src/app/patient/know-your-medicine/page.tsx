@@ -9,7 +9,6 @@ import { Circle, Pill, Tablet, Disc, Loader2 } from "lucide-react";
 import api from "@/services/api";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useToast } from "@/hooks/useToast";
-import axios from "axios";
 
 interface MedicineIdentificationResult {
   id?: string;
@@ -27,7 +26,7 @@ interface MedicineIdentificationResult {
 
 export default function KnowYourMedicinePage() {
   const { t } = useLocale();
-  const { error: showError, loading: showLoading } = useToast();
+  const toast = useToast();
   const [selectedShape, setSelectedShape] = useState(t("roundTablet", "Round Tablet"));
   const [selectedColor, setSelectedColor] = useState(t("white", "White"));
   const [imprint, setImprint] = useState("");
@@ -54,7 +53,8 @@ export default function KnowYourMedicinePage() {
   ];
 
   const handleSearch = async () => {
-    showLoading(t("loading", "Loading..."), t("searchingMedicine", "Searching for medicines..."));
+    if (loading) return;
+    const loadingId = toast.loading(t("searchingMedicine", "Searching for medicines..."));
     setLoading(true);
     setHasSearched(true);
     try {
@@ -66,16 +66,30 @@ export default function KnowYourMedicinePage() {
         },
       });
 
-      setResults(response.data || []);
+      const found: MedicineIdentificationResult[] = Array.isArray(response.data) ? response.data : [];
+      setResults(found);
+      if (found.length) {
+        toast.update(loadingId, {
+          type: "success",
+          title: t("toastMedicineMatches", "Medicines found"),
+          message: `${found.length} ${t("searchResults", "Search Results").toLowerCase()}`,
+        });
+      } else {
+        toast.update(loadingId, {
+          type: "info",
+          title: t("toastNoMedicineMatches", "No matching medicines"),
+          message: t("noMatchingMedicines", "No matching medicines found for the selected characteristics."),
+        });
+      }
     } catch (error: unknown) {
-      setLoading(false);
       console.error("Error identifying medicine:", error);
-      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-      showError(
-        t("error", "Error"),
-        status === 401
-          ? t("sessionExpired", "Your session has expired or you are not logged in. Please log in again.")
-          : t("fetchError", "Failed to fetch medicine identification. Please try again.")
+      toast.dismiss(loadingId);
+      toast.fromError(
+        error,
+        "fetchError",
+        "Failed to fetch medicine identification. Please try again.",
+        "toastMedicineSearchFailed",
+        "Medicine search failed",
       );
     } finally {
       setLoading(false);
