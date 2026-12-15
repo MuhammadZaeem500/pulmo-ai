@@ -42,9 +42,13 @@ export default function AdminSidebar({
         : "lg:w-64";
 
   const handleLogout = async () => {
-    setMobileOpen(false);
-    await authService.logout();
-    router.push("/auth/admin/sign-in");
+    try {
+      setMobileOpen(false);
+      await authService.logout();
+      router.push("/auth/admin/sign-in");
+    } catch (err) {
+      console.error("Logout failed", err);
+    }
   };
 
   const navItems = [
@@ -63,9 +67,11 @@ export default function AdminSidebar({
     <>
      
       {mobileOpen && (
-        <div 
+        <button
+          type="button"
+          aria-label={t('closeMenu', 'Close menu')}
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden"
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden cursor-default"
         />
       )}
 
@@ -125,7 +131,7 @@ export default function AdminSidebar({
         <div className="shrink-0 p-3 border-t border-slate-100 space-y-1">
           <button
             type="button"
-            onClick={handleLogout}
+            onClick={() => void handleLogout()}
             className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4 shrink-0" />

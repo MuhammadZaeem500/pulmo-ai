@@ -1,5 +1,6 @@
 "use client";
 
+import { activateOnKey } from '@/lib/a11y';
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, Loader2, Trash2 } from "lucide-react";
@@ -190,7 +191,7 @@ export default function PortalNotificationBell({
             {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={handleMarkAllAsRead}
+                onClick={() => void handleMarkAllAsRead()}
                 className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
@@ -210,10 +211,10 @@ export default function PortalNotificationBell({
               </div>
             ) : (
               notifications.map((item) => (
-                <div
+                <div role="button" tabIndex={0} onKeyDown={activateOnKey}
                   key={item.id}
                   onClick={() => {
-                    if (!item.read) handleMarkAsRead(item.id);
+                    if (!item.read) void handleMarkAsRead(item.id);
                   }}
                   className={`group flex items-start gap-2.5 px-4 py-3 transition-colors cursor-pointer ${
                     item.read ? "bg-white hover:bg-slate-50" : "bg-blue-50/40 hover:bg-blue-50/70"
@@ -239,7 +240,7 @@ export default function PortalNotificationBell({
                   </div>
                   <button
                     type="button"
-                    onClick={(e) => handleDelete(item.id, e)}
+                    onClick={(e) => void handleDelete(item.id, e)}
                     aria-label={t("deleteNotification", "Delete notification")}
                     className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-all cursor-pointer"
                   >

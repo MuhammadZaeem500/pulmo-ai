@@ -1,7 +1,7 @@
 'use client';
 
+import { getSpeechRecognitionConstructor, SpeechRecognitionLike, SpeechRecognitionEventLike, SpeechRecognitionErrorEventLike } from '@/lib/speech-recognition';
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { synthesizeSpeech } from '@/services/voice.service';
 
 export type VoiceMode = 'idle' | 'listening' | 'thinking' | 'speaking' | 'paused' | 'error';
 
@@ -30,7 +30,6 @@ interface ChatbotVoiceModeState {
  */
 export function useChatbotVoiceMode({
   onUserTranscript,
-  onAssistantResponseText,
   enabled = true,
 }: UseChatbotVoiceModeOptions): ChatbotVoiceModeState {
   const [isVoiceModeActive, setIsVoiceModeActive] = useState(false);
@@ -41,7 +40,7 @@ export function useChatbotVoiceMode({
   const [error, setError] = useState<string | null>(null);
 
   // References for managing recognition and audio
-  const recognitionRef = useRef<any | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stateRef = useRef<VoiceMode>('idle');
   const isVoiceModeActiveRef = useRef(false);
@@ -62,7 +61,7 @@ export function useChatbotVoiceMode({
     if (!enabled || typeof window === 'undefined') return;
 
     const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      getSpeechRecognitionConstructor();
 
     if (!SpeechRecognition) {
       console.warn('Speech recognition not available in this browser');
@@ -78,7 +77,7 @@ export function useChatbotVoiceMode({
       setError(null);
     };
 
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event: SpeechRecognitionEventLike) => {
       let interim = '';
       let isFinal = false;
 
@@ -103,7 +102,7 @@ export function useChatbotVoiceMode({
       }
     };
 
-    recognition.onerror = (event: any) => {
+    recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
       console.error('Speech recognition error:', event.error);
       setError(`Speech error: ${event.error}`);
       setCurrentState('error');
@@ -117,7 +116,7 @@ export function useChatbotVoiceMode({
       }, 2000);
     };
 
-    recognition.onend = async () => {
+    recognition.onend = () => { void (async () => {
       // If we have a final transcript, submit it
       if (finalTranscriptRef.current.trim()) {
         const transcript = finalTranscriptRef.current.trim();
@@ -155,7 +154,7 @@ export function useChatbotVoiceMode({
           }, 2000);
         }
       }
-    };
+    })(); };
 
     recognitionRef.current = recognition;
 
@@ -250,76 +249,6 @@ export function useChatbotVoiceMode({
       }
     }
   }, [isAssistantSpeaking]);
-
-  // Auto-play assistant response when available
-  const playAssistantResponse = useCallback(
-    async (assistantText: string) => {
-      if (!isVoiceModeActiveRef.current || isMuted || !assistantText.trim()) {
-        return;
-      }
-
-      try {
-        setCurrentState('speaking');
-        setIsAssistantSpeaking(true);
-
-        // Get audio blob from TTS
-        const audioBlob = await synthesizeSpeech(assistantText);
-
-        if (!audioRef.current) {
-          audioRef.current = new Audio();
-        }
-
-        const audio = audioRef.current;
-        const audioUrl = URL.createObjectURL(audioBlob);
-        audio.src = audioUrl;
-
-        return new Promise<void>((resolve) => {
-          audio.onended = () => {
-            URL.revokeObjectURL(audioUrl);
-            setIsAssistantSpeaking(false);
-
-            // Auto-resume listening if voice mode still active
-            if (isVoiceModeActiveRef.current && stateRef.current === 'speaking') {
-              setCurrentState('listening');
-
-              // Resume recognition
-              if (recognitionRef.current) {
-                try {
-                  recognitionRef.current.start();
-                } catch (e) {
-                  console.error('Error resuming recognition after TTS:', e);
-                }
-              }
-            }
-
-            resolve();
-          };
-
-          audio.onerror = (err) => {
-            console.error('Audio playback error:', err);
-            URL.revokeObjectURL(audioUrl);
-            setIsAssistantSpeaking(false);
-            setCurrentState('listening');
-            resolve();
-          };
-
-          // Try to play, handling autoplay restrictions
-          audio.play().catch((err) => {
-            console.error('Autoplay blocked:', err);
-            setIsAssistantSpeaking(false);
-            setCurrentState('listening');
-            resolve();
-          });
-        });
-      } catch (err) {
-        console.error('TTS synthesis error:', err);
-        setIsAssistantSpeaking(false);
-        setError('Could not play audio response');
-        setCurrentState('error');
-      }
-    },
-    [isMuted]
-  );
 
   return {
     isVoiceModeActive,

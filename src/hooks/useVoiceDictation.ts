@@ -1,5 +1,6 @@
 'use client';
 
+import { getSpeechRecognitionConstructor, SpeechRecognitionLike, SpeechRecognitionEventLike, SpeechRecognitionErrorEventLike } from '@/lib/speech-recognition';
 import { useState, useCallback, useRef } from 'react';
 import { transcribeVoice } from '@/services/voice.service';
 
@@ -30,7 +31,7 @@ export function useVoiceDictation({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   const startListening = useCallback(async () => {
     if (!enabled) return;
@@ -46,8 +47,7 @@ export function useVoiceDictation({
     try {
       // Use Web Speech API for real-time interim transcription
       const SpeechRecognition =
-        (window as any).SpeechRecognition ||
-        (window as any).webkitSpeechRecognition;
+        getSpeechRecognitionConstructor();
 
       if (!SpeechRecognition) {
         // Fallback to MediaRecorder + backend transcription
@@ -83,7 +83,7 @@ export function useVoiceDictation({
             }));
 
             onTranscriptUpdate?.(transcript);
-          } catch (err) {
+          } catch {
             setState((prev) => ({
               ...prev,
               error: 'Transcription failed. Please try again.',
@@ -109,7 +109,7 @@ export function useVoiceDictation({
 
       let finalTranscript = '';
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event: SpeechRecognitionEventLike) => {
         let interimTranscript = '';
 
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -131,7 +131,7 @@ export function useVoiceDictation({
         onTranscriptUpdate?.(finalTranscript + interimTranscript);
       };
 
-      recognition.onerror = (event: any) => {
+      recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
         setState((prev) => ({
           ...prev,
           error: `Speech recognition error: ${event.error}`,
@@ -148,7 +148,7 @@ export function useVoiceDictation({
       };
 
       recognition.start();
-    } catch (err) {
+    } catch {
       setState((prev) => ({
         ...prev,
         error: 'Microphone access denied. Please check permissions.',

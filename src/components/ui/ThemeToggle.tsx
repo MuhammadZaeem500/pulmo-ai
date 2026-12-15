@@ -1,16 +1,15 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '@/components/providers/ThemeProvider';
 
+const subscribeToNothing = () => () => {};
+
 export function ThemeToggle() {
   const { isDark, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // False during SSR and hydration, true on the client afterwards.
+  const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
 
   if (!mounted) {
     return (

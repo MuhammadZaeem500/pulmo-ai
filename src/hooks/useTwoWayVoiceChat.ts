@@ -1,5 +1,6 @@
 'use client';
 
+import { getSpeechRecognitionConstructor, SpeechRecognitionLike, SpeechRecognitionEventLike, SpeechRecognitionErrorEventLike } from '@/lib/speech-recognition';
 import { useState, useCallback, useRef } from 'react';
 import { transcribeVoice, synthesizeSpeech } from '@/services/voice.service';
 
@@ -22,7 +23,6 @@ interface TwoWayVoiceChatState {
 
 export function useTwoWayVoiceChat({
   onUserMessage,
-  onAssistantResponse,
   enabled = true,
 }: UseTwoWayVoiceChatProps) {
   const [state, setState] = useState<TwoWayVoiceChatState>({
@@ -36,9 +36,15 @@ export function useTwoWayVoiceChat({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const isVoiceChatActiveRef = useRef(false);
+
+  const resumeListening = useCallback(() => {
+    if (recognitionRef.current) {
+      recognitionRef.current.start();
+    }
+  }, []);
 
   const speakText = useCallback(
     async (text: string, langCode: string = 'en') => {
@@ -109,14 +115,8 @@ export function useTwoWayVoiceChat({
         }
       }
     },
-    [state.isMuted],
+    [state.isMuted, resumeListening],
   );
-
-  const resumeListening = useCallback(() => {
-    if (recognitionRef.current) {
-      recognitionRef.current.start();
-    }
-  }, []);
 
   const startVoiceChat = useCallback(async () => {
     if (!enabled) return;
@@ -132,8 +132,7 @@ export function useTwoWayVoiceChat({
 
     try {
       const SpeechRecognition =
-        (window as any).SpeechRecognition ||
-        (window as any).webkitSpeechRecognition;
+        getSpeechRecognitionConstructor();
 
       if (!SpeechRecognition) {
         // Fallback to MediaRecorder
@@ -168,7 +167,7 @@ export function useTwoWayVoiceChat({
             }));
 
             onUserMessage?.(transcript);
-          } catch (err) {
+          } catch {
             setState((prev) => ({
               ...prev,
               error: 'Transcription failed',
@@ -195,7 +194,7 @@ export function useTwoWayVoiceChat({
       recognition.interimResults = false;
       recognition.lang = 'en-US';
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event: SpeechRecognitionEventLike) => {
         let transcript = '';
 
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -215,7 +214,7 @@ export function useTwoWayVoiceChat({
         }
       };
 
-      recognition.onerror = (event: any) => {
+      recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
         if (!isVoiceChatActiveRef.current) return;
 
         setState((prev) => ({
@@ -243,7 +242,7 @@ export function useTwoWayVoiceChat({
       };
 
       recognition.start();
-    } catch (err) {
+    } catch {
       isVoiceChatActiveRef.current = false;
 
       setState((prev) => ({
@@ -253,7 +252,7 @@ export function useTwoWayVoiceChat({
         isVoiceChatActive: false,
       }));
     }
-  }, [enabled, onUserMessage]);
+  }, [enabled, onUserMessage, resumeListening]);
 
   const stopVoiceChat = useCallback(() => {
     isVoiceChatActiveRef.current = false;
@@ -301,7 +300,7 @@ export function useTwoWayVoiceChat({
 
     setState((prev) => ({ ...prev, currentState: 'listening' }));
     resumeListening();
-  }, []);
+  }, [resumeListening]);
 
   return {
     ...state,

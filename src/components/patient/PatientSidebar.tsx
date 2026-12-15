@@ -60,17 +60,23 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
   ];
 
   const handleLogout = async () => {
-    await authService.logout();
-    router.push("/auth/patient/sign-in");
+    try {
+      await authService.logout();
+      router.push("/auth/patient/sign-in");
+    } catch (err) {
+      console.error("Logout failed", err);
+    }
   };
 
   return (
     <>
       {/* Mobile Backdrop */}
       {mobileOpen && (
-        <div
+        <button
+          type="button"
+          aria-label={t('closeMenu', 'Close menu')}
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden"
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden cursor-default"
         />
       )}
 
@@ -141,7 +147,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
         {/* Footer Actions (Logout & Desktop Collapse Toggle) */}
         <div className="p-3 sm:p-4 border-t border-white/10 space-y-2">
           <button
-            onClick={handleLogout}
+            onClick={() => void handleLogout()}
             title={isCollapsed ? t("logout", "Logout") : ""}
             className="w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-white/80 hover:bg-white/10 hover:text-white transition-all cursor-pointer"
           >

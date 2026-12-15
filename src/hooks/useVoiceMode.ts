@@ -9,7 +9,7 @@ interface UseVoiceModeOptions {
   onAssistantResponse: (text: string) => Promise<string | null>;
 }
 
-export function useVoiceMode({ onUserMessage, onAssistantResponse }: UseVoiceModeOptions) {
+export function useVoiceMode({ onUserMessage }: UseVoiceModeOptions) {
   const [isActive, setIsActive] = useState(false);
   const [currentState, setCurrentState] = useState<VoiceMode>('paused');
   const [liveTranscript, setLiveTranscript] = useState('');

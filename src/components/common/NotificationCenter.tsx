@@ -1,5 +1,6 @@
 "use client";
 
+import { activateOnKey } from '@/lib/a11y';
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Loader2, Trash2 } from "lucide-react";
@@ -8,7 +9,6 @@ import { useLocale } from "@/components/providers/LocaleProvider";
 import {
   notificationService,
   type NotificationItem,
-  type PaginatedNotifications,
 } from "@/services/notification.service";
 
 const CATEGORY_TABS: { key: string; category?: string; unreadOnly?: boolean }[] = [
@@ -85,7 +85,11 @@ export default function NotificationCenter({
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      await fetchNotifications();
+      try {
+        await fetchNotifications();
+      } catch (err) {
+        console.error("Failed to load notifications", err);
+      }
     };
     void load();
     if (!pollIntervalMs) return () => { cancelled = true; };
@@ -204,7 +208,7 @@ export default function NotificationCenter({
             {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={markAllAsRead}
+                onClick={() => void markAllAsRead()}
                 className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
                 aria-label={t("markAllRead", "Mark all read")}
               >
@@ -266,7 +270,7 @@ export default function NotificationCenter({
               </div>
             ) : (
               filtered.map((item) => (
-                <div
+                <div role="button" tabIndex={0} onKeyDown={activateOnKey}
                   key={item.id}
                   onClick={(e) => handleItemClick(item, e)}
                   className={`flex items-start gap-2.5 px-4 py-3 transition-colors cursor-pointer ${
@@ -318,7 +322,7 @@ export default function NotificationCenter({
                   </div>
                   <button
                     type="button"
-                    onClick={(e) => handleDelete(item.id, e)}
+                    onClick={(e) => void handleDelete(item.id, e)}
                     aria-label={t("notifDelete", "Delete notification")}
                     className="opacity-0 group-hover:opacity-100 p-1 rounded-lg text-slate-400 hover:text-rose-600 transition-all cursor-pointer"
                   >

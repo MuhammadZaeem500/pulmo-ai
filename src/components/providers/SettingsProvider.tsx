@@ -60,65 +60,69 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const loadPreferencesInternal = useCallback(async () => {
-    // Preferences are patient-scoped and require auth. Skip the request when
-    // no token exists (e.g. public pages or a signed-out session) so we never
-    // fire an unauthenticated call that returns 401.
-    if (!hasAuthToken()) {
-      setLoading(false);
-      return;
-    }
+    try {
+      // Preferences are patient-scoped and require auth. Skip the request when
+      // no token exists (e.g. public pages or a signed-out session) so we never
+      // fire an unauthenticated call that returns 401.
+      if (!hasAuthToken()) {
+        setLoading(false);
+        return;
+      }
 
-    setLoading(true);
-    setError(null);
-    let retries = 3;
+      setLoading(true);
+      setError(null);
+      let retries = 3;
 
-    while (retries > 0) {
-      try {
-        const prefs = await settingsService.getPreferences();
-        if (prefs) {
-          setPreferences({
-            emailNotifications: prefs.emailNotifications ?? true,
-            appointmentReminders: prefs.appointmentReminders ?? true,
-            healthTips: prefs.healthTips ?? false,
-            language: prefs.language ?? "English",
-            timeZone: prefs.timeZone ?? "UTC",
-            darkMode: Boolean(prefs.darkMode),
-            theme: prefs.theme ?? "light",
-          });
-        }
-        setError(null);
-        break;
-      } catch (err: unknown) {
-        const errorObj = err as { message?: string; statusCode?: number };
-
-        // A 401/403 means the token is missing, expired or invalid. Retrying
-        // immediately cannot fix that, so surface it once instead of spamming.
-        if (errorObj.statusCode === 401 || errorObj.statusCode === 403) {
-          setError(errorObj.message || "Failed to load preferences");
+      while (retries > 0) {
+        try {
+          const prefs = await settingsService.getPreferences();
+          if (prefs) {
+            setPreferences({
+              emailNotifications: prefs.emailNotifications ?? true,
+              appointmentReminders: prefs.appointmentReminders ?? true,
+              healthTips: prefs.healthTips ?? false,
+              language: prefs.language ?? "English",
+              timeZone: prefs.timeZone ?? "UTC",
+              darkMode: Boolean(prefs.darkMode),
+              theme: prefs.theme ?? "light",
+            });
+          }
+          setError(null);
           break;
-        }
+        } catch (err: unknown) {
+          const errorObj = err as { message?: string; statusCode?: number };
 
-        retries--;
-        console.error(`Failed to load preferences (${retries} retries left):`, errorObj);
-        if (retries === 0) {
-          setError(errorObj?.message || "Failed to load preferences");
-          console.error("Failed to load preferences after 3 attempts", errorObj);
-        } else {
-          await new Promise((resolve) => setTimeout(resolve, 1000));
+          // A 401/403 means the token is missing, expired or invalid. Retrying
+          // immediately cannot fix that, so surface it once instead of spamming.
+          if (errorObj.statusCode === 401 || errorObj.statusCode === 403) {
+            setError(errorObj.message || "Failed to load preferences");
+            break;
+          }
+
+          retries--;
+          console.error(`Failed to load preferences (${retries} retries left):`, errorObj);
+          if (retries === 0) {
+            setError(errorObj?.message || "Failed to load preferences");
+            console.error("Failed to load preferences after 3 attempts", errorObj);
+          } else {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+          }
         }
       }
+      setLoading(false);
+    } catch (err) {
+      console.error("Failed to load preferences", err);
     }
-    setLoading(false);
   }, []);
 
   // Load preferences on mount
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Initial mount data hydration is required
-    loadPreferencesInternal();
+    void loadPreferencesInternal();
     
     // Set up polling for real-time updates (every 60 seconds)
     const pollInterval = setInterval(() => {
-      loadPreferencesInternal();
+      void loadPreferencesInternal();
     }, 60000);
 
     return () => clearInterval(pollInterval);

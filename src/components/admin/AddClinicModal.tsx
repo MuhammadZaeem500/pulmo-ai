@@ -44,10 +44,10 @@ export default function AddClinicModal({ isOpen, onClose, onAddClinic }: AddClin
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
+            <label htmlFor="clinic-hospital-name-input" className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
               {t("clinicHospitalNameLabel", "Clinic / Hospital Name")}
             </label>
-            <input
+            <input id="clinic-hospital-name-input"
               type="text"
               required
               placeholder={t("clinicNamePlaceholder", "e.g. Metro Pulmonary Center")}
@@ -58,10 +58,10 @@ export default function AddClinicModal({ isOpen, onClose, onAddClinic }: AddClin
           </div>
 
           <div>
-            <label className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
+            <label htmlFor="location-city-state-input" className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
               {t("locationCityStateLabel", "Location (City, State)")}
             </label>
-            <input
+            <input id="location-city-state-input"
               type="text"
               required
               placeholder={t("locationPlaceholder", "e.g. Boston, MA")}
@@ -72,10 +72,10 @@ export default function AddClinicModal({ isOpen, onClose, onAddClinic }: AddClin
           </div>
 
           <div>
-            <label className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
+            <label htmlFor="phone-number-input" className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
               {t("phoneNumberLabel", "Phone Number")}
             </label>
-            <input
+            <input id="phone-number-input"
               type="text"
               required
               placeholder="+1 (555) 000-0000"
@@ -86,10 +86,10 @@ export default function AddClinicModal({ isOpen, onClose, onAddClinic }: AddClin
           </div>
 
           <div>
-            <label className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
+            <label htmlFor="specialist-count-input" className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
               {t("specialistCountLabel", "Specialist Count")}
             </label>
-            <input
+            <input id="specialist-count-input"
               type="number"
               required
               placeholder={t("specialistCountPlaceholder", "e.g. 10")}
@@ -100,10 +100,10 @@ export default function AddClinicModal({ isOpen, onClose, onAddClinic }: AddClin
           </div>
 
           <div>
-            <label className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
+            <label htmlFor="facility-type-input" className="block text-[11px] mb-1.5 text-slate-700 font-bold uppercase tracking-wider">
               {t("facilityTypeLabel", "Facility Type")}
             </label>
-            <select
+            <select id="facility-type-input"
               value={newClinic.type}
               onChange={(e) => setNewClinic({ ...newClinic, type: e.target.value })}
               className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"

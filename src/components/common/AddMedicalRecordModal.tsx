@@ -114,13 +114,13 @@ function AddMedicalRecordModalBody({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4 text-left">
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3.5 sm:space-y-4 text-left">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div>
-              <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
+              <label htmlFor="primary-symptom-input" className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
                 {t("primarySymptomLabel", "Primary Symptom *")}
               </label>
-              <input
+              <input id="primary-symptom-input"
                 type="text"
                 required
                 value={formData.primarySymptom}
@@ -131,15 +131,15 @@ function AddMedicalRecordModalBody({
             </div>
 
             <div>
-              <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
+              <label htmlFor="duration-days-input" className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
                 {t("durationDaysLabel", "Duration (Days) *")}
               </label>
-              <input
+              <input id="duration-days-input"
                 type="number"
                 required
                 min={1}
                 value={formData.durationInDays}
-                onChange={(e) => setFormData({ ...formData, durationInDays: parseInt(e.target.value) || 1 })}
+                onChange={(e) => setFormData({ ...formData, durationInDays: Number.parseInt(e.target.value, 10) || 1 })}
                 className="w-full px-3.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-950 focus:outline-none focus:border-[#2F80ED] bg-slate-50/50"
               />
             </div>
@@ -147,10 +147,10 @@ function AddMedicalRecordModalBody({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div>
-              <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
+              <label htmlFor="diagnosis-input" className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
                 {t("diagnosis", "Diagnosis")}
               </label>
-              <input
+              <input id="diagnosis-input"
                 type="text"
                 value={formData.diagnosis}
                 onChange={(e) => setFormData({ ...formData, diagnosis: e.target.value })}
@@ -160,10 +160,10 @@ function AddMedicalRecordModalBody({
             </div>
 
             <div>
-              <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
+              <label htmlFor="urgency-level-input" className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
                 {t("urgencyLevel", "Urgency Level")}
               </label>
-              <select
+              <select id="urgency-level-input"
                 value={formData.urgencyLevel}
                 onChange={(e) => setFormData({ ...formData, urgencyLevel: e.target.value })}
                 className="w-full px-3.5 sm:px-4 py-2 sm:py-2.5 border border-gray-200 rounded-xl text-xs sm:text-sm text-gray-950 bg-slate-50/50 focus:outline-none focus:border-[#2F80ED]"
@@ -177,10 +177,10 @@ function AddMedicalRecordModalBody({
           </div>
 
           <div>
-            <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
+            <label htmlFor="symptoms-discussed-input" className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
               {t("symptomsDiscussed", "Symptoms Discussed")}
             </label>
-            <input
+            <input id="symptoms-discussed-input"
               type="text"
               value={formData.symptomsDiscussed}
               onChange={(e) => setFormData({ ...formData, symptomsDiscussed: e.target.value })}
@@ -190,10 +190,10 @@ function AddMedicalRecordModalBody({
           </div>
 
           <div>
-            <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
+            <label htmlFor="recommendations-input" className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
               {t("recommendations", "Recommendations")}
             </label>
-            <textarea
+            <textarea id="recommendations-input"
               rows={2}
               value={formData.recommendations}
               onChange={(e) => setFormData({ ...formData, recommendations: e.target.value })}
@@ -203,10 +203,10 @@ function AddMedicalRecordModalBody({
           </div>
 
           <div>
-            <label className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
+            <label htmlFor="medical-history-notes-input" className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">
               {t("medicalHistoryNotes", "Medical History / Notes")}
             </label>
-            <textarea
+            <textarea id="medical-history-notes-input"
               rows={2}
               value={formData.medicalHistory}
               onChange={(e) => setFormData({ ...formData, medicalHistory: e.target.value })}

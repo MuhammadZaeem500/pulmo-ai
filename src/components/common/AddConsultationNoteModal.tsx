@@ -108,11 +108,11 @@ function AddConsultationNoteModalBody({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           {!noteToEdit && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Select Patient</label>
-              <select
+              <label htmlFor="select-patient-input" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Select Patient</label>
+              <select id="select-patient-input"
                 required
                 value={formData.patientId}
                 onChange={(e) => setFormData({ ...formData, patientId: e.target.value })}
@@ -130,8 +130,8 @@ function AddConsultationNoteModalBody({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Diagnosis / Title</label>
-              <input
+              <label htmlFor="diagnosis-title-input" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Diagnosis / Title</label>
+              <input id="diagnosis-title-input"
                 type="text"
                 required
                 value={formData.diagnosis}
@@ -141,8 +141,8 @@ function AddConsultationNoteModalBody({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Status / Urgency</label>
-              <select
+              <label htmlFor="status-urgency-input" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Status / Urgency</label>
+              <select id="status-urgency-input"
                 value={formData.urgency}
                 onChange={(e) => setFormData({ ...formData, urgency: e.target.value })}
                 className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm text-slate-700 bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -156,8 +156,8 @@ function AddConsultationNoteModalBody({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Primary Symptom</label>
-            <input
+            <label htmlFor="primary-symptom-input" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Primary Symptom</label>
+            <input id="primary-symptom-input"
               type="text"
               required
               value={formData.primarySymptom}
@@ -168,8 +168,8 @@ function AddConsultationNoteModalBody({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Detailed Examination Notes</label>
-            <textarea
+            <label htmlFor="detailed-examination-notes-input" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Detailed Examination Notes</label>
+            <textarea id="detailed-examination-notes-input"
               rows={3}
               value={formData.medicalHistory}
               onChange={(e) => setFormData({ ...formData, medicalHistory: e.target.value })}

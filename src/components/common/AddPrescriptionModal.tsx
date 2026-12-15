@@ -82,10 +82,10 @@ export default function AddPrescriptionModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Select Patient</label>
-            <select
+            <label htmlFor="select-patient-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Select Patient</label>
+            <select id="select-patient-input"
               required
               value={formData.patientId}
               onChange={(e) => setFormData({ ...formData, patientId: e.target.value })}
@@ -101,8 +101,8 @@ export default function AddPrescriptionModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Medication Name</label>
-            <input
+            <label htmlFor="medication-name-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Medication Name</label>
+            <input id="medication-name-input"
               type="text"
               required
               value={formData.medicationName}
@@ -114,8 +114,8 @@ export default function AddPrescriptionModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Dosage</label>
-              <input
+              <label htmlFor="dosage-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Dosage</label>
+              <input id="dosage-input"
                 type="text"
                 required
                 value={formData.dosage}
@@ -125,8 +125,8 @@ export default function AddPrescriptionModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Frequency</label>
-              <input
+              <label htmlFor="frequency-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Frequency</label>
+              <input id="frequency-input"
                 type="text"
                 required
                 value={formData.frequency}
@@ -136,8 +136,8 @@ export default function AddPrescriptionModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Duration</label>
-              <input
+              <label htmlFor="duration-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Duration</label>
+              <input id="duration-input"
                 type="text"
                 required
                 value={formData.duration}
@@ -149,8 +149,8 @@ export default function AddPrescriptionModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Instructions / Doctor Note</label>
-            <textarea
+            <label htmlFor="instructions-doctor-note-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Instructions / Doctor Note</label>
+            <textarea id="instructions-doctor-note-input"
               rows={3}
               value={formData.instructions}
               onChange={(e) => setFormData({ ...formData, instructions: e.target.value })}

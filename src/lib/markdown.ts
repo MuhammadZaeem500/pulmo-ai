@@ -29,22 +29,22 @@ export function parseMarkdown(text: string): ParsedNode[] {
     }
 
     // Check for list items starting with - or *
-    const listMatch = trimmed.match(/^[-*]\s+(.*)$/);
+    const listMatch = trimmed.match(/^[-*]\s(.*)$/);
     if (listMatch) {
       if (currentParagraph.length > 0) {
         nodes.push({ type: 'paragraph', items: currentParagraph });
         currentParagraph = [];
       }
 
-      const content = listMatch[1];
+      const content = listMatch[1].trimStart();
       // Check for bold label followed by colon (e.g., "**Doctor:** Dr. Name")
-      const labelMatch = content.match(/^\*\*([^*]+)\*\*:\s*(.*)$/);
+      const labelMatch = content.match(/^\*\*([^*]+)\*\*:(.*)$/);
 
       if (labelMatch) {
         nodes.push({
           type: 'list-item',
           label: labelMatch[1],
-          value: labelMatch[2],
+          value: labelMatch[2].trimStart(),
         });
       } else {
         // Just a regular list item

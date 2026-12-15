@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import { activateOnKey } from '@/lib/a11y';
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Loader2, Trash2 } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -54,18 +55,19 @@ export default function NotificationsView({
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [openTab, setOpenTab] = useState<string>("tabAll");
   const [loading, setLoading] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
   const activeTab = tabs.find((tab) => tab.key === openTab);
 
   const load = useCallback(async () => {
     if (!baseUrl) return;
+    const tab = tabs.find((item) => item.key === openTab);
     setLoading(true);
     try {
       const next: PaginatedNotifications = await notificationService.list(baseUrl, {
-        unreadOnly: activeTab?.key === "tabUnread",
-        category: activeTab?.category || undefined,
+        unreadOnly: tab?.key === "tabUnread",
+        category: tab?.category || undefined,
         page: 1,
         limit: 100,
       });
@@ -75,10 +77,12 @@ export default function NotificationsView({
     } finally {
       setLoading(false);
     }
-  }, [baseUrl, activeTab?.category, activeTab?.key]);
+  }, [baseUrl, openTab, tabs]);
 
   useEffect(() => {
     let cancelled = false;
+    // Data fetch on mount and tab change; the loading flag is set synchronously by design.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
     const timer = setInterval(() => void (cancelled || load()), 30000);
     return () => {
@@ -98,14 +102,6 @@ export default function NotificationsView({
     }
   };
 
-  const markAllAsRead = async () => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, isRead: true })));
-    try {
-      await notificationService.markAllAsRead(baseUrl);
-    } catch {
-      // Optimistic update already applied.
-    }
-  };
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -194,7 +190,7 @@ export default function NotificationsView({
           </div>
         ) : (
           filtered.map((item) => (
-            <div
+            <div role="button" tabIndex={0} onKeyDown={activateOnKey}
               key={item.id}
               onClick={(e) => {
                 e.stopPropagation();
@@ -267,7 +263,7 @@ export default function NotificationsView({
                   )}
                   <button
                     type="button"
-                    onClick={(e) => handleDelete(item.id, e)}
+                    onClick={(e) => void handleDelete(item.id, e)}
                     aria-label={t("notifDelete", "Delete notification")}
                     className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-slate-50 transition-colors cursor-pointer"
                     title={t("delete", "Delete")}

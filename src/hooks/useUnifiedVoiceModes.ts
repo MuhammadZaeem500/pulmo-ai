@@ -1,3 +1,4 @@
+import { getSpeechRecognitionConstructor, SpeechRecognitionLike, SpeechRecognitionEventLike, SpeechRecognitionErrorEventLike } from '@/lib/speech-recognition';
 import { useState, useCallback, useRef, useEffect } from 'react';
 
 export interface DictationState {
@@ -63,7 +64,7 @@ export function useUnifiedVoiceModes(props: UseUnifiedVoiceModesProps = {}) {
   const [activeMode, setActiveMode] = useState<'none' | 'dictation' | 'voice-to-text' | 'two-way'>('none');
 
   // Refs for speech recognition
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
@@ -71,7 +72,7 @@ export function useUnifiedVoiceModes(props: UseUnifiedVoiceModesProps = {}) {
   // Initialize speech recognition
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      const SpeechRecognition = getSpeechRecognitionConstructor();
       if (SpeechRecognition) {
         recognitionRef.current = new SpeechRecognition();
       }
@@ -94,7 +95,7 @@ export function useUnifiedVoiceModes(props: UseUnifiedVoiceModesProps = {}) {
           setDictationState((prev) => ({ ...prev, isListening: true }));
         };
 
-        recognitionRef.current.onresult = (event: any) => {
+        recognitionRef.current.onresult = (event: SpeechRecognitionEventLike) => {
           let interim = '';
           let final = '';
 
@@ -114,7 +115,7 @@ export function useUnifiedVoiceModes(props: UseUnifiedVoiceModesProps = {}) {
           }));
         };
 
-        recognitionRef.current.onerror = (event: any) => {
+        recognitionRef.current.onerror = (event: SpeechRecognitionErrorEventLike) => {
           setDictationState((prev) => ({
             ...prev,
             error: event.error || 'Microphone error',
@@ -188,7 +189,7 @@ export function useUnifiedVoiceModes(props: UseUnifiedVoiceModesProps = {}) {
         audioChunksRef.current.push(event.data);
       };
 
-      mediaRecorder.onerror = (event: any) => {
+      mediaRecorder.onerror = (event: SpeechRecognitionErrorEventLike) => {
         setVoiceToTextState((prev) => ({
           ...prev,
           error: event.error || 'Recording error',
@@ -204,7 +205,7 @@ export function useUnifiedVoiceModes(props: UseUnifiedVoiceModesProps = {}) {
           setVoiceToTextState((prev) => ({ ...prev, isRecording: true }));
         };
 
-        recognitionRef.current.onresult = (event: any) => {
+        recognitionRef.current.onresult = (event: SpeechRecognitionEventLike) => {
           let final = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
             if (event.results[i].isFinal) {
@@ -217,7 +218,7 @@ export function useUnifiedVoiceModes(props: UseUnifiedVoiceModesProps = {}) {
           }));
         };
 
-        recognitionRef.current.onerror = (event: any) => {
+        recognitionRef.current.onerror = (event: SpeechRecognitionErrorEventLike) => {
           setVoiceToTextState((prev) => ({
             ...prev,
             error: event.error || 'Microphone error',
@@ -299,7 +300,7 @@ export function useUnifiedVoiceModes(props: UseUnifiedVoiceModesProps = {}) {
           setTwoWayState((prev) => ({ ...prev, currentState: 'listening' }));
         };
 
-        recognitionRef.current.onresult = async (event: any) => {
+        recognitionRef.current.onresult = (event: SpeechRecognitionEventLike) => { void (async () => {
           let final = '';
           for (let i = event.resultIndex; i < event.results.length; i++) {
             if (event.results[i].isFinal) {
@@ -318,9 +319,9 @@ export function useUnifiedVoiceModes(props: UseUnifiedVoiceModesProps = {}) {
               await props.onTwoWayUserMessage(final);
             }
           }
-        };
+        })(); };
 
-        recognitionRef.current.onerror = (event: any) => {
+        recognitionRef.current.onerror = (event: SpeechRecognitionErrorEventLike) => {
           setTwoWayState((prev) => ({
             ...prev,
             error: event.error || 'Microphone error',

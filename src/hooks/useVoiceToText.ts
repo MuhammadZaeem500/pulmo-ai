@@ -1,5 +1,6 @@
 'use client';
 
+import { getSpeechRecognitionConstructor, SpeechRecognitionLike, SpeechRecognitionEventLike, SpeechRecognitionErrorEventLike } from '@/lib/speech-recognition';
 import { useState, useCallback, useRef } from 'react';
 import { transcribeVoice } from '@/services/voice.service';
 
@@ -28,7 +29,7 @@ export function useVoiceToText({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   const startRecording = useCallback(async () => {
     if (!enabled) return;
@@ -42,8 +43,7 @@ export function useVoiceToText({
 
     try {
       const SpeechRecognition =
-        (window as any).SpeechRecognition ||
-        (window as any).webkitSpeechRecognition;
+        getSpeechRecognitionConstructor();
 
       if (!SpeechRecognition) {
         // Fallback to MediaRecorder
@@ -78,7 +78,7 @@ export function useVoiceToText({
             }));
 
             onMessageReady?.(transcript);
-          } catch (err) {
+          } catch {
             setState((prev) => ({
               ...prev,
               error: 'Failed to transcribe. Please try again.',
@@ -102,7 +102,7 @@ export function useVoiceToText({
       recognition.interimResults = false;
       recognition.lang = 'en-US';
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event: SpeechRecognitionEventLike) => {
         let transcript = '';
 
         for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -122,7 +122,7 @@ export function useVoiceToText({
         }
       };
 
-      recognition.onerror = (event: any) => {
+      recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
         setState((prev) => ({
           ...prev,
           error: `Error: ${event.error}`,
@@ -138,7 +138,7 @@ export function useVoiceToText({
       };
 
       recognition.start();
-    } catch (err) {
+    } catch {
       setState((prev) => ({
         ...prev,
         error: 'Microphone access denied.',

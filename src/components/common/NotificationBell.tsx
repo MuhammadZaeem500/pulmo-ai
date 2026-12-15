@@ -153,7 +153,7 @@ export default function NotificationBell({
       };
     }
 
-    const timer = setInterval(load, pollIntervalMs);
+    const timer = setInterval(() => void load(), pollIntervalMs);
     return () => {
       cancelled = true;
       clearInterval(timer);
@@ -223,7 +223,7 @@ export default function NotificationBell({
         type="button"
         onClick={() => {
           setOpen((prev) => !prev);
-          fetchNotifications();
+          void fetchNotifications();
         }}
         aria-label={t("notificationsTitle", "Notifications")}
         className="relative flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200/80 bg-white text-slate-600 shadow-xs transition hover:bg-slate-50"
@@ -255,7 +255,7 @@ export default function NotificationBell({
             {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={markAllAsRead}
+                onClick={() => void markAllAsRead()}
                 className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
@@ -278,7 +278,7 @@ export default function NotificationBell({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => !item.read && markAsRead(item.id)}
+                  onClick={() => void (!item.read && markAsRead(item.id))}
                   className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-slate-50 ${
                     !item.read ? "bg-blue-50/40" : "bg-white"
                   }`}

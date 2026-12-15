@@ -84,21 +84,25 @@ export default function ChatWorkspace({
     let active = true;
 
     const fetchMsgs = async (initial = false) => {
-      if (initial) {
-        await Promise.resolve();
-        if (active) setLoadingMessages(true);
-      }
       try {
-        const list = await doctorChatService.getMessages(selectedPeerId);
-        if (active) setMessages(list);
-      } catch (err) {
-        // Background polling stays quiet; only the first load reports failure.
         if (initial) {
-          console.error("Failed to load messages:", err);
-          if (active) toast.fromError(err, "failedLoadMessages", "Couldn't load messages.");
+          await Promise.resolve();
+          if (active) setLoadingMessages(true);
         }
-      } finally {
-        if (initial && active) setLoadingMessages(false);
+        try {
+          const list = await doctorChatService.getMessages(selectedPeerId);
+          if (active) setMessages(list);
+        } catch (err) {
+          // Background polling stays quiet; only the first load reports failure.
+          if (initial) {
+            console.error("Failed to load messages:", err);
+            if (active) toast.fromError(err, "failedLoadMessages", "Couldn't load messages.");
+          }
+        } finally {
+          if (initial && active) setLoadingMessages(false);
+        }
+      } catch (err) {
+        toast.fromError(err, "failedLoadChatHistory", "Couldn't load your chat history.");
       }
     };
 
@@ -309,7 +313,7 @@ export default function ChatWorkspace({
               </div>
 
               <form
-                onSubmit={handleSend}
+                onSubmit={(event) => void handleSend(event)}
                 className="p-3.5 border-t border-slate-100 bg-white flex items-center gap-2"
               >
                 <input

@@ -43,7 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
-    const unsubscribe = onIdTokenChanged(auth, async (firebaseUser) => {
+    const unsubscribe = onIdTokenChanged(auth, (firebaseUser) => { void (async () => {
       setUser(firebaseUser);
       if (firebaseUser) {
         try {
@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
       setLoading(false);
-    });
+    })(); });
 
     return () => {
       unsubscribe();

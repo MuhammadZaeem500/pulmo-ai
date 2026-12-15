@@ -181,7 +181,7 @@ export default function ConsultationHoursModal({
             {t("cancel", "Cancel")}
           </button>
           <button
-            onClick={handleSaveSchedule}
+            onClick={() => void handleSaveSchedule()}
             disabled={loading}
             className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors shadow-sm cursor-pointer disabled:opacity-50"
           >

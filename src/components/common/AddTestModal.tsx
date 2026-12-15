@@ -81,10 +81,10 @@ export default function AddTestModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Select Patient</label>
-            <select
+            <label htmlFor="select-patient-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Select Patient</label>
+            <select id="select-patient-input"
               required
               value={formData.patientId}
               onChange={(e) => setFormData({ ...formData, patientId: e.target.value })}
@@ -101,8 +101,8 @@ export default function AddTestModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Test Name</label>
-              <input
+              <label htmlFor="test-name-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Test Name</label>
+              <input id="test-name-input"
                 type="text"
                 required
                 value={formData.testName}
@@ -112,8 +112,8 @@ export default function AddTestModal({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Status</label>
-              <select
+              <label htmlFor="status-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Status</label>
+              <select id="status-input"
                 value={formData.status}
                 onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                 className="w-full px-4 py-2.5 border border-slate-200 rounded-xl text-sm bg-white text-slate-900 focus:outline-none focus:border-teal-500"
@@ -126,8 +126,8 @@ export default function AddTestModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Description / Instructions</label>
-            <textarea
+            <label htmlFor="description-instructions-input" className="block text-xs font-semibold text-slate-700 uppercase mb-1.5">Description / Instructions</label>
+            <textarea id="description-instructions-input"
               rows={3}
               required
               value={formData.description}

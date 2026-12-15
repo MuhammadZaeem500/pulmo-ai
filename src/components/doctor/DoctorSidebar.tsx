@@ -64,8 +64,12 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
   }, []);
 
   const handleLogout = async () => {
-    await authService.logout();
-    router.push("/auth/doctor/sign-in");
+    try {
+      await authService.logout();
+      router.push("/auth/doctor/sign-in");
+    } catch (err) {
+      console.error("Logout failed", err);
+    }
   };
 
   const navItems = [
@@ -87,9 +91,11 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
     <>
      
       {mobileOpen && (
-        <div 
+        <button
+          type="button"
+          aria-label={t('closeMenu', 'Close menu')}
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden"
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-40 lg:hidden cursor-default"
         />
       )}
 
@@ -180,7 +186,7 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
           })}
 
           <button
-            onClick={handleLogout}
+            onClick={() => void handleLogout()}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4 text-rose-500" />
