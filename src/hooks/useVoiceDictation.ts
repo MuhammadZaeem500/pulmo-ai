@@ -2,7 +2,7 @@
 
 import { getSpeechRecognitionConstructor, SpeechRecognitionLike, SpeechRecognitionEventLike, SpeechRecognitionErrorEventLike } from '@/lib/speech-recognition';
 import { useState, useCallback, useRef } from 'react';
-import { transcribeVoice } from '@/services/voice.service';
+import { startTranscriptionRecorder } from '@/lib/voice-recording';
 
 interface UseVoiceDictationProps {
   onTranscriptUpdate?: (transcript: string) => void;
@@ -51,29 +51,13 @@ export function useVoiceDictation({
 
       if (!SpeechRecognition) {
         // Fallback to MediaRecorder + backend transcription
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: true,
-        });
-
-        const recorder = new MediaRecorder(stream);
-        mediaRecorderRef.current = recorder;
-        audioChunksRef.current = [];
-
-        recorder.ondataavailable = (event) => {
-          audioChunksRef.current.push(event.data);
-        };
-
-        recorder.onstop = async () => {
-          const audioBlob = new Blob(audioChunksRef.current, {
-            type: 'audio/webm',
-          });
-          audioChunksRef.current = [];
-
-          setState((prev) => ({ ...prev, isProcessing: true }));
-
-          try {
-            const transcript = await transcribeVoice(audioBlob);
-
+        await startTranscriptionRecorder({
+          recorderRef: mediaRecorderRef,
+          chunksRef: audioChunksRef,
+          onProcessing: () => {
+            setState((prev) => ({ ...prev, isProcessing: true }));
+          },
+          onTranscript: (transcript) => {
             setState((prev) => ({
               ...prev,
               transcript: transcript,
@@ -83,19 +67,16 @@ export function useVoiceDictation({
             }));
 
             onTranscriptUpdate?.(transcript);
-          } catch {
+          },
+          onFailure: () => {
             setState((prev) => ({
               ...prev,
               error: 'Transcription failed. Please try again.',
               isProcessing: false,
               isListening: false,
             }));
-          }
-
-          stream.getTracks().forEach((track) => track.stop());
-        };
-
-        recorder.start();
+          },
+        });
         return;
       }
 
