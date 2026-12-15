@@ -28,13 +28,13 @@ export default function CtaSection() {
         <div className="flex flex-wrap items-center justify-center gap-4 mb-12">
           <Link
             href="/auth/patient/sign-up"
-            className="rounded-xl bg-white px-7 py-4 text-sm font-bold text-blue-700 shadow-xl shadow-black/10 hover:bg-blue-50 transition transform hover:-translate-y-0.5"
+            className="rounded-xl bg-sky-200 px-7 py-4 text-sm font-bold text-slate-950 shadow-xl shadow-black/10 hover:bg-sky-100 transition transform hover:-translate-y-0.5"
           >
             {t("getStartedToday", "Get Started Today")}
           </Link>
           <Link
             href="/patient/clinics-specialists"
-            className="rounded-xl bg-white/10 border border-white/30 px-7 py-4 text-sm font-semibold text-white backdrop-blur-md hover:bg-white/20 transition transform hover:-translate-y-0.5"
+            className="rounded-xl bg-slate-900/60 border border-white/25 px-7 py-4 text-sm font-semibold text-slate-100 backdrop-blur-md hover:bg-slate-900/80 transition transform hover:-translate-y-0.5"
           >
             {t("scheduleConsultation", "Schedule Consultation")}
           </Link>

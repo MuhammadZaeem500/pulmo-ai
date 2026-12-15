@@ -46,7 +46,7 @@ export default function NearbySpecialists() {
   ];
 
   return (
-    <section className="py-24 lg:py-32 bg-slate-50/60 relative overflow-hidden">
+    <section className="landing-band py-24 lg:py-32 bg-slate-50/60 relative overflow-hidden">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12">
           <div>

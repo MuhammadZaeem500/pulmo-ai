@@ -3,15 +3,14 @@
 import Link from "next/link";
 import { Stethoscope, Sparkles, ArrowRight, Activity, FileText, MessageSquare } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
-import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 
 export default function HeroSection() {
   const { t } = useLocale();
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 w-full bg-white/90 dark:bg-slate-950/90 backdrop-blur-md shadow-sm transition-all">
+      <header className="fixed top-0 left-0 right-0 z-50 w-full overflow-x-clip bg-white/90 dark:bg-slate-950/90 backdrop-blur-md shadow-sm transition-all">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           
          
@@ -44,8 +43,7 @@ export default function HeroSection() {
             >
               {t("signUpButton", "Get Started")}
             </Link>
-            <ThemeToggle />
-            <LanguageDropdown />
+            <UtilityControls />
           </div>
         </div>
       </header>
@@ -80,14 +78,14 @@ export default function HeroSection() {
           <div className="flex flex-wrap items-center gap-4 mb-12">
             <Link
               href="/auth/patient/sign-up"
-              className="group rounded-xl bg-white px-7 py-4 text-sm font-bold text-blue-700 shadow-xl shadow-black/10 hover:bg-blue-50 transition flex items-center gap-2"
+              className="group rounded-xl bg-sky-200 px-7 py-4 text-sm font-bold text-slate-950 shadow-xl shadow-black/10 hover:bg-sky-100 transition flex items-center gap-2"
             >
               <span>{t("getStartedNow", "Get Started Now")}</span>
               <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
             </Link>
             <Link
               href="/patient/clinics-specialists"
-              className="rounded-xl bg-white/10 border border-white/30 px-7 py-4 text-sm font-semibold text-white backdrop-blur-md hover:bg-white/20 transition flex items-center gap-2"
+              className="rounded-xl bg-slate-900/60 border border-white/25 px-7 py-4 text-sm font-semibold text-slate-100 backdrop-blur-md hover:bg-slate-900/80 transition flex items-center gap-2"
             >
               <Stethoscope className="h-4 w-4 text-teal-300" />
               <span>{t("bookConsultation", "Book Consultation")}</span>

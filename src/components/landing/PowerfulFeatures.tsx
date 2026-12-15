@@ -69,7 +69,7 @@ export default function PowerfulFeatures() {
   ];
 
   return (
-    <section className="py-24 lg:py-32 bg-slate-50/60 relative overflow-hidden">
+    <section className="landing-band py-24 lg:py-32 bg-slate-50/60 relative overflow-hidden">
       <div className="mx-auto max-w-7xl px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center mb-16">
           <div className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-4 py-1 text-xs font-semibold text-blue-600 ring-1 ring-inset ring-blue-600/10">
