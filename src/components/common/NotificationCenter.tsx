@@ -1,6 +1,7 @@
 "use client";
 
 import { activateOnKey } from '@/lib/a11y';
+import { categoryBadgeLabel, formatRelativeTime } from '@/lib/notification-format';
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CheckCheck, Loader2, Trash2 } from "lucide-react";
@@ -28,22 +29,6 @@ interface NotificationCenterProps {
   pollIntervalMs?: number;
 }
 
-function formatRelativeTime(
-  dateString: string | undefined,
-  t: (key: string, fallback?: string) => string,
-): string {
-  if (!dateString) return "";
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return "";
-  const diffSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
-  if (diffSeconds < 60) return t("justNow", "Just now");
-  const diffMinutes = Math.floor(diffSeconds / 60);
-  if (diffMinutes < 60) return `${diffMinutes} ${t("minutesAgoShort", "m ago")}`;
-  const diffHours = Math.floor(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours} ${t("hoursAgoShort", "h ago")}`;
-  const diffDays = Math.floor(diffHours / 24);
-  return `${diffDays} ${t("daysAgoShort", "d ago")}`;
-}
 
 
 export default function NotificationCenter({
@@ -291,19 +276,7 @@ export default function NotificationCenter({
                             : "bg-blue-50 text-blue-600"
                         }`}
                       >
-                        {item.category
-                          ? t(
-                              {
-                                APPOINTMENT: "categoryAppointments",
-                                MEDICATION: "categoryMedications",
-                                TEST: "categoryTests",
-                                MESSAGE: "categoryMessages",
-                                AUTH: "categorySecurity",
-                                ADMIN_REQUEST: "categoryRequests",
-                              }[String(item.category).toUpperCase()] ?? "categoryAppointments",
-                              String(item.category),
-                            )
-                          : t("categoryAppointments", "Appointment")}
+                        {categoryBadgeLabel(item.category, t)}
                       </span>
                       {item.createdAt && (
                         <span className="shrink-0 text-[10px] font-medium text-slate-400">
