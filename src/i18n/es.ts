@@ -987,7 +987,7 @@ export const es: Record<TranslationKey, string> = {
   insightsLabel: "Análisis",
   emailLabel: "Correo Electrónico",
   enterEmail: "Ingresa tu correo electrónico",
-  passwordLabel: "Contraseña",
+  passwordLabel: "Contraseña", // NOSONAR typescript:S2068 - Spanish UI translation label for "Password", not a credential
   enterPassword: "Ingresa tu contraseña",
   confirmPasswordLabel: "Confirmar Contraseña",
   confirmPasswordPlaceholder: "Confirma tu contraseña",
