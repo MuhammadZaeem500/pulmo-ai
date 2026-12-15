@@ -158,7 +158,7 @@ function ConsultationHoursModal({
             Cancel
           </button>
           <button
-            onClick={handleSaveSchedule}
+            onClick={() => void handleSaveSchedule()}
             disabled={loading}
             className="flex items-center gap-1.5 px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition-colors shadow-sm cursor-pointer disabled:opacity-50"
           >
@@ -224,7 +224,7 @@ export default function DoctorProfilePage() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    void (async () => {
       try {
         const data = await profileService.getProfile();
         if (active) applyProfileData(data);
@@ -302,7 +302,7 @@ export default function DoctorProfilePage() {
               Cancel
             </button>
             <button
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               disabled={saving}
               className="flex-1 sm:flex-none justify-center flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-teal-500 text-white font-semibold text-xs hover:opacity-95 transition-opacity shadow-sm cursor-pointer disabled:opacity-50"
             >
@@ -329,9 +329,9 @@ export default function DoctorProfilePage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 sm:gap-y-6 gap-x-6 sm:gap-x-12">
             <div>
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Full Name</label>
+              <label htmlFor="full-name-input" className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Full Name</label>
               {isEditing ? (
-                <input
+                <input id="full-name-input"
                   type="text"
                   value={formData.fullName}
                   onChange={(e) => handleChange("fullName", e.target.value)}
@@ -343,9 +343,9 @@ export default function DoctorProfilePage() {
             </div>
 
             <div>
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Specialty</label>
+              <label htmlFor="specialty-input" className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Specialty</label>
               {isEditing ? (
-                <input
+                <input id="specialty-input"
                   type="text"
                   value={formData.specialty}
                   onChange={(e) => handleChange("specialty", e.target.value)}
@@ -357,9 +357,9 @@ export default function DoctorProfilePage() {
             </div>
 
             <div>
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Qualification</label>
+              <label htmlFor="qualification-input" className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Qualification</label>
               {isEditing ? (
-                <input
+                <input id="qualification-input"
                   type="text"
                   value={formData.qualification}
                   onChange={(e) => handleChange("qualification", e.target.value)}
@@ -371,9 +371,9 @@ export default function DoctorProfilePage() {
             </div>
 
             <div>
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Hospital Affiliation</label>
+              <label htmlFor="hospital-affiliation-input" className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Hospital Affiliation</label>
               {isEditing ? (
-                <input
+                <input id="hospital-affiliation-input"
                   type="text"
                   value={formData.hospitalAffiliation}
                   onChange={(e) => handleChange("hospitalAffiliation", e.target.value)}
@@ -385,9 +385,9 @@ export default function DoctorProfilePage() {
             </div>
 
             <div>
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Years of Experience</label>
+              <label htmlFor="years-of-experience-input" className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Years of Experience</label>
               {isEditing ? (
-                <input
+                <input id="years-of-experience-input"
                   type="text"
                   value={formData.yearsOfExperience}
                   onChange={(e) => handleChange("yearsOfExperience", e.target.value)}
@@ -399,9 +399,9 @@ export default function DoctorProfilePage() {
             </div>
 
             <div>
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">License Number</label>
+              <label htmlFor="license-number-input" className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">License Number</label>
               {isEditing ? (
-                <input
+                <input id="license-number-input"
                   type="text"
                   value={formData.licenseNumber}
                   onChange={(e) => handleChange("licenseNumber", e.target.value)}
@@ -413,9 +413,9 @@ export default function DoctorProfilePage() {
             </div>
 
             <div>
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Email Address</label>
+              <label htmlFor="email-address-input" className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Email Address</label>
               {isEditing ? (
-                <input
+                <input id="email-address-input"
                   type="email"
                   value={formData.email}
                   onChange={(e) => handleChange("email", e.target.value)}
@@ -427,9 +427,9 @@ export default function DoctorProfilePage() {
             </div>
 
             <div>
-              <label className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Phone Number</label>
+              <label htmlFor="phone-number-input" className="text-[10px] uppercase font-extrabold tracking-wider text-slate-400 block mb-1">Phone Number</label>
               {isEditing ? (
-                <input
+                <input id="phone-number-input"
                   type="text"
                   value={formData.phone}
                   onChange={(e) => handleChange("phone", e.target.value)}
@@ -443,12 +443,12 @@ export default function DoctorProfilePage() {
             {/* Consultation Hours Section formatted as a clean list */}
             <div className="sm:col-span-2 bg-blue-50/50 p-4 rounded-2xl border border-blue-100 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div className="space-y-2 flex-1">
-                <label className="text-[10px] uppercase font-extrabold tracking-wider text-blue-600 flex items-center gap-1.5">
+                <span id="consultation-hours-label" className="text-[10px] uppercase font-extrabold tracking-wider text-blue-600 flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5" />
                   Consultation Hours (Visible to Patients)
-                </label>
+                </span>
                 {formData.consultationHours ? (
-  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+  <ul aria-labelledby="consultation-hours-label" className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
     {formData.consultationHours.split(";").map((item, idx) => {
       const colonIndex = item.indexOf(":");
       if (colonIndex === -1) return null;

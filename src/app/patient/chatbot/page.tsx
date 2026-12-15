@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import type { FormEvent, MouseEvent } from "react";
+import type { FormEvent, InputHTMLAttributes, MouseEvent } from "react";
 import {
   Plus,
   Paperclip,
@@ -183,6 +183,15 @@ async function fetchWithRetry(
   }
 
   throw lastError instanceof Error ? lastError : new Error("Network request failed.");
+}
+
+/** Text input that takes focus when it mounts (used for inline rename). */
+function FocusOnMountInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+  return <input ref={inputRef} {...props} />;
 }
 
 export default function ChatbotPage() {
@@ -581,8 +590,12 @@ export default function ChatbotPage() {
   }, [previewUrl]);
 
   const handleRefreshSlots = async (doctorId: string) => {
-    requestedDoctorsRef.current.delete(doctorId);
-    await fetchDoctorSlots(doctorId);
+    try {
+      requestedDoctorsRef.current.delete(doctorId);
+      await fetchDoctorSlots(doctorId);
+    } catch (err) {
+      toast.fromError(err, "failedLoadSlots", "Couldn't load available times for this doctor.");
+    }
   };
 
   // Slots come from the backend so the UI, the AI and the booking endpoint
@@ -1175,38 +1188,46 @@ export default function ChatbotPage() {
 
   /** Dictation: put the transcript into the input box for the user to edit. */
   const dictateIntoInput = async (audioBlob: Blob) => {
-    setIsTranscribing(true);
-    setError("");
-
     try {
-      const result = await transcribeRecording(audioBlob);
-      if (result.status !== "ok") return;
+      setIsTranscribing(true);
+      setError("");
 
-      setMessage((prev) =>
-        prev.trim() ? `${prev.trimEnd()} ${result.text}` : result.text,
-      );
-      requestAnimationFrame(() => messageInputRef.current?.focus());
-    } finally {
-      setIsTranscribing(false);
+      try {
+        const result = await transcribeRecording(audioBlob);
+        if (result.status !== "ok") return;
+
+        setMessage((prev) =>
+          prev.trim() ? `${prev.trimEnd()} ${result.text}` : result.text,
+        );
+        requestAnimationFrame(() => messageInputRef.current?.focus());
+      } finally {
+        setIsTranscribing(false);
+      }
+    } catch (err) {
+      toast.fromError(err, "failedDictation", "Dictation failed. Please try again.");
     }
   };
 
   /** Speak & send: transcribe and send immediately as a chat message. */
   const transcribeAndSend = async (audioBlob: Blob) => {
-    setIsTranscribing(true);
-    setError("");
-
     try {
-      const result = await transcribeRecording(audioBlob);
-      if (result.status !== "ok") return;
+      setIsTranscribing(true);
+      setError("");
 
-      const reply = await sendChatMessage(result.text, null);
+      try {
+        const result = await transcribeRecording(audioBlob);
+        if (result.status !== "ok") return;
 
-      // Keep the transcript in the input if the request could not be sent, so
-      // the user does not have to repeat themselves.
-      if (reply === null) setMessage(result.text);
-    } finally {
-      setIsTranscribing(false);
+        const reply = await sendChatMessage(result.text, null);
+
+        // Keep the transcript in the input if the request could not be sent, so
+        // the user does not have to repeat themselves.
+        if (reply === null) setMessage(result.text);
+      } finally {
+        setIsTranscribing(false);
+      }
+    } catch (err) {
+      toast.fromError(err, "failedTranscribe", "Couldn't transcribe your voice message.");
     }
   };
 
@@ -1237,48 +1258,52 @@ export default function ChatbotPage() {
    * listen again while voice chat is still on.
    */
   const handleVoiceChatTurn = async (audioBlob: Blob) => {
-    if (!voiceChatActiveRef.current) return;
-
-    setVoiceChatPhase("transcribing");
-    setIsTranscribing(true);
-    let result: TranscriptionResult;
     try {
-      result = await transcribeRecording(audioBlob, { quietNoSpeech: true });
-    } finally {
-      setIsTranscribing(false);
+      if (!voiceChatActiveRef.current) return;
+
+      setVoiceChatPhase("transcribing");
+      setIsTranscribing(true);
+      let result: TranscriptionResult;
+      try {
+        result = await transcribeRecording(audioBlob, { quietNoSpeech: true });
+      } finally {
+        setIsTranscribing(false);
+      }
+
+      if (!voiceChatActiveRef.current) return;
+
+      if (result.status === "failed") {
+        // The toast already explains why; looping would only repeat the error.
+        stopVoiceChat();
+        return;
+      }
+
+      if (result.status === "no-speech") {
+        listenForVoiceTurnRef.current();
+        return;
+      }
+
+      silentVoiceTurnsRef.current = 0;
+      setVoiceChatPhase("thinking");
+      const reply = await sendChatMessage(result.text, null, {
+        skipAutoSpeak: true,
+      });
+
+      if (!voiceChatActiveRef.current) return;
+
+      if (reply === null) {
+        stopVoiceChat();
+        return;
+      }
+
+      setVoiceChatPhase("speaking");
+      // -1: voice chat playback is not tied to a single bubble's Listen button.
+      await playText(reply, -1);
+
+      if (voiceChatActiveRef.current) listenForVoiceTurnRef.current();
+    } catch (err) {
+      toast.fromError(err, "failedVoiceChat", "Voice chat failed. Please try again.");
     }
-
-    if (!voiceChatActiveRef.current) return;
-
-    if (result.status === "failed") {
-      // The toast already explains why; looping would only repeat the error.
-      stopVoiceChat();
-      return;
-    }
-
-    if (result.status === "no-speech") {
-      listenForVoiceTurnRef.current();
-      return;
-    }
-
-    silentVoiceTurnsRef.current = 0;
-    setVoiceChatPhase("thinking");
-    const reply = await sendChatMessage(result.text, null, {
-      skipAutoSpeak: true,
-    });
-
-    if (!voiceChatActiveRef.current) return;
-
-    if (reply === null) {
-      stopVoiceChat();
-      return;
-    }
-
-    setVoiceChatPhase("speaking");
-    // -1: voice chat playback is not tied to a single bubble's Listen button.
-    await playText(reply, -1);
-
-    if (voiceChatActiveRef.current) listenForVoiceTurnRef.current();
   };
 
   const handleRecordingComplete = (blob: Blob, purpose: RecordingPurpose, heardSpeech: boolean) => {
@@ -1619,17 +1644,21 @@ export default function ChatbotPage() {
   };
 
   const handleSend = async (e: FormEvent) => {
-    e.preventDefault();
-    if ((!message.trim() && !attachedFile) || isLoading || isTranscribing) return;
+    try {
+      e.preventDefault();
+      if ((!message.trim() && !attachedFile) || isLoading || isTranscribing) return;
 
-    const userMessage = message.trim();
-    const fileToSend = attachedFile;
+      const userMessage = message.trim();
+      const fileToSend = attachedFile;
 
-    setMessage("");
-    setAttachedFile(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
+      setMessage("");
+      setAttachedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
 
-    await sendChatMessage(userMessage, fileToSend);
+      await sendChatMessage(userMessage, fileToSend);
+    } catch (err) {
+      toast.fromError(err, "failedSendMessage", "Unable to send your message. Please try again.");
+    }
   };
 
   const handleBookAppointment = async (doctorId: string) => {
@@ -1824,13 +1853,12 @@ export default function ChatbotPage() {
                 >
                   {editingSessionId === chat.id ? (
                     <form
-                      onSubmit={(e) => handleRenameChat(chat.id, e)}
+                      onSubmit={(e) => void handleRenameChat(chat.id, e)}
                       className="flex w-full items-center gap-1"
                     >
-                      <input
+                      <FocusOnMountInput
                         type="text"
                         value={newTitle}
-                        autoFocus
                         onChange={(e) => setNewTitle(e.target.value)}
                         className="w-full rounded border border-blue-300 bg-white px-2 py-1 text-xs text-gray-900 outline-none"
                       />
@@ -1851,7 +1879,7 @@ export default function ChatbotPage() {
                   ) : (
                     <>
                       <button
-                        onClick={() => handleSelectSession(chat.id)}
+                        onClick={() => void handleSelectSession(chat.id)}
                         className="flex flex-1 cursor-pointer items-center gap-2 truncate pr-6 text-left"
                       >
                         <Bookmark
@@ -1899,7 +1927,7 @@ export default function ChatbotPage() {
                             </button>
 
                             <button
-                              onClick={(e) => handleDeleteChat(chat.id, e)}
+                              onClick={(e) => void handleDeleteChat(chat.id, e)}
                               className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50"
                             >
                               <Trash2 className="h-3 w-3" />
@@ -1917,9 +1945,11 @@ export default function ChatbotPage() {
         </div>
 
         {showHistory && (
-          <div
+          <button
+            type="button"
+            aria-label={t('closeHistory', 'Close chat history')}
             onClick={() => setShowHistory(false)}
-            className="fixed inset-0 z-20 bg-slate-900/30 backdrop-blur-xs lg:hidden"
+            className="fixed inset-0 z-20 cursor-default bg-slate-900/30 backdrop-blur-xs lg:hidden"
           />
         )}
 
@@ -2058,7 +2088,7 @@ export default function ChatbotPage() {
                   {msg.localFile && (
                     <button
                       type="button"
-                      onClick={() => openFilePreview(msg.localFile!)}
+                      onClick={() => void openFilePreview(msg.localFile!)}
                       className="mt-3 flex w-full items-center gap-3 rounded-xl border border-white/30 bg-white/10 p-3 text-left"
                     >
                       <FileText className="h-5 w-5 shrink-0" />
@@ -2077,7 +2107,7 @@ export default function ChatbotPage() {
                   {msg.attachment && (
                     <button
                       type="button"
-                      onClick={() => handleOpenSavedAttachment(msg.attachment!)}
+                      onClick={() => void handleOpenSavedAttachment(msg.attachment!)}
                       className="mt-3 flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-left transition-colors hover:bg-gray-100"
                     >
                       <FileText className="h-5 w-5 shrink-0 text-blue-600" />
@@ -2187,7 +2217,7 @@ export default function ChatbotPage() {
 
                                 <button
                                   type="button"
-                                  onClick={() => handleRefreshSlots(docId)}
+                                  onClick={() => void handleRefreshSlots(docId)}
                                   disabled={slotLoading[docId]}
                                   className="flex items-center gap-1 text-[10px] text-blue-600 hover:text-blue-800 disabled:opacity-50"
                                 >
@@ -2362,7 +2392,7 @@ export default function ChatbotPage() {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    handleBookAppointment(docId)
+                                    void handleBookAppointment(docId)
                                   }
                                   disabled={
                                     !selectedSlots[docId] ||
@@ -2427,7 +2457,7 @@ export default function ChatbotPage() {
               <div className="mx-auto mb-2 flex w-fit max-w-full items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs text-blue-700">
                 <button
                   type="button"
-                  onClick={() => openFilePreview(attachedFile)}
+                  onClick={() => void openFilePreview(attachedFile)}
                   className="flex min-w-0 cursor-pointer items-center gap-2"
                 >
                   <Paperclip className="h-3.5 w-3.5 shrink-0" />
@@ -2586,7 +2616,7 @@ export default function ChatbotPage() {
               </div>
             )}
 
-            <form onSubmit={handleSend} className="mx-auto max-w-4xl">
+            <form onSubmit={(event) => void handleSend(event)} className="mx-auto max-w-4xl">
               <div className="relative flex items-center rounded-xl border border-gray-200 bg-white shadow-xs transition-all focus-within:border-blue-500">
                 <input
                   type="file"
@@ -2765,13 +2795,15 @@ export default function ChatbotPage() {
 
       {/* File Preview Modal */}
       {previewFile && (
-        <div
-          className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-2 backdrop-blur-sm sm:p-6"
-          onClick={closeFilePreview}
-        >
+        <div className="fixed inset-0 z-100 flex items-center justify-center bg-black/60 p-2 backdrop-blur-sm sm:p-6">
+          <button
+            type="button"
+            aria-label={t('closePreview', 'Close preview')}
+            onClick={closeFilePreview}
+            className="absolute inset-0 cursor-default"
+          />
           <div
-            className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="relative flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
           >
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 px-4 py-4 sm:px-6">
               <div className="flex min-w-0 items-center gap-3">

@@ -56,7 +56,7 @@ export default function ClinicsSpecialistsPage() {
       }
     };
 
-    fetchData();
+    void fetchData();
   }, [activeTab, toast]);
 
   const filteredData = data.filter((item) => {

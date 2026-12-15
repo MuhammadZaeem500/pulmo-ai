@@ -81,10 +81,10 @@ function EditProfileModal({
 
   const field = (label: string, key: keyof typeof form, type = "text") => (
     <div key={key}>
-      <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+      <label htmlFor="field-input" className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
         {label}
       </label>
-      <input
+      <input id="field-input"
         type={type}
         value={form[key]}
         onChange={(e) => setForm((p) => ({ ...p, [key]: e.target.value }))}
@@ -103,17 +103,17 @@ function EditProfileModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           {field("Full Name",    "fullName")}
           {field("Phone Number", "phoneNumber")}
           {field("Date of Birth","dateOfBirth", "date")}
 
           {/* Gender select */}
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+            <label htmlFor="gender-input" className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
               Gender
             </label>
-            <select
+            <select id="gender-input"
               value={form.gender}
               onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:border-blue-500"
@@ -127,10 +127,10 @@ function EditProfileModal({
 
           {/* Blood group select */}
           <div>
-            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+            <label htmlFor="blood-group-input" className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
               Blood Group
             </label>
-            <select
+            <select id="blood-group-input"
               value={form.bloodGroup}
               onChange={(e) => setForm((p) => ({ ...p, bloodGroup: e.target.value }))}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm bg-white focus:outline-none focus:border-blue-500"
@@ -212,7 +212,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    void (async () => {
       try {
         const data = await patientProfileService.getProfile();
         if (active) {
@@ -271,7 +271,7 @@ export default function ProfilePage() {
         <EditProfileModal
           initial={editInitial}
           onClose={() => setShowEdit(false)}
-          onSaved={fetchProfile}
+          onSaved={() => void fetchProfile()}
         />
       )}
 

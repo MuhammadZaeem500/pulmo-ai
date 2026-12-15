@@ -108,7 +108,7 @@ export default function DoctorAppointmentsPage() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    void (async () => {
       try {
         const res = await appointmentService.getAppointments();
         const list = (Array.isArray(res) ? res : res?.data || []) as DoctorAppointmentItem[];
@@ -314,7 +314,7 @@ export default function DoctorAppointmentsPage() {
                           </span>
                           {item.status !== "Cancelled" && (
                             <button
-                              onClick={() => handleComplete(item.id)}
+                              onClick={() => void handleComplete(item.id)}
                               disabled={completing === item.id}
                               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-emerald-600 hover:bg-emerald-50 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                             >

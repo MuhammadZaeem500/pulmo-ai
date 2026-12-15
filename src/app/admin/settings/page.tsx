@@ -1,5 +1,6 @@
 "use client";
 
+import { activateOnKey } from '@/lib/a11y';
 import React, { useState, useEffect } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
 import { 
@@ -128,7 +129,7 @@ export default function AdminSettingsPage() {
       }
     }
 
-    loadSettings();
+    void loadSettings();
     // `t` only words the load-error banner; switching language must not refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [applyGlobalTheme, applyGlobalSidebarWidth]);
@@ -293,8 +294,8 @@ const handleSave = async () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">Full Name</label>
-                    <input
+                    <label htmlFor="full-name-input" className="text-xs font-bold text-slate-700">Full Name</label>
+                    <input id="full-name-input"
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
@@ -302,8 +303,8 @@ const handleSave = async () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">Email Address (Read-only)</label>
-                    <input
+                    <label htmlFor="email-address-read-only-input" className="text-xs font-bold text-slate-700">Email Address (Read-only)</label>
+                    <input id="email-address-read-only-input"
                       type="email"
                       value={email}
                       disabled
@@ -313,8 +314,8 @@ const handleSave = async () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Organization</label>
-                  <input
+                  <label htmlFor="organization-input" className="text-xs font-bold text-slate-700">Organization</label>
+                  <input id="organization-input"
                     type="text"
                     value={organization}
                     onChange={(e) => setOrganization(e.target.value)}
@@ -323,8 +324,8 @@ const handleSave = async () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Admin Role</label>
-                  <input
+                  <label htmlFor="admin-role-input" className="text-xs font-bold text-slate-700">Admin Role</label>
+                  <input id="admin-role-input"
                     type="text"
                     value={role}
                     disabled
@@ -333,8 +334,8 @@ const handleSave = async () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-slate-700">Bio / Notes</label>
-                  <textarea
+                  <label htmlFor="bio-notes-input" className="text-xs font-bold text-slate-700">Bio / Notes</label>
+                  <textarea id="bio-notes-input"
                     rows={4}
                     value={bio}
                     onChange={(e) => setBio(e.target.value)}
@@ -406,8 +407,8 @@ const handleSave = async () => {
                 <div className="pt-4 space-y-4 border-t border-slate-100">
                   <h4 className="text-xs font-extrabold text-slate-900">Change Password</h4>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-600">Current Password</label>
-                    <input
+                    <label htmlFor="current-password-input" className="text-[11px] font-bold text-slate-600">Current Password</label>
+                    <input id="current-password-input"
                       type="password"
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
@@ -416,8 +417,8 @@ const handleSave = async () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-600">New Password</label>
-                    <input
+                    <label htmlFor="new-password-input" className="text-[11px] font-bold text-slate-600">New Password</label>
+                    <input id="new-password-input"
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
@@ -426,8 +427,8 @@ const handleSave = async () => {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-600">Confirm New Password</label>
-                    <input
+                    <label htmlFor="confirm-new-password-input" className="text-[11px] font-bold text-slate-600">Confirm New Password</label>
+                    <input id="confirm-new-password-input"
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
@@ -475,8 +476,8 @@ const handleSave = async () => {
 
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">Interface Language</label>
-                    <select
+                    <label htmlFor="interface-language-input" className="text-xs font-bold text-slate-700">Interface Language</label>
+                    <select id="interface-language-input"
                       value={language === "English (US)" ? "English" : language}
                       onChange={(e) => setLanguage(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
@@ -489,8 +490,8 @@ const handleSave = async () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">Date Format</label>
-                    <select
+                    <label htmlFor="date-format-input" className="text-xs font-bold text-slate-700">Date Format</label>
+                    <select id="date-format-input"
                       value={dateFormat}
                       onChange={(e) => setDateFormat(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
@@ -502,8 +503,8 @@ const handleSave = async () => {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="text-xs font-bold text-slate-700">Time Zone</label>
-                    <select
+                    <label htmlFor="time-zone-input" className="text-xs font-bold text-slate-700">Time Zone</label>
+                    <select id="time-zone-input"
                       value={timeZone}
                       onChange={(e) => setTimeZone(e.target.value)}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
@@ -523,8 +524,8 @@ const handleSave = async () => {
                 <h3 className="text-base font-extrabold text-slate-900 pb-4 border-b border-slate-100">Theme Preferences</h3>
 
                 <div className="space-y-3">
-                  <label className="text-xs font-bold text-slate-700">Color Theme</label>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <span id="admin-theme-label" className="text-xs font-bold text-slate-700">Color Theme</span>
+                  <div role="group" aria-labelledby="admin-theme-label" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {([
                       { name: "Light", previewBg: "bg-white", accent: "bg-blue-500" },
                       { name: "Blue Dark", previewBg: "bg-slate-900", accent: "bg-blue-500" },
@@ -532,7 +533,7 @@ const handleSave = async () => {
                     ] as const).map((theme) => {
                       const isSelected = selectedTheme === theme.name;
                       return (
-                        <div
+                        <div role="button" tabIndex={0} onKeyDown={activateOnKey}
                           key={theme.name}
                           onClick={() => {
                             setSelectedTheme(theme.name);
@@ -557,8 +558,8 @@ const handleSave = async () => {
                 </div>
 
                 <div className="space-y-3 pt-4 border-t border-slate-100">
-                  <label className="text-xs font-bold text-slate-700">Sidebar Width</label>
-                  <div className="flex items-center gap-2">
+                  <span id="admin-sidebar-width-label" className="text-xs font-bold text-slate-700">Sidebar Width</span>
+                  <div role="group" aria-labelledby="admin-sidebar-width-label" className="flex items-center gap-2">
                     {(["Compact", "Default", "Wide"] as const).map((width) => (
                       <button
                         key={width}
@@ -582,7 +583,7 @@ const handleSave = async () => {
 
             <div className="flex justify-end pt-6 mt-6 border-t border-slate-100">
               <button
-                onClick={handleSave}
+                onClick={() => void handleSave()}
                 disabled={saving}
                 className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
               >

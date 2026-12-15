@@ -107,7 +107,7 @@ export default function PatientLayout({
   useEffect(() => {
     let isMounted = true;
 
-    (async () => {
+    void (async () => {
       const token =
         localStorage.getItem("accessToken") || localStorage.getItem("token");
 
@@ -137,7 +137,7 @@ export default function PatientLayout({
           setPatientInitials(initials || "PT");
         }
 
-        loadNotifications();
+        void loadNotifications();
         settingsService
           .getPreferences()
           .then((prefs) => {
@@ -177,7 +177,7 @@ export default function PatientLayout({
 
   useEffect(() => {
     if (!isAuthorized) return;
-    const interval = setInterval(loadNotifications, 30000);
+    const interval = setInterval(() => void loadNotifications(), 30000);
     return () => clearInterval(interval);
   }, [isAuthorized, loadNotifications]);
 
@@ -268,7 +268,7 @@ export default function PatientLayout({
                 onClick={() => {
                   const nextOpen = !notifOpen;
                   setNotifOpen(nextOpen);
-                  if (nextOpen) loadNotifications();
+                  if (nextOpen) void loadNotifications();
                 }}
                 aria-label={t("notifications", "Notifications")}
                 className="relative p-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition-colors cursor-pointer"
@@ -295,7 +295,7 @@ export default function PatientLayout({
                     {unreadCount > 0 && (
                       <button
                         type="button"
-                        onClick={handleMarkAllAsRead}
+                        onClick={() => void handleMarkAllAsRead()}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 cursor-pointer"
                       >
                         <CheckCheck className="w-3.5 h-3.5" />
@@ -318,7 +318,7 @@ export default function PatientLayout({
                         <button
                           key={item.id}
                           type="button"
-                          onClick={() => !item.read && handleMarkAsRead(item.id)}
+                          onClick={() => void (!item.read && handleMarkAsRead(item.id))}
                           className={`w-full flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 cursor-pointer ${
                             !item.read ? "bg-blue-50/40" : "bg-white"
                           }`}

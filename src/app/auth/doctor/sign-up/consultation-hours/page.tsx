@@ -37,12 +37,12 @@ function parseSchedule(hours: string | null): ConsultationScheduleDay[] {
   const parsed = new Map<Weekday, TimeBlock[]>();
   const closed = new Set<Weekday>();
   for (const entry of hours.split(";")) {
-    const match = entry.match(/^\s*(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*:\s*(.*)$/i);
+    const match = entry.match(/^\s*(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s*:(.*)$/i);
     const day = WEEKDAYS.find(
       (weekday) => weekday.toLowerCase() === match?.[1].toLowerCase(),
     );
     if (!day) continue;
-    const value = match?.[2] ?? "";
+    const value = (match?.[2] ?? "").trim();
     const ranges = [...value.matchAll(/(\d{2}:\d{2})\s*[-–]\s*(\d{2}:\d{2})/g)];
     if (ranges.length > 0) {
       const current = parsed.get(day) ?? [];
@@ -437,7 +437,7 @@ export default function DoctorConsultationHoursPage() {
           </div>
           <button
             type="button"
-            onClick={handleSave}
+            onClick={() => void handleSave()}
             disabled={saving || loading || loadFailed}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >

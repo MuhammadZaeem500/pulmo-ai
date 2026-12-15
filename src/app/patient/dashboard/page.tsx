@@ -121,127 +121,131 @@ export default function PatientDashboard() {
     let active = true;
 
     async function fetchDashboardData() {
-      const token = getAuthToken();
-      const headers: HeadersInit = {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      };
+      try {
+        const token = getAuthToken();
+        const headers: HeadersInit = {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        };
 
-      const fetchJson = async (path: string) => {
-        const res = await fetch(`${API_BASE_URL}${path}`, {
-          headers,
-          credentials: "include",
+        const fetchJson = async (path: string) => {
+          const res = await fetch(`${API_BASE_URL}${path}`, {
+            headers,
+            credentials: "include",
+          });
+          if (!res.ok) return null;
+          return res.json();
+        };
+
+        const [
+          sessionsRaw,
+          historyRaw,
+          appointmentsRaw,
+          prescriptionsRaw,
+          symptomsRaw,
+        ] = await Promise.allSettled([
+          fetchJson("/patient/chatbot/sessions"),
+          fetchJson("/patient/medical-records"),
+          fetchJson("/patient/appointments"),
+          fetchJson("/patient/prescriptions"),
+          fetchJson("/patient/symptoms"),
+        ]);
+
+        if (!active) return;
+
+        const sessions = extractList(
+          sessionsRaw.status === "fulfilled" ? sessionsRaw.value : null,
+          ["sessions", "items"]
+        );
+        const records = extractList(
+          historyRaw.status === "fulfilled" ? historyRaw.value : null,
+          ["records", "medicalRecords", "consultations", "items"]
+        );
+        const appointments = extractList(
+          appointmentsRaw.status === "fulfilled" ? appointmentsRaw.value : null,
+          ["appointments", "items"]
+        );
+        const prescriptions = extractList(
+          prescriptionsRaw.status === "fulfilled" ? prescriptionsRaw.value : null,
+          ["prescriptions", "medications", "items"]
+        );
+        const symptoms = extractList(
+          symptomsRaw.status === "fulfilled" ? symptomsRaw.value : null,
+          ["symptoms", "logs", "items"]
+        );
+
+        const latestSession = sessions[0];
+        const latestRecord = records[0];
+        const upcomingAppt =
+          appointments.find(
+            (a) => !["CANCELLED", "COMPLETED"].includes(String(a?.status || "").toUpperCase())
+          ) || appointments[0];
+        const latestPrescription = prescriptions[0];
+        const latestSymptom = symptoms[0];
+
+        const symptomName =
+          latestSymptom?.name ||
+          latestSymptom?.symptom ||
+          latestSymptom?.title ||
+          null;
+        const symptomSeverity = latestSymptom?.severity
+          ? ` (${latestSymptom.severity})`
+          : "";
+        const symptomDate = formatDate(
+          latestSymptom?.loggedAt || latestSymptom?.date || latestSymptom?.createdAt
+        );
+
+        setData({
+          chatSessionId: latestSession?.id,
+          chatSummary:
+            latestSession?.title ||
+            latestSession?.lastMessage ||
+            latestSession?.summary ||
+            "Start a chat about respiratory symptoms",
+          lastConsultationDate: formatDate(
+            latestRecord?.consultationDate ||
+              latestRecord?.date ||
+              latestRecord?.createdAt
+          ),
+          lastDiagnosis:
+            latestRecord?.diagnosis ||
+            latestRecord?.condition ||
+            latestRecord?.title ||
+            null,
+          upcomingDoctor:
+            upcomingAppt?.doctor?.name ||
+            upcomingAppt?.doctorName ||
+            upcomingAppt?.doctor?.fullName ||
+            null,
+          upcomingSchedule: formatDateTime(
+            upcomingAppt?.scheduledAt ||
+              upcomingAppt?.appointmentDate ||
+              upcomingAppt?.date
+          ),
+          prescriptionName:
+            latestPrescription?.medicationName ||
+            latestPrescription?.medication ||
+            latestPrescription?.name ||
+            null,
+          prescribedDate: formatDate(
+            latestPrescription?.prescribedAt ||
+              latestPrescription?.date ||
+              latestPrescription?.createdAt
+          ),
+          symptomSummary: symptomName
+            ? `Last logged: ${symptomName}${symptomSeverity}${
+                symptomDate ? ` - ${symptomDate}` : ""
+              }`
+            : null,
         });
-        if (!res.ok) return null;
-        return res.json();
-      };
 
-      const [
-        sessionsRaw,
-        historyRaw,
-        appointmentsRaw,
-        prescriptionsRaw,
-        symptomsRaw,
-      ] = await Promise.allSettled([
-        fetchJson("/patient/chatbot/sessions"),
-        fetchJson("/patient/medical-records"),
-        fetchJson("/patient/appointments"),
-        fetchJson("/patient/prescriptions"),
-        fetchJson("/patient/symptoms"),
-      ]);
-
-      if (!active) return;
-
-      const sessions = extractList(
-        sessionsRaw.status === "fulfilled" ? sessionsRaw.value : null,
-        ["sessions", "items"]
-      );
-      const records = extractList(
-        historyRaw.status === "fulfilled" ? historyRaw.value : null,
-        ["records", "medicalRecords", "consultations", "items"]
-      );
-      const appointments = extractList(
-        appointmentsRaw.status === "fulfilled" ? appointmentsRaw.value : null,
-        ["appointments", "items"]
-      );
-      const prescriptions = extractList(
-        prescriptionsRaw.status === "fulfilled" ? prescriptionsRaw.value : null,
-        ["prescriptions", "medications", "items"]
-      );
-      const symptoms = extractList(
-        symptomsRaw.status === "fulfilled" ? symptomsRaw.value : null,
-        ["symptoms", "logs", "items"]
-      );
-
-      const latestSession = sessions[0];
-      const latestRecord = records[0];
-      const upcomingAppt =
-        appointments.find(
-          (a) => !["CANCELLED", "COMPLETED"].includes(String(a?.status || "").toUpperCase())
-        ) || appointments[0];
-      const latestPrescription = prescriptions[0];
-      const latestSymptom = symptoms[0];
-
-      const symptomName =
-        latestSymptom?.name ||
-        latestSymptom?.symptom ||
-        latestSymptom?.title ||
-        null;
-      const symptomSeverity = latestSymptom?.severity
-        ? ` (${latestSymptom.severity})`
-        : "";
-      const symptomDate = formatDate(
-        latestSymptom?.loggedAt || latestSymptom?.date || latestSymptom?.createdAt
-      );
-
-      setData({
-        chatSessionId: latestSession?.id,
-        chatSummary:
-          latestSession?.title ||
-          latestSession?.lastMessage ||
-          latestSession?.summary ||
-          "Start a chat about respiratory symptoms",
-        lastConsultationDate: formatDate(
-          latestRecord?.consultationDate ||
-            latestRecord?.date ||
-            latestRecord?.createdAt
-        ),
-        lastDiagnosis:
-          latestRecord?.diagnosis ||
-          latestRecord?.condition ||
-          latestRecord?.title ||
-          null,
-        upcomingDoctor:
-          upcomingAppt?.doctor?.name ||
-          upcomingAppt?.doctorName ||
-          upcomingAppt?.doctor?.fullName ||
-          null,
-        upcomingSchedule: formatDateTime(
-          upcomingAppt?.scheduledAt ||
-            upcomingAppt?.appointmentDate ||
-            upcomingAppt?.date
-        ),
-        prescriptionName:
-          latestPrescription?.medicationName ||
-          latestPrescription?.medication ||
-          latestPrescription?.name ||
-          null,
-        prescribedDate: formatDate(
-          latestPrescription?.prescribedAt ||
-            latestPrescription?.date ||
-            latestPrescription?.createdAt
-        ),
-        symptomSummary: symptomName
-          ? `Last logged: ${symptomName}${symptomSeverity}${
-              symptomDate ? ` - ${symptomDate}` : ""
-            }`
-          : null,
-      });
-
-      setLoading(false);
+        setLoading(false);
+      } catch (err) {
+        console.error("Failed to load dashboard data", err);
+      }
     }
 
-    fetchDashboardData();
+    void fetchDashboardData();
     return () => {
       active = false;
     };

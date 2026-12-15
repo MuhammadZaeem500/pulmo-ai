@@ -117,7 +117,7 @@ export default function DoctorRecommendedTestsPage() {
                     ● {rec.status}
                   </span>
                   <button
-                    onClick={() => handleDelete(rec.id)}
+                    onClick={() => void handleDelete(rec.id)}
                     className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                     title="Delete Test"
                   >
@@ -154,7 +154,7 @@ export default function DoctorRecommendedTestsPage() {
       <AddTestModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onSave={fetchTests}
+        onSave={() => void fetchTests()}
       />
     </div>
   );

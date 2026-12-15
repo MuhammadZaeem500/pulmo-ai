@@ -83,7 +83,7 @@ export default function AdminClinicsPage() {
   }, []);
 
   useEffect(() => {
-    fetchClinics();
+    void fetchClinics();
   }, []);
 
   async function fetchClinics() {
@@ -132,7 +132,7 @@ export default function AdminClinicsPage() {
 
       setIsModalOpen(false);
       toast.success(t("toastClinicCreated", "Clinic added"), clinicData.name);
-      fetchClinics();
+      void fetchClinics();
     } catch (err: unknown) {
       toast.fromError(err, "failedCreateClinic", "Failed to add the clinic.");
     }
@@ -145,7 +145,7 @@ export default function AdminClinicsPage() {
       setActiveDropdownId(null);
       if (newActiveState) toast.success(t("toastClinicActivated", "Clinic verified"));
       else toast.warning(t("toastClinicDeactivated", "Clinic deactivated"));
-      fetchClinics();
+      void fetchClinics();
     } catch (err: unknown) {
       toast.fromError(err, "failedUpdateClinicStatus", "Failed to update the clinic's status.");
     }
@@ -157,7 +157,7 @@ export default function AdminClinicsPage() {
       await api.delete(`/admin/clinics/${clinicId}`);
       setActiveDropdownId(null);
       toast.success(t("toastClinicDeleted", "Clinic deleted"));
-      fetchClinics();
+      void fetchClinics();
     } catch (err: unknown) {
       toast.fromError(err, "failedDeleteClinic", "Failed to delete the clinic.");
     }
@@ -177,7 +177,7 @@ export default function AdminClinicsPage() {
       setIsEditModalOpen(false);
       setSelectedClinic(null);
       toast.success(t("toastClinicUpdated", "Clinic details updated"));
-      fetchClinics();
+      void fetchClinics();
     } catch (err: unknown) {
       toast.fromError(err, "failedUpdateClinic", "Failed to update the facility details.");
     }
@@ -347,7 +347,7 @@ export default function AdminClinicsPage() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleToggleStatus(clinic.id, clinic.status);
+                                void handleToggleStatus(clinic.id, clinic.status);
                               }}
                               className="w-full px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer"
                             >
@@ -376,7 +376,7 @@ export default function AdminClinicsPage() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleDeleteClinic(clinic.id);
+                                void handleDeleteClinic(clinic.id);
                               }}
                               className="w-full px-4 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 cursor-pointer border-t border-slate-100 mt-1 pt-2.5"
                             >
@@ -404,7 +404,7 @@ export default function AdminClinicsPage() {
       <AddClinicModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onAddClinic={handleAddNewClinic}
+        onAddClinic={(event) => void handleAddNewClinic(event)}
       />
 
       {/* REUSABLE ADMIN MODAL FOR EDITING */}
@@ -413,10 +413,10 @@ export default function AdminClinicsPage() {
         onClose={() => setIsEditModalOpen(false)}
         title="Edit Facility Details"
       >
-        <form onSubmit={handleUpdateClinicDetails} className="space-y-4 text-xs">
+        <form onSubmit={(event) => void handleUpdateClinicDetails(event)} className="space-y-4 text-xs">
           <div className="space-y-1">
-            <label className="font-bold text-slate-700">Facility / Clinic Name</label>
-            <input
+            <label htmlFor="facility-clinic-name-input" className="font-bold text-slate-700">Facility / Clinic Name</label>
+            <input id="facility-clinic-name-input"
               type="text"
               required
               value={editName}
@@ -426,8 +426,8 @@ export default function AdminClinicsPage() {
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-slate-700">Phone Number</label>
-            <input
+            <label htmlFor="phone-number-input" className="font-bold text-slate-700">Phone Number</label>
+            <input id="phone-number-input"
               type="text"
               value={editPhone}
               onChange={(e) => setEditPhone(e.target.value)}
@@ -437,8 +437,8 @@ export default function AdminClinicsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-bold text-slate-700">Street Address</label>
-              <input
+              <label htmlFor="street-address-input" className="font-bold text-slate-700">Street Address</label>
+              <input id="street-address-input"
                 type="text"
                 required
                 value={editAddress}
@@ -447,8 +447,8 @@ export default function AdminClinicsPage() {
               />
             </div>
             <div className="space-y-1">
-              <label className="font-bold text-slate-700">City / State</label>
-              <input
+              <label htmlFor="city-state-input" className="font-bold text-slate-700">City / State</label>
+              <input id="city-state-input"
                 type="text"
                 required
                 value={editCity}
@@ -459,8 +459,8 @@ export default function AdminClinicsPage() {
           </div>
 
           <div className="space-y-1">
-            <label className="font-bold text-slate-700">Facility Type</label>
-            <select
+            <label htmlFor="facility-type-input" className="font-bold text-slate-700">Facility Type</label>
+            <select id="facility-type-input"
               value={editType}
               onChange={(e) => setEditType(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-semibold text-slate-800 bg-slate-50/50"

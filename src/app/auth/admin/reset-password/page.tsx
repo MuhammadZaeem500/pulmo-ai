@@ -124,7 +124,7 @@ function ResetPasswordForm() {
             </div>
           )}
           {step === "email" && (
-            <form onSubmit={handleSendResetEmail} className="space-y-6">
+            <form onSubmit={(event) => void handleSendResetEmail(event)} className="space-y-6">
               {error && (
                 <div className="p-3 bg-red-50 text-red-600 text-xs rounded">
                   {error}
@@ -172,7 +172,7 @@ function ResetPasswordForm() {
             </form>
           )}
           {step === "reset" && (
-            <form onSubmit={handleResetPassword} className="space-y-6">
+            <form onSubmit={(event) => void handleResetPassword(event)} className="space-y-6">
               {error && (
                 <div className="p-3 bg-red-50 text-red-600 text-xs rounded">
                   {error}

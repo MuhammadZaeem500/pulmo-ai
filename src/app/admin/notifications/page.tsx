@@ -78,7 +78,7 @@ export default function AdminNotificationsPage() {
       }
     }
 
-    loadNotifications();
+    void loadNotifications();
   }, []);
 
   const unreadCount = notifications.filter(n => !n.isRead).length;
@@ -151,7 +151,7 @@ const handleDismiss = async (id: string, e: React.MouseEvent) => {
           </p>
         </div>
         <button
-          onClick={handleMarkAllRead}
+          onClick={() => void handleMarkAllRead()}
           className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer w-fit"
         >
           <CheckCheck className="w-4 h-4 text-teal-600" /> Mark all read
@@ -230,7 +230,7 @@ const handleDismiss = async (id: string, e: React.MouseEvent) => {
                   <div className="flex items-center gap-1 shrink-0">
                     {!notif.isRead && (
                       <button
-                        onClick={(e) => handleMarkAsRead(notif.id, e)}
+                        onClick={(e) => void handleMarkAsRead(notif.id, e)}
                         className="p-2 rounded-xl text-slate-400 hover:text-teal-600 hover:bg-slate-50 transition-colors cursor-pointer"
                         title="Mark as read"
                       >
@@ -238,7 +238,7 @@ const handleDismiss = async (id: string, e: React.MouseEvent) => {
                       </button>
                     )}
                     <button
-                      onClick={(e) => handleDismiss(notif.id, e)}
+                      onClick={(e) => void handleDismiss(notif.id, e)}
                       className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-slate-50 transition-colors cursor-pointer"
                       title="Dismiss"
                     >

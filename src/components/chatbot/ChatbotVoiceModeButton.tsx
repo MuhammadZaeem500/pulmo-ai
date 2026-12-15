@@ -35,7 +35,7 @@ export function ChatbotVoiceModeButton({
   if (!isVoiceModeActive) {
     return (
       <button
-        onClick={onActivate}
+        onClick={() => void onActivate()}
         title={t('voiceMode', 'Voice Mode')}
         className="flex shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 py-2 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-blue-600"
       >

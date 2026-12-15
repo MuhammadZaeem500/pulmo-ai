@@ -441,7 +441,7 @@ export default function HelpCenterPage() {
                     </a>
                     <button
                       type="button"
-                      onClick={handleCopyEmail}
+                      onClick={() => void handleCopyEmail()}
                       aria-live="polite"
                       className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/40 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20"
                     >

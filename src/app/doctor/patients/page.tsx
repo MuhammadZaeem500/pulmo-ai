@@ -1,5 +1,6 @@
 "use client";
 
+import { activateOnKey } from '@/lib/a11y';
 import { useState, useEffect } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
 import Modal from "@/components/common/Modal";
@@ -52,7 +53,7 @@ export default function DoctorPatientsPage() {
     };
 
     const timeoutId = setTimeout(() => {
-      fetchPatients();
+      void fetchPatients();
     }, 300);
 
     return () => clearTimeout(timeoutId);
@@ -97,7 +98,7 @@ export default function DoctorPatientsPage() {
               key={patient.id || idx} 
               className="hover:border-blue-200 transition-all p-0 overflow-hidden"
             >
-              <div 
+              <div role="button" tabIndex={0} onKeyDown={activateOnKey} 
                 onClick={() => handleOpenPatientDetails(patient)}
                 className="p-6 cursor-pointer h-full flex flex-col justify-between"
               >

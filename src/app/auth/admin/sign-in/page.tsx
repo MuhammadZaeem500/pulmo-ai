@@ -94,13 +94,13 @@ export default function AdminSignInPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
             {" "}
             <div>
-              <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
+              <label htmlFor="email-address-input" className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
                 {t("emailAddress", "Email Address")}
               </label>
-              <input
+              <input id="email-address-input"
                 type="email"
                 required
                 value={email}
@@ -109,11 +109,11 @@ export default function AdminSignInPage() {
               />
             </div>
             <div>
-              <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
+              <label htmlFor="password-input" className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
                 {t("passwordLabel", "Password")}
               </label>
               <div className="relative">
-                <input
+                <input id="password-input"
                   type={showPassword ? "text" : "password"}
                   required
                   placeholder={t("enterPassword", "Enter your password")}
@@ -146,7 +146,7 @@ export default function AdminSignInPage() {
               </label>
               <button
                 type="button"
-                onClick={handleForgotPassword}
+                onClick={() => void handleForgotPassword()}
                 className="font-semibold text-blue-600 hover:underline cursor-pointer"
               >
                 {t("forgotPassword", "Forgot password?")}

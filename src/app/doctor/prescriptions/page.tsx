@@ -124,7 +124,7 @@ export default function DoctorPrescriptionsPage() {
                     {rx.status}
                   </div>
                   <button
-                    onClick={() => handleDelete(rx.id)}
+                    onClick={() => void handleDelete(rx.id)}
                     title="Delete Prescription"
                     className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
                   >
@@ -169,7 +169,7 @@ export default function DoctorPrescriptionsPage() {
       <AddPrescriptionModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onSave={fetchPrescriptions}
+        onSave={() => void fetchPrescriptions()}
       />
     </div>
   );

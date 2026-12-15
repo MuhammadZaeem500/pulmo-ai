@@ -85,7 +85,7 @@ export default function DoctorDashboardPage() {
       }
     };
 
-    fetchDashboard();
+    void fetchDashboard();
   }, [toast]);
 
   if (loading) {

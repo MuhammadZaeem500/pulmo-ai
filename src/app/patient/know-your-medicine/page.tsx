@@ -164,7 +164,7 @@ export default function KnowYourMedicinePage() {
 
       {/* Search Button */}
       <button
-        onClick={handleSearch}
+        onClick={() => void handleSearch()}
         disabled={loading}
         className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 sm:py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 text-xs sm:text-sm"
       >

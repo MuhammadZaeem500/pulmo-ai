@@ -105,7 +105,7 @@ export default function AdminDashboardPage() {
       }
     }
 
-    fetchDashboardData();
+    void fetchDashboardData();
   }, [toast]);
 
   if (loading) {

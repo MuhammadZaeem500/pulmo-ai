@@ -76,7 +76,7 @@ useEffect(() => {
       }
     }
 
-    loadReportsData();
+    void loadReportsData();
   }, []);
 
   // There is no report generation/export endpoint yet: say so instead of
@@ -149,13 +149,13 @@ useEffect(() => {
 
               <div className="flex items-center gap-2 pt-4">
                 <button
-                  onClick={() => handleAction(report.id)}
+                  onClick={() => void handleAction(report.id)}
                   className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all cursor-pointer ${report.buttonBg}`}
                 >
                   <RefreshCw className="w-3.5 h-3.5" /> {report.buttonText}
                 </button>
                 <button
-                  onClick={() => handleDownload(report.title)}
+                  onClick={() => void handleDownload(report.title)}
                   className="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-1.5 hover:bg-slate-50 transition-all cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" /> Download
@@ -173,26 +173,26 @@ useEffect(() => {
 
         <div className="flex flex-wrap items-center gap-3">
           <button
-            onClick={() => handleExport("PDF")}
+            onClick={() => void handleExport("PDF")}
             className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-2 hover:bg-slate-50 transition-all cursor-pointer"
           >
             <FileText className="w-4 h-4 text-rose-500" /> Export as PDF
           </button>
           <button
-            onClick={() => handleExport("CSV")}
+            onClick={() => void handleExport("CSV")}
             className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-2 hover:bg-slate-50 transition-all cursor-pointer"
           >
             <FileSpreadsheet className="w-4 h-4 text-emerald-600" /> Export as
             CSV
           </button>
           <button
-            onClick={() => handleExport("XLSX")}
+            onClick={() => void handleExport("XLSX")}
             className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-2 hover:bg-slate-50 transition-all cursor-pointer"
           >
             <Database className="w-4 h-4 text-blue-600" /> Export as XLSX
           </button>
           <button
-            onClick={() => handleExport("JSON")}
+            onClick={() => void handleExport("JSON")}
             className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs flex items-center gap-2 hover:bg-slate-50 transition-all cursor-pointer"
           >
             <FileCode className="w-4 h-4 text-amber-500" /> Export as JSON
@@ -239,7 +239,7 @@ useEffect(() => {
                     {item.format}
                   </span>
                   <button
-                    onClick={() => handleDownload(item.title, item.format)}
+                    onClick={() => void handleDownload(item.title, item.format)}
                     className="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-slate-50 transition-colors cursor-pointer"
                   >
                     <Download className="w-4 h-4" />

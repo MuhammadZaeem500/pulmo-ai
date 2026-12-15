@@ -44,7 +44,7 @@ export default function SymptomTrackerPage() {
         setLoading(false);
       }
     }
-    fetchSymptoms();
+    void fetchSymptoms();
     // `t` is intentionally excluded: switching language must not refetch.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -239,12 +239,12 @@ export default function SymptomTrackerPage() {
         onClose={() => setIsCreateModalOpen(false)}
         title={t("logNewSymptom", "Log New Symptom")}
       >
-        <form onSubmit={handleLogSymptomSubmit} className="space-y-3.5 sm:space-y-4">
+        <form onSubmit={(event) => void handleLogSymptomSubmit(event)} className="space-y-3.5 sm:space-y-4">
           <div>
-            <label className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+            <label htmlFor="symptom-description-input" className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
               {t("symptomDescription", "Symptom Description")}
             </label>
-            <textarea
+            <textarea id="symptom-description-input"
               rows={3}
               value={formData.symptomText}
               onChange={(e) => setFormData({ ...formData, symptomText: e.target.value })}
@@ -255,10 +255,10 @@ export default function SymptomTrackerPage() {
           </div>
 
           <div>
-            <label className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+            <label htmlFor="severity-urgency-level-input" className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
               {t("severityUrgencyLevel", "Severity / Urgency Level")}
             </label>
-            <select
+            <select id="severity-urgency-level-input"
               value={formData.urgency}
               onChange={(e) => setFormData({ ...formData, urgency: e.target.value as "LOW" | "MEDIUM" | "HIGH" | "EMERGENCY" })}
               className="w-full p-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 text-[10px] sm:text-sm text-gray-900 bg-gray-50/50"
@@ -271,10 +271,10 @@ export default function SymptomTrackerPage() {
           </div>
 
           <div>
-            <label className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+            <label htmlFor="recommended-specialist-input" className="block text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
               {t("recommendedSpecialistLabel", "Recommended Specialist")}
             </label>
-            <input
+            <input id="recommended-specialist-input"
               type="text"
               value={formData.recommendedSpecialist}
               onChange={(e) => setFormData({ ...formData, recommendedSpecialist: e.target.value })}
@@ -358,7 +358,7 @@ export default function SymptomTrackerPage() {
             <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-3 sm:pt-4 border-t border-gray-100">
               <button
                 type="button"
-                onClick={() => handleDeleteAssessment(String(selectedAssessment.id || ""))}
+                onClick={() => void handleDeleteAssessment(String(selectedAssessment.id || ""))}
                 disabled={deleting}
                 className="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs sm:text-sm font-medium rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
               >

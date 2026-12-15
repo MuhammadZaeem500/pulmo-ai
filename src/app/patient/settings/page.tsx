@@ -62,17 +62,17 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           {[
             { label: "Current Password", value: current, onChange: setCurrent },
             { label: "New Password",     value: next,    onChange: setNext    },
             { label: "Confirm Password", value: confirm, onChange: setConfirm },
           ].map(({ label, value, onChange }) => (
             <div key={label}>
-              <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+              <label htmlFor="field-input" className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
                 {label}
               </label>
-              <input
+              <input id="field-input"
                 type="password"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
@@ -270,7 +270,7 @@ export default function SettingsPage() {
           cancelText="Cancel"
           isDangerous={true}
           isLoading={isDeleting}
-          onConfirm={handleFinalConfirmDelete}
+          onConfirm={() => void handleFinalConfirmDelete()}
           onCancel={() => setShowFinalConfirm(false)}
         />
       )}
@@ -325,14 +325,14 @@ export default function SettingsPage() {
               title="Email Notifications"
               description="Receive updates via email"
               enabled={preferences.emailNotifications}
-              onToggle={() => handleToggle("emailNotifications", preferences.emailNotifications)}
+              onToggle={() => void handleToggle("emailNotifications", preferences.emailNotifications)}
             />
             <div className="pt-4 border-t border-gray-100">
               <SettingToggleItem
                 title="Appointment Reminders"
                 description="Get reminded about upcoming appointments"
                 enabled={preferences.appointmentReminders}
-                onToggle={() => handleToggle("appointmentReminders", preferences.appointmentReminders)}
+                onToggle={() => void handleToggle("appointmentReminders", preferences.appointmentReminders)}
               />
             </div>
             <div className="pt-4 border-t border-gray-100">
@@ -340,7 +340,7 @@ export default function SettingsPage() {
                 title="Health Tips"
                 description="Receive personalized health recommendations"
                 enabled={preferences.healthTips}
-                onToggle={() => handleToggle("healthTips", preferences.healthTips)}
+                onToggle={() => void handleToggle("healthTips", preferences.healthTips)}
               />
             </div>
           </SettingSectionCard>
@@ -354,7 +354,7 @@ export default function SettingsPage() {
               </div>
               <select
                 value={activeLanguage === "English (US)" ? "English" : activeLanguage}
-                onChange={(e) => handleSelectChange("language", e.target.value)}
+                onChange={(e) => void handleSelectChange("language", e.target.value)}
                 disabled={saving}
                 className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-xs disabled:opacity-50"
               >
@@ -372,7 +372,7 @@ export default function SettingsPage() {
               </div>
               <select
                 value={preferences.timeZone}
-                onChange={(e) => handleSelectChange("timeZone", e.target.value)}
+                onChange={(e) => void handleSelectChange("timeZone", e.target.value)}
                 disabled={saving}
                 className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-xs disabled:opacity-50"
               >
@@ -391,7 +391,7 @@ export default function SettingsPage() {
               title="Dark Mode"
               description="Switch to dark theme"
               enabled={preferences.darkMode}
-              onToggle={() => handleToggle("darkMode", preferences.darkMode)}
+              onToggle={() => void handleToggle("darkMode", preferences.darkMode)}
             />
           </SettingSectionCard>
 

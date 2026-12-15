@@ -132,7 +132,7 @@ export default function ConsultationNotesPage() {
                 
                 {/* Delete Button */}
                 <button
-                  onClick={() => handleDeleteNote(note.id, note.patientName || "patient")}
+                  onClick={() => void handleDeleteNote(note.id, note.patientName || "patient")}
                   className="p-2 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors cursor-pointer"
                   title="Delete Note"
                 >

@@ -90,7 +90,7 @@ export default function MedicalHistory() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    void (async () => {
       try {
         const data = await medicalRecordsService.getCompleteHistory();
         if (active) {
@@ -556,7 +556,7 @@ export default function MedicalHistory() {
               {selectedItem.type === "record" ? (
                 <button
                   type="button"
-                  onClick={() => handleDeleteRecord(selectedItem.id)}
+                  onClick={() => void handleDeleteRecord(selectedItem.id)}
                   disabled={deleting}
                   className="flex items-center gap-1 px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-medium rounded-xl transition-colors cursor-pointer"
                 >

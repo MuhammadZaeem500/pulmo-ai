@@ -1,5 +1,6 @@
 "use client";
 
+import { activateOnKey } from '@/lib/a11y';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import AvailableDoctorCard from '@/components/common/AvailableDoctorCard';
@@ -71,13 +72,13 @@ export default function AppointmentsPage() {
   const todayString = new Date().toISOString().split('T')[0];
 
   // Computed selected day of the week safely parsed
-  const selectedDayOfWeek = date && !isNaN(new Date(date + 'T00:00:00').getTime())
+  const selectedDayOfWeek = date && !Number.isNaN(new Date(date + 'T00:00:00').getTime())
     ? new Date(date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' }) 
     : '';
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    void (async () => {
       try {
         const response = await api.get('/patient/directory/doctors');
         if (active) setAvailableDoctors(response.data?.data || []);
@@ -89,7 +90,7 @@ export default function AppointmentsPage() {
       }
     })();
 
-    (async () => {
+    void (async () => {
       try {
         const response = await api.get('/patient/appointments');
         if (active) setAppointments(response.data?.data || []);
@@ -218,7 +219,7 @@ export default function AppointmentsPage() {
       setReason('');
       setDate('');
       setSelectedDoctorId('');
-      fetchAppointments();
+      void fetchAppointments();
       setActiveTab('previous');
     } catch (error) {
       console.error('Error booking appointment:', error);
@@ -263,7 +264,7 @@ export default function AppointmentsPage() {
       </div>
 
       {activeTab === 'book' && (
-        <form onSubmit={handleBookAppointment} className="space-y-4 sm:space-y-6">
+        <form onSubmit={(event) => void handleBookAppointment(event)} className="space-y-4 sm:space-y-6">
           <div className="bg-white rounded-2xl p-4 sm:p-6 lg:p-8 border border-gray-100 shadow-xs space-y-4">
             <h2 className="text-base sm:text-lg font-bold text-gray-900">Select Doctor</h2>
             
@@ -277,7 +278,7 @@ export default function AppointmentsPage() {
                   const docId = doc.id || doc.userId || doc.user?.id || "";
                   const isSelected = selectedDoctorId === docId;
                   return (
-                    <div
+                    <div role="button" tabIndex={0} onKeyDown={activateOnKey}
                       key={docId}
                       onClick={() => {
                         setSelectedDoctorId(docId);
@@ -310,14 +311,14 @@ export default function AppointmentsPage() {
               {/* Date Selection with Sanity Check & Automatic Day Display */}
               <div>
                 <div className="flex justify-between items-center mb-1.5 flex-wrap gap-2">
-                  <label className="block text-xs font-semibold text-gray-400 tracking-wider uppercase">Select Date</label>
+                  <label htmlFor="appointment-date-input" className="block text-xs font-semibold text-gray-400 tracking-wider uppercase">Select Date</label>
                   {selectedDayOfWeek && (
                     <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-100">
                       📅 Selected Day: {selectedDayOfWeek}
                     </span>
                   )}
                 </div>
-                <input
+                <input id="appointment-date-input"
                   type="date"
                   min={todayString}
                   max="2100-12-31"
@@ -337,7 +338,7 @@ export default function AppointmentsPage() {
               {/* Time Selection with Structured Doctor Availability List */}
               <div className="space-y-3">
                 <div className="flex justify-between items-center flex-wrap gap-2">
-                  <label className="block text-xs font-semibold text-gray-400 tracking-wider uppercase">Select Time</label>
+                  <label htmlFor="appointment-time-input" className="block text-xs font-semibold text-gray-400 tracking-wider uppercase">Select Time</label>
                   <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100 flex items-center gap-1.5">
                     🕒 Doctor Schedule Overview
                   </span>
@@ -372,7 +373,7 @@ export default function AppointmentsPage() {
                   </div>
                 )}
 
-                <input
+                <input id="appointment-time-input"
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
@@ -381,8 +382,8 @@ export default function AppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-400 tracking-wider uppercase mb-1.5">Reason for Visit</label>
-                <textarea
+                <label htmlFor="reason-for-visit-input" className="block text-xs font-semibold text-gray-400 tracking-wider uppercase mb-1.5">Reason for Visit</label>
+                <textarea id="reason-for-visit-input"
                   rows={3}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}

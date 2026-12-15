@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Mic, Square, Volume2, VolumeX, Phone, PhoneOff } from 'lucide-react';
+import { Square, Volume2, VolumeX, Phone, PhoneOff } from 'lucide-react';
 
 type VoiceChatState = 'idle' | 'listening' | 'processing' | 'speaking' | 'error';
 

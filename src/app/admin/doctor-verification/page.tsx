@@ -68,7 +68,7 @@ export default function DoctorVerificationPage() {
       }
     };
 
-    fetchDoctors();
+    void fetchDoctors();
   }, []);
 
   const handleStatusUpdate = async (doctorId: string, status: "APPROVED" | "REJECTED") => {
@@ -200,7 +200,7 @@ export default function DoctorVerificationPage() {
                     <Eye className="w-4 h-4 text-blue-600" /> Details
                   </button>
                   <button
-                    onClick={() => handleStatusUpdate(doc.id, "REJECTED")}
+                    onClick={() => void handleStatusUpdate(doc.id, "REJECTED")}
                     disabled={actionLoading === doc.id}
                     className="py-2.5 px-4 rounded-xl border border-red-200 text-red-700 font-semibold text-sm hover:bg-red-50 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:pointer-events-none"
                   >
@@ -208,7 +208,7 @@ export default function DoctorVerificationPage() {
                     {actionLoading === doc.id ? "..." : "Reject"}
                   </button>
                   <button
-                    onClick={() => handleStatusUpdate(doc.id, "APPROVED")}
+                    onClick={() => void handleStatusUpdate(doc.id, "APPROVED")}
                     disabled={actionLoading === doc.id}
                     className="py-2.5 px-4 rounded-xl bg-linear-to-r from-blue-600 to-blue-700 text-white font-semibold text-sm hover:from-blue-700 hover:to-blue-800 transition-all flex items-center justify-center gap-1.5 shadow-sm disabled:opacity-50 disabled:pointer-events-none"
                   >
@@ -320,13 +320,18 @@ export default function DoctorVerificationPage() {
                           <div className="space-y-2">
                             {/* Thumbnail preview for image documents */}
                             {(docUrl.startsWith('data:image') || docUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i)) && (
-                              // eslint-disable-next-line @next/next/no-img-element -- User-uploaded preview (data/remote URL) is not suitable for next/image optimisation
-                              <img
-                                src={fullUrl!}
-                                alt={label}
-                                className="w-full h-16 object-cover rounded-lg border border-slate-200 cursor-pointer hover:opacity-80 transition-opacity"
+                              <button
+                                type="button"
                                 onClick={() => setPreviewDoc({ url: fullUrl!, label })}
-                              />
+                                className="block w-full"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element -- User-uploaded preview (data/remote URL) is not suitable for next/image optimisation */}
+                                <img
+                                  src={fullUrl!}
+                                  alt={label}
+                                  className="w-full h-16 object-cover rounded-lg border border-slate-200 hover:opacity-80 transition-opacity"
+                                />
+                              </button>
                             )}
                             <div className="flex items-center gap-1.5">
                               <button
@@ -384,13 +389,13 @@ export default function DoctorVerificationPage() {
 
             <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
               <button
-                onClick={() => handleStatusUpdate(selectedDoctor.id, "REJECTED")}
+                onClick={() => void handleStatusUpdate(selectedDoctor.id, "REJECTED")}
                 className="px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 font-bold text-xs cursor-pointer"
               >
                 Reject Account
               </button>
               <button
-                onClick={() => handleStatusUpdate(selectedDoctor.id, "APPROVED")}
+                onClick={() => void handleStatusUpdate(selectedDoctor.id, "APPROVED")}
                 className="px-5 py-2.5 rounded-xl bg-blue-600 text-white hover:bg-blue-700 font-bold text-xs shadow-md cursor-pointer"
               >
                 Verify & Approve Account

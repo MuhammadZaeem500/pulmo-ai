@@ -176,7 +176,7 @@ export default function Login() {
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-6">
+          <form onSubmit={(event) => void handleLogin(event)} className="space-y-6">
             {unverifiedEmail && (
               <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl">
                 <div className="flex items-start gap-2">
@@ -197,7 +197,7 @@ export default function Login() {
 
                 <button
                   type="button"
-                  onClick={handleResendVerification}
+                  onClick={() => void handleResendVerification()}
                   disabled={resending}
                   className="mt-3 w-full py-2 border border-amber-300 bg-white text-amber-800 rounded-lg text-xs font-medium hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                 >
@@ -228,10 +228,10 @@ export default function Login() {
               </div>
             )}
             <div>
-              <label className="block text-sm mb-2 text-gray-700 font-medium">{t("emailLabel", "Email")}</label>
+              <label htmlFor="email-input" className="block text-sm mb-2 text-gray-700 font-medium">{t("emailLabel", "Email")}</label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
+                <input id="email-input"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -243,12 +243,12 @@ export default function Login() {
             </div>
 
             <div>
-              <label className="block text-sm mb-2 text-gray-700 font-medium">
+              <label htmlFor="password-input" className="block text-sm mb-2 text-gray-700 font-medium">
                 {t("passwordLabel", "Password")}
               </label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
+                <input id="password-input"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -279,7 +279,7 @@ export default function Login() {
               </label>
               <button
                 type="button"
-                onClick={handleForgotPassword}
+                onClick={() => void handleForgotPassword()}
                 className="text-sm text-[#2F80ED] hover:underline cursor-pointer font-medium"
               >
                 {t("forgotPassword", "Forgot password?")}
@@ -311,7 +311,7 @@ export default function Login() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-6">
               <button
                 type="button"
-                onClick={handleGoogleLogin}
+                onClick={() => void handleGoogleLogin()}
                 disabled={loading || socialLoading !== null}
                 className="flex items-center justify-center gap-2 py-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors bg-white cursor-pointer disabled:opacity-50 shadow-xs"
               >
@@ -344,7 +344,7 @@ export default function Login() {
 
               <button
                 type="button"
-                onClick={handleGithubLogin}
+                onClick={() => void handleGithubLogin()}
                 disabled={loading || socialLoading !== null}
                 className="flex items-center justify-center gap-2 py-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors bg-white cursor-pointer disabled:opacity-50 shadow-xs"
               >

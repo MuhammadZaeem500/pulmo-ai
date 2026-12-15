@@ -65,7 +65,7 @@ export default function SecurityCenterPage() {
       }
     }
 
-    loadData();
+    void loadData();
   }, []);
 
   const handleResolveAlert = (alertId: number | string) => {

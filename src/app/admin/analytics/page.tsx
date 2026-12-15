@@ -37,7 +37,7 @@ export default function AdminAnalyticsPage() {
       }
     };
 
-    fetchAnalytics();
+    void fetchAnalytics();
   }, []);
 
   if (loading) {

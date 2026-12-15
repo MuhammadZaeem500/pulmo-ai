@@ -26,7 +26,7 @@ export default function DoctorLayout({
 
   // Check auth token and fetch live doctor profile details on mount
   useEffect(() => {
-    (async () => {
+    void (async () => {
       const token = localStorage.getItem("accessToken") || localStorage.getItem("token");
       if (!token) {
         router.replace("/auth/doctor/sign-in");

@@ -29,7 +29,7 @@ export default function AdminLayout({
     if (!token) {
       router.replace("/auth/admin/sign-in");
     } else {
-      Promise.resolve().then(() => {
+      void Promise.resolve().then(() => {
         if (!cancelled) setIsAuthorized(true);
       });
       api

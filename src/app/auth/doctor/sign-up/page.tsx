@@ -230,102 +230,106 @@ export default function DoctorRegisterPage() {
   };
 
   const handleContinue = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
+    try {
+      e.preventDefault();
+      setError("");
 
-    if (step === 1) {
-      if (
-        !formData.firstName.trim() ||
-        !formData.lastName.trim() ||
-        !formData.email.trim() ||
-        !formData.phone.trim()
-      ) {
-        setError("Please fill in all required personal information fields.");
-        return;
-      }
-      if (formData.password !== formData.confirmPassword) {
-        setError("Passwords do not match!");
-        return;
-      }
-      if (formData.password.length < 6) {
-        setError("Password must be at least 6 characters long.");
-        return;
-      }
-    }
-
-    if (step === 2) {
-      if (
-        !formData.specialty ||
-        !formData.hospital.trim() ||
-        !formData.pmdcNumber.trim()
-      ) {
-        setError(
-          "Specialty, Hospital Affiliation, and PMDC Number are required.",
-        );
-        return;
-      }
-    }
-
-    if (step === 3) {
-      if (
-        !formData.cnicFront ||
-        !formData.cnicBack ||
-        !formData.practiceLicense
-      ) {
-        setError(
-          "Please upload CNIC Front, CNIC Back, and your Approved Medical Practice License.",
-        );
-        return;
-      }
-      const sent = await triggerSendOtp();
-      if (sent) {
-        setStep(4);
-      }
-      return;
-    }
-
-    if (step < 4) {
-      setStep(step + 1);
-      return;
-    }
-
-    if (step === 4) {
-      const otpCode = formData.otp.join("").trim();
-      if (otpCode.length !== 6) {
-        setError("Please enter the complete 6-digit OTP code.");
-        return;
-      }
-      if (!confirmationResult) {
-        setError("OTP session expired. Please click Resend OTP.");
-        return;
-      }
-
-      setLoading(true);
-      try {
-        const credential = await confirmationResult.confirm(otpCode);
-        const phoneIdToken = await credential.user.getIdToken();
-
-        await authService.signupDoctor({
-          ...formData,
-          phone: formatE164Phone(formData.phone),
-          firebaseUid: credential.user.uid,
-          idToken: phoneIdToken,
-          otp: otpCode,
-        });
-        toast.success(t("toastPhoneVerified", "Phone verified"), t("toastAccountCreated", "Account created"));
-        router.push("/auth/doctor/sign-up/consultation-hours");
-      } catch (err: unknown) {
-        const code = (err as { code?: string })?.code;
-        if (code === "auth/invalid-verification-code") {
-          setError("Invalid 6-digit OTP code. Please try again.");
-        } else if (code === "auth/code-expired") {
-          setError("OTP expired. Click Resend OTP to get a new code.");
-        } else {
-          setError(authService.formatAuthError(err));
+      if (step === 1) {
+        if (
+          !formData.firstName.trim() ||
+          !formData.lastName.trim() ||
+          !formData.email.trim() ||
+          !formData.phone.trim()
+        ) {
+          setError("Please fill in all required personal information fields.");
+          return;
         }
-      } finally {
-        setLoading(false);
+        if (formData.password !== formData.confirmPassword) {
+          setError("Passwords do not match!");
+          return;
+        }
+        if (formData.password.length < 6) {
+          setError("Password must be at least 6 characters long.");
+          return;
+        }
       }
+
+      if (step === 2) {
+        if (
+          !formData.specialty ||
+          !formData.hospital.trim() ||
+          !formData.pmdcNumber.trim()
+        ) {
+          setError(
+            "Specialty, Hospital Affiliation, and PMDC Number are required.",
+          );
+          return;
+        }
+      }
+
+      if (step === 3) {
+        if (
+          !formData.cnicFront ||
+          !formData.cnicBack ||
+          !formData.practiceLicense
+        ) {
+          setError(
+            "Please upload CNIC Front, CNIC Back, and your Approved Medical Practice License.",
+          );
+          return;
+        }
+        const sent = await triggerSendOtp();
+        if (sent) {
+          setStep(4);
+        }
+        return;
+      }
+
+      if (step < 4) {
+        setStep(step + 1);
+        return;
+      }
+
+      if (step === 4) {
+        const otpCode = formData.otp.join("").trim();
+        if (otpCode.length !== 6) {
+          setError("Please enter the complete 6-digit OTP code.");
+          return;
+        }
+        if (!confirmationResult) {
+          setError("OTP session expired. Please click Resend OTP.");
+          return;
+        }
+
+        setLoading(true);
+        try {
+          const credential = await confirmationResult.confirm(otpCode);
+          const phoneIdToken = await credential.user.getIdToken();
+
+          await authService.signupDoctor({
+            ...formData,
+            phone: formatE164Phone(formData.phone),
+            firebaseUid: credential.user.uid,
+            idToken: phoneIdToken,
+            otp: otpCode,
+          });
+          toast.success(t("toastPhoneVerified", "Phone verified"), t("toastAccountCreated", "Account created"));
+          router.push("/auth/doctor/sign-up/consultation-hours");
+        } catch (err: unknown) {
+          const code = (err as { code?: string })?.code;
+          if (code === "auth/invalid-verification-code") {
+            setError("Invalid 6-digit OTP code. Please try again.");
+          } else if (code === "auth/code-expired") {
+            setError("OTP expired. Click Resend OTP to get a new code.");
+          } else {
+            setError(authService.formatAuthError(err));
+          }
+        } finally {
+          setLoading(false);
+        }
+      }
+    } catch (err) {
+      toast.fromError(err, "failedSignUpStep", "Unable to continue. Please try again.");
     }
   };
 
@@ -385,14 +389,14 @@ export default function DoctorRegisterPage() {
             </div>
           )}
 
-          <form onSubmit={handleContinue} className="space-y-4 max-w-md mt-4">
+          <form onSubmit={(event) => void handleContinue(event)} className="space-y-4 max-w-md mt-4">
             <div className={step !== 1 ? "hidden" : "space-y-4"}>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="first-name-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                     {t("firstName", "First Name")} *
                   </label>
-                  <input
+                  <input id="first-name-input"
                     type="text"
                     name="firstName"
                     placeholder="Sarah"
@@ -402,10 +406,10 @@ export default function DoctorRegisterPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  <label htmlFor="last-name-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                     {t("lastName", "Last Name")} *
                   </label>
-                  <input
+                  <input id="last-name-input"
                     type="text"
                     name="lastName"
                     placeholder="Mitchell"
@@ -416,10 +420,10 @@ export default function DoctorRegisterPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="email-address-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("emailAddress", "Email Address")} *
                 </label>
-                <input
+                <input id="email-address-input"
                   type="email"
                   name="email"
                   placeholder={t("emailPlaceholder", "doctor@hospital.com")}
@@ -429,10 +433,10 @@ export default function DoctorRegisterPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="phone-number-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("phoneNumber", "Phone Number")} *
                 </label>
-                <input
+                <input id="phone-number-input"
                   type="tel"
                   name="phone"
                   placeholder="+92 300 0000000"
@@ -442,11 +446,11 @@ export default function DoctorRegisterPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="password-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("passwordLabel", "Password")} *
                 </label>
                 <div className="relative">
-                  <input
+                  <input id="password-input"
                     type={showPassword ? "text" : "password"}
                     name="password"
                     placeholder={t("passwordTooShort", "Password must be at least 8 characters")}
@@ -468,11 +472,11 @@ export default function DoctorRegisterPage() {
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="confirm-password-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("confirmPasswordLabel", "Confirm Password")} *
                 </label>
                 <div className="relative">
-                  <input
+                  <input id="confirm-password-input"
                     type={showConfirmPassword ? "text" : "password"}
                     name="confirmPassword"
                     placeholder={t("confirmPasswordPlaceholder", "Confirm your password")}
@@ -499,10 +503,10 @@ export default function DoctorRegisterPage() {
 
             <div className={step !== 2 ? "hidden" : "space-y-4"}>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="specialty-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("specialty", "Specialty")} *
                 </label>
-                <select
+                <select id="specialty-input"
                   name="specialty"
                   value={formData.specialty}
                   onChange={handleChange}
@@ -526,10 +530,10 @@ export default function DoctorRegisterPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="hospital-affiliation-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("hospitalAffiliation", "Hospital Affiliation")} *
                 </label>
-                <input
+                <input id="hospital-affiliation-input"
                   type="text"
                   name="hospital"
                   placeholder="e.g. Aga Khan University Hospital"
@@ -539,10 +543,10 @@ export default function DoctorRegisterPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="pmdc-reg-number-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("pmdcRegNumberLabel", "PMDC Registration Number *")}
                 </label>
-                <input
+                <input id="pmdc-reg-number-input"
                   type="text"
                   name="pmdcNumber"
                   placeholder="e.g. PMDC-12345-M"
@@ -555,11 +559,11 @@ export default function DoctorRegisterPage() {
                 </p>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="medical-reg-number-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("medicalRegNumberLabel", "Medical Registration Number")}{" "}
                   <span className="text-slate-400 font-normal">{t("optionalParens", "(optional)")}</span>
                 </label>
-                <input
+                <input id="medical-reg-number-input"
                   type="text"
                   name="medicalRegNumber"
                   placeholder="Provincial / National reg. number"
@@ -569,10 +573,10 @@ export default function DoctorRegisterPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="qualifications-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("qualifications", "Qualifications")}
                 </label>
-                <input
+                <input id="qualifications-input"
                   type="text"
                   name="qualifications"
                   placeholder="e.g. MBBS, FCPS, MD, MRCP"
@@ -582,10 +586,10 @@ export default function DoctorRegisterPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="years-of-experience-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                   {t("yearsOfExperience", "Years of Experience")}
                 </label>
-                <input
+                <input id="years-of-experience-input"
                   type="number"
                   name="experience"
                   placeholder="e.g. 8"
@@ -628,9 +632,9 @@ export default function DoctorRegisterPage() {
                 const selectedFile = formData[doc.key];
                 return (
                   <div key={doc.key}>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <p className="block text-xs font-semibold text-slate-700 mb-1.5">
                       {doc.label}
-                    </label>
+                    </p>
 
                     {selectedFile ? (
                       <div className="flex items-center justify-between p-3.5 border border-emerald-200 bg-emerald-50/50 rounded-xl">
@@ -660,7 +664,8 @@ export default function DoctorRegisterPage() {
                         </button>
                       </div>
                     ) : (
-                      <label className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-xl cursor-pointer bg-slate-50/50 transition-colors">
+                      <label htmlFor={`doctor-document-${doc.key}`} className="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-xl cursor-pointer bg-slate-50/50 transition-colors">
+                        <span className="sr-only">{doc.label}</span>
                         <div className="flex items-center gap-3 w-full">
                           <div className="p-2.5 rounded-xl bg-blue-50 text-blue-600 shrink-0">
                             <Upload className="w-5 h-5" />
@@ -674,7 +679,7 @@ export default function DoctorRegisterPage() {
                             </p>
                           </div>
                         </div>
-                        <input
+                        <input id={`doctor-document-${doc.key}`}
                           type="file"
                           className="hidden"
                           accept=".jpg,.jpeg,.png,.pdf"
@@ -736,7 +741,7 @@ export default function DoctorRegisterPage() {
                   <button
                     type="button"
                     disabled={sendingOtp}
-                    onClick={() => triggerSendOtp()}
+                    onClick={() => void triggerSendOtp()}
                     className="text-blue-600 font-semibold hover:underline cursor-pointer disabled:opacity-50"
                   >
                     {sendingOtp ? t("sendingOTP", "Sending...") : t("resendOTP", "Resend OTP")}

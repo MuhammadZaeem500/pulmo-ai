@@ -43,7 +43,7 @@ function VerifyEmailContent() {
 
     let cancelled = false;
 
-    (async () => {
+    void (async () => {
       try {
         const result = await authService.verifyEmailToken(token);
         if (cancelled) return;
@@ -142,13 +142,13 @@ function VerifyEmailContent() {
             </h1>
             <p className="text-sm text-gray-600 mb-6 text-center">{message}</p>
 
-            <form onSubmit={handleResend} className="space-y-3">
-              <label className="block text-sm text-gray-700 font-medium">
+            <form onSubmit={(event) => void handleResend(event)} className="space-y-3">
+              <label htmlFor="resend-verification-prompt-input" className="block text-sm text-gray-700 font-medium">
                 {t("resendVerificationPrompt", "Request a new verification email")}
               </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
+                <input id="resend-verification-prompt-input"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}

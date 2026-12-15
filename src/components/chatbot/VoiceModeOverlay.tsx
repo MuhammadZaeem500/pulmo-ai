@@ -1,5 +1,6 @@
 'use client';
 
+import { getSpeechRecognitionConstructor, SpeechRecognitionLike, SpeechRecognitionEventLike, SpeechRecognitionErrorEventLike } from '@/lib/speech-recognition';
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Volume2, VolumeX, Loader2, Phone, X } from 'lucide-react';
 import { useLocale } from '@/components/providers/LocaleProvider';
@@ -33,15 +34,15 @@ export function VoiceModeOverlay({
   const { t } = useLocale();
   const { error } = useToast();
   const [isBrowserListening, setIsBrowserListening] = useState(false);
-  const recognitionRef = useRef<any | null>(null);
-  const interimTranscriptRef = useRef('');
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const [interimTranscript, setInterimTranscript] = useState('');
 
   // Initialize speech recognition (if available)
   useEffect(() => {
     if (!isActive) return;
 
     const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      getSpeechRecognitionConstructor();
 
     if (!SpeechRecognition) {
       error(
@@ -60,7 +61,7 @@ export function VoiceModeOverlay({
       setIsBrowserListening(true);
     };
 
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event: SpeechRecognitionEventLike) => {
       let interim = '';
       let final = '';
 
@@ -73,7 +74,7 @@ export function VoiceModeOverlay({
         }
       }
 
-      interimTranscriptRef.current = interim;
+      setInterimTranscript(interim);
       
       // If we have a final transcript, submit it
       if (final.trim()) {
@@ -85,7 +86,7 @@ export function VoiceModeOverlay({
       }
     };
 
-    recognition.onerror = (event: any) => {
+    recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
       console.error('Speech recognition error:', event.error);
       error(
         t('voiceSpeechError', `Speech error: ${event.error}`)
@@ -178,9 +179,9 @@ export function VoiceModeOverlay({
           <p className="text-slate-700 dark:text-slate-200 text-sm leading-relaxed">
             {liveTranscript}
           </p>
-        ) : interimTranscriptRef.current ? (
+        ) : interimTranscript ? (
           <p className="text-slate-500 dark:text-slate-400 text-sm italic">
-            {interimTranscriptRef.current}
+            {interimTranscript}
           </p>
         ) : (
           <p className="text-slate-400 dark:text-slate-500 text-sm">

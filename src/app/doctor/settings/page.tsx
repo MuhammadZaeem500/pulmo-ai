@@ -48,7 +48,7 @@ export default function DoctorSettingsPage() {
 
   // Load profile and preferences on mount
   useEffect(() => {
-    (async () => {
+    void (async () => {
       try {
         const [profile, prefs] = await Promise.all([
           doctorSettingsService.getProfile(),
@@ -251,12 +251,12 @@ export default function DoctorSettingsPage() {
 
         <div className="lg:col-span-3">
           {activeTab === "account" && (
-            <form onSubmit={handleSaveAccount}>
+            <form onSubmit={(event) => void handleSaveAccount(event)}>
               <DashboardCard title="Account Information">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                   <div>
-                    <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">First Name</label>
-                    <input
+                    <label htmlFor="first-name-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">First Name</label>
+                    <input id="first-name-input"
                       type="text"
                       value={accountData.firstName}
                       onChange={(e) => setAccountData({ ...accountData, firstName: e.target.value })}
@@ -264,8 +264,8 @@ export default function DoctorSettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Last Name</label>
-                    <input
+                    <label htmlFor="last-name-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Last Name</label>
+                    <input id="last-name-input"
                       type="text"
                       value={accountData.lastName}
                       onChange={(e) => setAccountData({ ...accountData, lastName: e.target.value })}
@@ -273,8 +273,8 @@ export default function DoctorSettingsPage() {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Email Address</label>
-                    <input
+                    <label htmlFor="email-address-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Email Address</label>
+                    <input id="email-address-input"
                       type="email"
                       value={accountData.email}
                       onChange={(e) => setAccountData({ ...accountData, email: e.target.value })}
@@ -282,8 +282,8 @@ export default function DoctorSettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Phone Number</label>
-                    <input
+                    <label htmlFor="phone-number-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Phone Number</label>
+                    <input id="phone-number-input"
                       type="text"
                       value={accountData.phoneNumber}
                       onChange={(e) => setAccountData({ ...accountData, phoneNumber: e.target.value })}
@@ -291,8 +291,8 @@ export default function DoctorSettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Specialty</label>
-                    <input
+                    <label htmlFor="specialty-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Specialty</label>
+                    <input id="specialty-input"
                       type="text"
                       value={accountData.specialty}
                       onChange={(e) => setAccountData({ ...accountData, specialty: e.target.value })}
@@ -316,12 +316,12 @@ export default function DoctorSettingsPage() {
           )}
 
           {activeTab === "security" && (
-            <form onSubmit={handleSaveSecurity}>
+            <form onSubmit={(event) => void handleSaveSecurity(event)}>
               <DashboardCard title="Security Settings">
                 <div className="space-y-4 pt-2">
                   <div>
-                    <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Current Password</label>
-                    <input
+                    <label htmlFor="current-password-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Current Password</label>
+                    <input id="current-password-input"
                       type="password"
                       placeholder="••••••••"
                       required
@@ -331,8 +331,8 @@ export default function DoctorSettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">New Password</label>
-                    <input
+                    <label htmlFor="new-password-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">New Password</label>
+                    <input id="new-password-input"
                       type="password"
                       placeholder="••••••••"
                       required
@@ -342,8 +342,8 @@ export default function DoctorSettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Confirm New Password</label>
-                    <input
+                    <label htmlFor="confirm-new-password-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Confirm New Password</label>
+                    <input id="confirm-new-password-input"
                       type="password"
                       placeholder="••••••••"
                       required
@@ -388,7 +388,7 @@ export default function DoctorSettingsPage() {
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleToggleNotification(item.key, isChecked)}
+                        onClick={() => void handleToggleNotification(item.key, isChecked)}
                         className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors ${
                           isChecked ? "bg-teal-500" : "bg-slate-300"
                         }`}
@@ -410,8 +410,8 @@ export default function DoctorSettingsPage() {
             <DashboardCard title="Preferences">
               <div className="space-y-6 pt-2">
                 <div>
-                  <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-2">Theme</label>
-                  <div className="grid grid-cols-3 gap-3">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-2" id="doctor-theme-label">Theme</span>
+                  <div role="group" aria-labelledby="doctor-theme-label" className="grid grid-cols-3 gap-3">
                     {[
                       { id: "light", label: "Light", icon: Sun },
                       { id: "dark", label: "Dark", icon: Moon },
@@ -423,7 +423,7 @@ export default function DoctorSettingsPage() {
                         <button
                           key={t.id}
                           type="button"
-                          onClick={() => handlePreferenceChange("theme", t.id)}
+                          onClick={() => void handlePreferenceChange("theme", t.id)}
                           className={`flex flex-col items-center justify-center p-4 rounded-xl border text-xs font-semibold transition-all ${
                             isSelected
                               ? "border-blue-600 bg-blue-50/30 text-blue-600"
@@ -440,10 +440,10 @@ export default function DoctorSettingsPage() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Language</label>
-                  <select
+                  <label htmlFor="language-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Language</label>
+                  <select id="language-input"
                     value={language}
-                    onChange={(e) => handlePreferenceChange("language", e.target.value)}
+                    onChange={(e) => void handlePreferenceChange("language", e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
                   >
                     <option value="English">English</option>
@@ -454,10 +454,10 @@ export default function DoctorSettingsPage() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block nz-1">Time Zone</label>
-                  <select
+                  <label htmlFor="time-zone-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Time Zone</label>
+                  <select id="time-zone-input"
                     value={timeZone}
-                    onChange={(e) => handlePreferenceChange("timeZone", e.target.value)}
+                    onChange={(e) => void handlePreferenceChange("timeZone", e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/25"
                   >
                     <option value="UTC-5 (Eastern Time)">UTC-5 (Eastern Time)</option>

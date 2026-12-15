@@ -163,7 +163,7 @@ export default function SignUp() {
 
             <button
               type="button"
-              onClick={handleResendVerification}
+              onClick={() => void handleResendVerification()}
               disabled={resending}
               className="w-full py-3 border border-[#2F80ED] text-[#2F80ED] rounded-lg hover:bg-blue-50 transition-colors cursor-pointer font-medium disabled:opacity-50 flex items-center justify-center gap-2"
             >
@@ -220,15 +220,15 @@ export default function SignUp() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
+                <label htmlFor="full-name-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("fullNameLabel", "Full Name")}
                 </label>
                 <div className="relative">
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                  <input
+                  <input id="full-name-input"
                     type="text"
                     name="fullName"
                     value={formData.fullName}
@@ -241,12 +241,12 @@ export default function SignUp() {
               </div>
 
               <div>
-                <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
+                <label htmlFor="email-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("emailLabel", "Email")}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                  <input
+                  <input id="email-input"
                     type="email"
                     name="email"
                     value={formData.email}
@@ -259,12 +259,12 @@ export default function SignUp() {
               </div>
 
               <div>
-                <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
+                <label htmlFor="age-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("ageLabel", "Age")}
                 </label>
                 <div className="relative">
                   <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                  <input
+                  <input id="age-input"
                     type="number"
                     name="age"
                     value={formData.age}
@@ -277,10 +277,10 @@ export default function SignUp() {
               </div>
 
               <div>
-                <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
+                <label htmlFor="gender-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("genderLabel", "Gender")}
                 </label>
-                <select
+                <select id="gender-input"
                   name="gender"
                   value={formData.gender}
                   onChange={handleChange}
@@ -295,10 +295,10 @@ export default function SignUp() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
+                <label htmlFor="blood-group-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("bloodGroupLabel", "Blood Group")}
                 </label>
-                <select
+                <select id="blood-group-input"
                   name="bloodGroup"
                   value={formData.bloodGroup}
                   onChange={handleChange}
@@ -317,12 +317,12 @@ export default function SignUp() {
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
+                <label htmlFor="phone-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("phoneLabel", "Phone Number")}
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                  <input
+                  <input id="phone-input"
                     type="tel"
                     name="phone"
                     value={formData.phone}
@@ -335,12 +335,12 @@ export default function SignUp() {
               </div>
 
               <div>
-                <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
+                <label htmlFor="password-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("passwordLabel", "Password")}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                  <input
+                  <input id="password-input"
                     type="password"
                     name="password"
                     value={formData.password}
@@ -353,12 +353,12 @@ export default function SignUp() {
               </div>
 
               <div>
-                <label className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
+                <label htmlFor="confirm-password-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("confirmPasswordLabel", "Confirm Password")}
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                  <input
+                  <input id="confirm-password-input"
                     type="password"
                     name="confirmPassword"
                     value={formData.confirmPassword}
@@ -391,7 +391,7 @@ export default function SignUp() {
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => handleSocialSignIn("google")}
+                onClick={() => void handleSocialSignIn("google")}
                 disabled={isBusy}
                 className="w-full py-2 px-3 border border-gray-200 rounded-xl bg-white hover:bg-gray-50 text-slate-700 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
               >
@@ -422,7 +422,7 @@ export default function SignUp() {
 
               <button
                 type="button"
-                onClick={() => handleSocialSignIn("github")}
+                onClick={() => void handleSocialSignIn("github")}
                 disabled={isBusy}
                 className="w-full py-2 px-3 border border-gray-200 rounded-xl bg-white hover:bg-gray-50 text-slate-700 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
               >

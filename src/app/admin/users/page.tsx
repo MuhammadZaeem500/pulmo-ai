@@ -82,7 +82,7 @@ export default function AdminUsersPage() {
       }
     };
 
-    fetchUsers();
+    void fetchUsers();
   }, []);
 
   const handleToggleSuspend = async (userId: number | string) => {
@@ -288,7 +288,7 @@ export default function AdminUsersPage() {
                         <Eye className="w-4 h-4" />
                       </button>
                       <button
-                        onClick={() => handleDeleteUser(user.id, user.email)}
+                        onClick={() => void handleDeleteUser(user.id, user.email)}
                         disabled={deletingUserId === user.id}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer inline-block disabled:opacity-40 disabled:cursor-not-allowed"
                         title="Delete user (also deletes Firebase Auth account)"
@@ -387,7 +387,7 @@ export default function AdminUsersPage() {
         user={selectedUser}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        onToggleSuspend={handleToggleSuspend}
+        onToggleSuspend={(event) => void handleToggleSuspend(event)}
       />
     </div>
   );

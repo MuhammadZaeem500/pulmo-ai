@@ -34,7 +34,7 @@ export default function PrescriptionsPage() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    void (async () => {
       try {
         const data = await prescriptionService.getMyPrescriptions();
         const items = (Array.isArray(data) ? data : data?.data || []) as PatientPrescriptionItem[];

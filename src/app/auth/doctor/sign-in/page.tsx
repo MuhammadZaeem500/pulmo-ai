@@ -1,5 +1,6 @@
 "use client";
 
+import { activateOnKey } from '@/lib/a11y';
 import { authService, isEmailNotVerifiedError } from "@/services/auth.service";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
@@ -186,7 +187,7 @@ export default function DoctorLoginPage() {
                   </p>
                   <button
                     type="button"
-                    onClick={handleResendVerification}
+                    onClick={() => void handleResendVerification()}
                     disabled={resending}
                     className="mt-3 py-2 px-3 border border-amber-300 bg-white text-amber-800 rounded-lg text-xs font-medium hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50"
                   >
@@ -230,12 +231,12 @@ export default function DoctorLoginPage() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
+          <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4 max-w-md">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="email-address-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                 {t("emailAddress", "Email Address")}
               </label>
-              <input
+              <input id="email-address-input"
                 type="email"
                 name="email"
                 required
@@ -247,11 +248,11 @@ export default function DoctorLoginPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              <label htmlFor="password-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                 {t("passwordLabel", "Password")}
               </label>
               <div className="relative">
-                <input
+                <input id="password-input"
                   type={showPassword ? "text" : "password"}
                   name="password"
                   required
@@ -283,7 +284,7 @@ export default function DoctorLoginPage() {
               </label>
               <button
                 type="button"
-                onClick={handleForgotPassword}
+                onClick={() => void handleForgotPassword()}
                 className="text-blue-600 font-semibold hover:underline cursor-pointer"
               >
                 {t("forgotPassword", "Forgot password?")}
@@ -310,7 +311,7 @@ export default function DoctorLoginPage() {
             </Link>
           </div>
 
-          <div
+          <div role="button" tabIndex={0} onKeyDown={activateOnKey}
             onClick={handleDemoAccess}
             className="mt-8 max-w-md p-4 rounded-2xl border border-slate-200 bg-slate-50/50 hover:bg-slate-100/80 transition-all cursor-pointer group"
           >

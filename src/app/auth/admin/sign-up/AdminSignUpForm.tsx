@@ -92,13 +92,13 @@ export default function AdminSignUpForm() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
+                <label htmlFor="full-name-input" className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
                   {t("fullName", "Full Name")}
                 </label>
-                <input
+                <input id="full-name-input"
                   type="text"
                   required
                   placeholder="Dr. Sarah Chen"
@@ -109,10 +109,10 @@ export default function AdminSignUpForm() {
               </div>
 
               <div>
-                <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
+                <label htmlFor="email-address-input" className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
                   {t("emailAddress", "Email Address")}
                 </label>
-                <input
+                <input id="email-address-input"
                   type="email"
                   required
                   placeholder="sarah@hospital.com"
@@ -124,10 +124,10 @@ export default function AdminSignUpForm() {
             </div>
 
             <div>
-              <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
+              <label htmlFor="org-institution-input" className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
                 {t("orgInstitution", "Organization / Institution")}
               </label>
-              <input
+              <input id="org-institution-input"
                 type="text"
                 required
                 placeholder="Metro General Hospital"
@@ -138,10 +138,10 @@ export default function AdminSignUpForm() {
             </div>
 
             <div>
-              <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
+              <label htmlFor="admin-role-input" className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
                 {t("adminRoleLabel", "Admin Role")}
               </label>
-              <select
+              <select id="admin-role-input"
                 required
                 value={formData.role}
                 onChange={(e) => setFormData({ ...formData, role: e.target.value })}
@@ -155,11 +155,11 @@ export default function AdminSignUpForm() {
             </div>
 
             <div>
-              <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
+              <label htmlFor="password-input" className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
                 {t("passwordLabel", "Password")}
               </label>
               <div className="relative">
-                <input
+                <input id="password-input"
                   type={showPassword ? "text" : "password"}
                   required
                   placeholder={t("createStrongPassword", "Create a strong password")}
@@ -178,11 +178,11 @@ export default function AdminSignUpForm() {
             </div>
 
             <div>
-              <label className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
+              <label htmlFor="confirm-password-input" className="text-[11px] uppercase font-bold tracking-wider text-slate-500 block mb-1.5">
                 {t("confirmPasswordLabel", "Confirm Password")}
               </label>
               <div className="relative">
-                <input
+                <input id="confirm-password-input"
                   type={showConfirmPassword ? "text" : "password"}
                   required
                   placeholder={t("repeatPassword", "Repeat your password")}
