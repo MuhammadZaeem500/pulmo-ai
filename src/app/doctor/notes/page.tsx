@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Search, FileText, Plus, Loader2, Edit2, Trash2 } from "lucide-react";
+import SearchInput from "@/components/common/SearchInput";
+import { FileText, Plus, Loader2, Edit2, Trash2 } from "lucide-react";
 import { consultationService } from "@/services/consultation.service";
 import AddConsultationNoteModal from "@/components/common/AddConsultationNoteModal";
 import { ConsultationNoteRecord } from "@/types/modal.types";
@@ -88,16 +89,7 @@ export default function ConsultationNotesPage() {
         </button>
       </div>
 
-      <div className="relative max-w-full">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-        <input
-          type="text"
-          placeholder="Search notes by patient or diagnosis..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 bg-slate-50/50"
-        />
-      </div>
+      <SearchInput placeholder="Search notes by patient or diagnosis..." value={searchQuery} onChange={setSearchQuery} />
 
       {loading ? (
         <div className="flex justify-center items-center py-20">

@@ -109,7 +109,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const themeKey = getThemeStorageKey();
       const sidebarKey = getSidebarStorageKey();
 
-      const savedTheme = (localStorage.getItem(themeKey) as AppTheme) || "light";
+      // First visit (nothing saved): follow the OS preference, as the bootstrap script does.
+      const savedTheme = (localStorage.getItem(themeKey) as AppTheme) || "system";
       const savedWidth =
         (localStorage.getItem(sidebarKey) as SidebarWidthMode) || "Default";
 

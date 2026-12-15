@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useClickOutside } from "@/hooks/useClickOutside";
 import { Bell, CheckCheck } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
 
@@ -160,21 +161,7 @@ export default function NotificationBell({
     };
   }, [endpoint, pollIntervalMs]);
 
-  useEffect(() => {
-    function handleOutsideClick(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setOpen(false);
-      }
-    }
-
-    if (open) {
-      document.addEventListener("mousedown", handleOutsideClick);
-    }
-    return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [open]);
+  useClickOutside(containerRef, () => setOpen(false), open);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 

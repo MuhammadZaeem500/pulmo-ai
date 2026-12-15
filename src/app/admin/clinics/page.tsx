@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { useClickOutside } from "@/hooks/useClickOutside";
 import DashboardCard from "@/components/common/DashboardCard";
 import AddClinicModal from "@/components/admin/AddClinicModal";
 import AdminModal from "@/components/common/AdminModal";
@@ -72,15 +73,7 @@ export default function AdminClinicsPage() {
 
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setActiveDropdownId(null);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  useClickOutside(dropdownRef, () => setActiveDropdownId(null));
 
   useEffect(() => {
     void fetchClinics();

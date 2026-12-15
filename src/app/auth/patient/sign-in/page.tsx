@@ -77,36 +77,15 @@ export default function Login() {
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleSocialLogin = async (provider: "google" | "github") => {
     setError("");
     setSuccessMessage("");
-    setSocialLoading("google");
+    setSocialLoading(provider);
 
     try {
-      const response = await authService.loginWithGoogle("PATIENT");
-      if (response?.user?.role && response.user.role !== "PATIENT") {
-        await authService.logout().catch(() => authService.clearAuthSession());
-        setError(
-          `This account is registered as ${response.user.role}. Please sign in through the ${response.user.role.toLowerCase()} portal.`
-        );
-        return;
-      }
-      toast.success(t("toastSignedIn", "Signed in successfully"));
-      router.push("/patient/dashboard");
-    } catch (err: unknown) {
-      setError(authService.formatAuthError(err));
-    } finally {
-      setSocialLoading(null);
-    }
-  };
-
-  const handleGithubLogin = async () => {
-    setError("");
-    setSuccessMessage("");
-    setSocialLoading("github");
-
-    try {
-      const response = await authService.loginWithGithub("PATIENT");
+      const response = provider === "google"
+        ? await authService.loginWithGoogle("PATIENT")
+        : await authService.loginWithGithub("PATIENT");
       if (response?.user?.role && response.user.role !== "PATIENT") {
         await authService.logout().catch(() => authService.clearAuthSession());
         setError(
@@ -311,7 +290,7 @@ export default function Login() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mt-6">
               <button
                 type="button"
-                onClick={() => void handleGoogleLogin()}
+                onClick={() => void handleSocialLogin("google")}
                 disabled={loading || socialLoading !== null}
                 className="flex items-center justify-center gap-2 py-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors bg-white cursor-pointer disabled:opacity-50 shadow-xs"
               >
@@ -344,7 +323,7 @@ export default function Login() {
 
               <button
                 type="button"
-                onClick={() => void handleGithubLogin()}
+                onClick={() => void handleSocialLogin("github")}
                 disabled={loading || socialLoading !== null}
                 className="flex items-center justify-center gap-2 py-3 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors bg-white cursor-pointer disabled:opacity-50 shadow-xs"
               >

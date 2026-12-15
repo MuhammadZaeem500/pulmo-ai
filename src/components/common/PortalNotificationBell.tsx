@@ -1,6 +1,7 @@
 "use client";
 
 import { activateOnKey } from '@/lib/a11y';
+import { useClickOutside } from "@/hooks/useClickOutside";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Bell, CheckCheck, Loader2, Trash2 } from "lucide-react";
@@ -104,16 +105,7 @@ export default function PortalNotificationBell({
     };
   }, [baseUrl]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
+  useClickOutside(ref, () => setOpen(false), open);
 
   const refreshNotifications = async () => {
     setLoading(true);

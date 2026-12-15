@@ -1,6 +1,7 @@
 "use client";
 
 import { activateOnKey } from '@/lib/a11y';
+import { useClickOutside } from "@/hooks/useClickOutside";
 import { categoryBadgeLabel, formatRelativeTime } from '@/lib/notification-format';
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -85,16 +86,7 @@ export default function NotificationCenter({
     };
   }, [fetchNotifications, pollIntervalMs]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
+  useClickOutside(containerRef, () => setOpen(false), open);
 
   const markAsRead = async (id: string) => {
     setNotifications((prev) =>

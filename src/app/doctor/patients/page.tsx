@@ -1,10 +1,11 @@
 "use client";
 
 import { activateOnKey } from '@/lib/a11y';
+import SearchInput from "@/components/common/SearchInput";
 import { useState, useEffect } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
 import Modal from "@/components/common/Modal";
-import { Search, ChevronRight, Loader2, Calendar, Activity, User, Heart, Cake } from "lucide-react";
+import { ChevronRight, Loader2, Calendar, Activity, User, Heart, Cake } from "lucide-react";
 import { doctorService } from "@/services/doctor.service";
 import { getErrorMessage } from "@/lib/error";
 
@@ -70,16 +71,7 @@ export default function DoctorPatientsPage() {
         <h1 className="text-xl font-extrabold text-slate-900">Patients</h1>
       </div>
 
-      <div className="relative max-w-full">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-        <input
-          type="text"
-          placeholder="Search patients by name or condition..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-800 bg-slate-50/50"
-        />
-      </div>
+      <SearchInput placeholder="Search patients by name or condition..." value={searchQuery} onChange={setSearchQuery} />
 
       {error && (
         <div className="p-4 bg-red-50 border border-red-200 text-red-600 rounded-xl text-sm font-medium">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useClickOutside } from "@/hooks/useClickOutside";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/patient/PatientSidebar";
 import { Menu, Bell, Loader2, CheckCheck } from "lucide-react";
@@ -181,16 +182,7 @@ export default function PatientLayout({
     return () => clearInterval(interval);
   }, [isAuthorized, loadNotifications]);
 
-  useEffect(() => {
-    if (!notifOpen) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setNotifOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [notifOpen]);
+  useClickOutside(notifRef, () => setNotifOpen(false), notifOpen);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
