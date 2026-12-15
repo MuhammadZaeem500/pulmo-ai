@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, Mail, Lock, Loader2, Eye, EyeOff, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { authService, isEmailNotVerifiedError } from "@/services/auth.service";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 import { useToast } from "@/hooks/useToast";
@@ -119,7 +119,7 @@ export default function Login() {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
       <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
-        <LanguageDropdown />
+        <UtilityControls />
       </div>
       <div className="hidden lg:flex bg-linear-to-br from-[#2F80ED] to-[#14B8A6] items-center justify-center p-8 xl:p-12 relative overflow-hidden">
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRo dD0iQzM2IDE4YzMuMzE0IDAgNiAyLjY4NiA2IDZzLTIuNjg2IDYtNiA2LTYtMi42ODYtNi02IDIuNjg2LTYgNi02em0wIDE4YzMuMzE0IDAgNiAyLjY4NiA2IDZzLTIuNjg2IDYtNiA2LTYtMi42ODYtNi02IDIuNjg2LTYgNi02eiIgZmlsbD5pPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjIuMDUiLz48L2c+PC9zdmc+')] opacity-20"></div>

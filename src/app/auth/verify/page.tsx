@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Activity, CheckCircle2, AlertTriangle, Loader2, Mail } from "lucide-react";
 import { authService } from "@/services/auth.service";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 
@@ -92,7 +92,7 @@ function VerifyEmailContent() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-4 sm:p-8 relative">
       <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
-        <LanguageDropdown />
+        <UtilityControls />
       </div>
 
       <div className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-gray-100 p-6 sm:p-8">

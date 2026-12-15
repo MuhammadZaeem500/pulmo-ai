@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { Stethoscope, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import AuthHeroBanner from "@/components/admin/AuthHeroBanner";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 import { useToast } from "@/hooks/useToast";
@@ -61,7 +61,7 @@ export default function AdminSignInPage() {
   return (
     <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden relative">
       <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
-        <LanguageDropdown />
+        <UtilityControls />
       </div>
       <AuthHeroBanner />
 

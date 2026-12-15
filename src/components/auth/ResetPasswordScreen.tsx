@@ -4,7 +4,7 @@ import { Suspense, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Shield, Stethoscope, Activity, Lock, ArrowLeft, CheckCircle, type LucideIcon } from "lucide-react";
 import { authService } from "@/services/auth.service";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 
@@ -147,7 +147,7 @@ function ResetPasswordForm({ theme }: { theme: ResetPasswordTheme }) {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
       <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
-        <LanguageDropdown />
+        <UtilityControls />
       </div>
       <div className={`hidden lg:flex ${theme.heroClass} items-center justify-center p-8 relative overflow-hidden`}>
         <div className="text-white text-center relative z-10 max-w-lg">

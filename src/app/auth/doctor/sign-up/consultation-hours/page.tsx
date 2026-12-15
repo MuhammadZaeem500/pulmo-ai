@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CalendarClock, Clock3, Copy, Loader2, Plus, Trash2 } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import { doctorConsultationHoursService, type ConsultationScheduleDay } from "@/services/doctor.service";
 import { getErrorMessage } from "@/lib/error";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
@@ -246,7 +246,7 @@ export default function DoctorConsultationHoursPage() {
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-8 sm:px-8">
       <div className="absolute right-4 top-4 z-10 sm:right-8 sm:top-8">
-        <LanguageDropdown />
+        <UtilityControls />
       </div>
       <div className="mx-auto max-w-4xl space-y-6 pt-12 sm:pt-8">
         <header className="rounded-3xl bg-gradient-to-br from-blue-700 to-teal-600 p-6 text-white shadow-lg sm:p-8">

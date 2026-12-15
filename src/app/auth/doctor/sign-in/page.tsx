@@ -7,7 +7,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Stethoscope, ArrowLeft, Eye, EyeOff, Loader2, Clock } from "lucide-react";
 import AuthHeroBanner from "@/components/doctor/AuthHeroBanner";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 import { useToast } from "@/hooks/useToast";
@@ -140,7 +140,7 @@ export default function DoctorLoginPage() {
   return (
     <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden">
       <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
-        <LanguageDropdown />
+        <UtilityControls />
       </div>
       <AuthHeroBanner />
 

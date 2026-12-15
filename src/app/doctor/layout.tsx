@@ -10,6 +10,7 @@ import PortalNotificationBell from "@/components/common/PortalNotificationBell";
 import { useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { PullCordSwitch } from "@/components/ui/PullCordSwitch";
 
 export default function DoctorLayout({
   children,
@@ -97,7 +98,7 @@ export default function DoctorLayout({
 
       <div className="flex-1 flex flex-col overflow-hidden w-full">
        
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between shrink-0 shadow-xs">
+        <header className="h-16 overflow-x-clip bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
@@ -121,6 +122,9 @@ export default function DoctorLayout({
               ) : (
                 doctorInitials
               )}
+            </div>
+            <div className="pr-1 sm:pr-2">
+              <PullCordSwitch />
             </div>
           </div>
         </header>

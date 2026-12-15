@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Activity, User, Mail, Phone, Lock, Calendar, Loader2 } from "lucide-react";
 import AuthHeroBanner from "@/components/patient/AuthHeroBanner";
 import { authService } from "@/services/auth.service";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 import { useToast } from "@/hooks/useToast";
@@ -136,7 +136,7 @@ export default function SignUp() {
     return (
       <div className="min-h-screen flex flex-col lg:flex-row w-full bg-white font-sans">
         <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
-          <LanguageDropdown />
+          <UtilityControls />
         </div>
         <AuthHeroBanner />
 
@@ -191,7 +191,7 @@ export default function SignUp() {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row w-full bg-white font-sans">
       <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
-        <LanguageDropdown />
+        <UtilityControls />
       </div>
       <AuthHeroBanner />
 

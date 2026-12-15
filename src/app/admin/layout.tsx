@@ -9,6 +9,7 @@ import api from "@/services/api";
 import { useTheme, type AppTheme, type SidebarWidthMode } from "@/components/providers/ThemeProvider";
 import { useLocale, type AppDateFormat } from "@/components/providers/LocaleProvider";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { PullCordSwitch } from "@/components/ui/PullCordSwitch";
 
 export default function AdminLayout({
   children,
@@ -80,7 +81,7 @@ export default function AdminLayout({
 
       <div className="flex-1 flex flex-col overflow-hidden w-full">
 
-        <header className="h-16 bg-white border-b border-slate-200/80 px-4 sm:px-8 flex items-center justify-between shrink-0 shadow-xs">
+        <header className="h-16 overflow-x-clip bg-white border-b border-slate-200/80 px-4 sm:px-8 flex items-center justify-between shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
 
             <button
@@ -113,6 +114,9 @@ export default function AdminLayout({
                 <h4 className="text-xs font-bold text-slate-900 leading-tight">{t("adminUser", "Admin User")}</h4>
                 <p className="text-[10px] text-slate-400 font-semibold tracking-wide uppercase">{t("superAdmin", "Super Admin")}</p>
               </div>
+            </div>
+            <div className="pr-1 sm:pr-2">
+              <PullCordSwitch />
             </div>
           </div>
         </header>

@@ -10,6 +10,7 @@ import { settingsService } from "@/services/settings.service";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { PullCordSwitch } from "@/components/ui/PullCordSwitch";
 import { SettingsProvider } from "@/components/providers/SettingsProvider";
 
 interface PatientNotification {
@@ -239,7 +240,7 @@ export default function PatientLayout({
         <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
       <div className="flex-1 flex flex-col overflow-hidden w-full">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between shrink-0 shadow-xs">
+        <header className="h-16 overflow-x-clip bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between shrink-0 shadow-xs">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileOpen(true)}
@@ -351,6 +352,9 @@ export default function PatientLayout({
               ) : (
                 patientInitials
               )}
+            </div>
+            <div className="pr-1 sm:pr-2">
+              <PullCordSwitch />
             </div>
           </div>
         </header>

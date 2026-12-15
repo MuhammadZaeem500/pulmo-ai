@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, ArrowLeft, Home } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 
 export default function NotFound() {
   const router = useRouter();
@@ -21,6 +22,10 @@ export default function NotFound() {
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-50 via-blue-50/30 to-teal-50/30 font-['Ubuntu',sans-serif] px-4 py-12">
       
+      <div className="absolute top-3 right-3 z-20 sm:top-4 sm:right-4">
+        <UtilityControls />
+      </div>
+
       {/* Background Decorative Blobs */}
       <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-1/4 right-1/4 w-72 h-72 bg-teal-400/10 rounded-full blur-3xl pointer-events-none" />

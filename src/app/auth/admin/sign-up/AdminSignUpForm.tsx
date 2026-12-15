@@ -6,7 +6,7 @@ import { authService } from "@/services/auth.service";
 import { useRouter } from "next/navigation";
 import { Stethoscope, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import AuthHeroBanner from "@/components/admin/AuthHeroBanner";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 import { useToast } from "@/hooks/useToast";
@@ -63,7 +63,7 @@ export default function AdminSignUpForm() {
   return (
     <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden relative">
       <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
-        <LanguageDropdown />
+        <UtilityControls />
       </div>
       <AuthHeroBanner />
 

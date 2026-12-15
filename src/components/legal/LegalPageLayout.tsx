@@ -9,7 +9,7 @@ import {
   Mail,
 } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import Footer from "@/components/landing/Footer";
 
 export const SUPPORT_EMAIL = "zaeemsheikh102@gmail.com";
@@ -130,7 +130,7 @@ export default function LegalPageLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
+      <header className="sticky top-0 z-50 overflow-x-clip border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
           <Link href="/" className="group flex items-center gap-2.5">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 text-white shadow-md shadow-blue-500/20">
@@ -156,7 +156,7 @@ export default function LegalPageLayout({
               <LifeBuoy className="h-4 w-4" />
               <span className="hidden sm:inline">{t("helpCenter")}</span>
             </Link>
-            <LanguageDropdown />
+            <UtilityControls />
           </div>
         </div>
       </header>

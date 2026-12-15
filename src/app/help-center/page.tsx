@@ -19,7 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale } from "@/components/providers/LocaleProvider";
-import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
+import { UtilityControls } from "@/components/ui/UtilityControls";
 import Footer from "@/components/landing/Footer";
 import type { TranslationKey } from "@/i18n";
 
@@ -216,7 +216,7 @@ export default function HelpCenterPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
+      <header className="sticky top-0 z-50 overflow-x-clip border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/90">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           <Link href="/" className="group flex shrink-0 items-center gap-2 sm:gap-2.5">
             <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-teal-400 text-white shadow-md shadow-blue-500/20">
@@ -242,7 +242,7 @@ export default function HelpCenterPage() {
               <LogIn className="h-4 w-4" />
               {t("helpSignIn")}
             </Link>
-            <LanguageDropdown />
+            <UtilityControls />
           </div>
         </div>
       </header>
