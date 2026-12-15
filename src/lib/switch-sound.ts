@@ -4,18 +4,14 @@
  * motion, or when the browser blocks playback. Errors never reach the UI.
  */
 
+import { prefersReducedMotion } from "@/lib/motion";
+
 let sharedContext: AudioContext | null = null;
 
 function getAudioContextConstructor(): typeof AudioContext | null {
   if (typeof window === "undefined") return null;
   const legacy = (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   return window.AudioContext ?? legacy ?? null;
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 export function playSwitchClick(): void {

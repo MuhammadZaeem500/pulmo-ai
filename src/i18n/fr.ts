@@ -774,6 +774,8 @@ export const fr: Record<TranslationKey, string> = {
   systemAlertsNotif: "Alertes Système",
   systemAlertsNotifDesc: "Mises à jour de la plateforme et maintenance",
   themeLabel: "Thème",
+  lightModeSwitch: "Mode clair",
+  darkModeSwitch: "Mode sombre",
   lightTheme: "Clair",
   darkTheme: "Sombre",
   systemTheme: "Système",

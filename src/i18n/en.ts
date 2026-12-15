@@ -772,6 +772,8 @@ export const en = {
   systemAlertsNotif: "System Alerts",
   systemAlertsNotifDesc: "Platform updates and maintenance notices",
   themeLabel: "Theme",
+  lightModeSwitch: "Light mode",
+  darkModeSwitch: "Dark mode",
   lightTheme: "Light",
   darkTheme: "Dark",
   systemTheme: "System",
