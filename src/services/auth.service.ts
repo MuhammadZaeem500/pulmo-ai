@@ -119,6 +119,92 @@ function normalizeAuthRole(role: string): AuthUser['role'] {
   return 'PATIENT';
 }
 
+/**
+ * Creates a Firebase email/password account and sets its displayName.
+ * Returns the Firebase user and a fresh ID token for the backend sync.
+ */
+async function createFirebaseAccount(email: string, password: string, fullName?: string | null) {
+  const auth = getFirebaseAuth();
+  if (!auth) {
+    throw new Error('Firebase Auth is not available.');
+  }
+
+  const credential = await createUserWithEmailAndPassword(auth, email, password);
+  const firebaseUser = credential.user;
+
+  if (fullName) {
+    try {
+      await updateProfile(firebaseUser, { displayName: fullName });
+    } catch (e) {
+      console.warn('Could not update profile displayName:', e);
+    }
+  }
+
+  const idToken = await firebaseUser.getIdToken();
+  return { auth, firebaseUser, idToken };
+}
+
+/**
+ * Runs a Firebase popup sign-in, syncs the account with the backend, and
+ * resolves the session pieces. Callers persist the session themselves.
+ */
+async function firebaseSocialSignIn(
+  provider: GoogleAuthProvider | GithubAuthProvider,
+  expectedRole: 'ADMIN' | 'DOCTOR' | 'PATIENT',
+) {
+  const auth = getFirebaseAuth();
+  if (!auth) {
+    throw new Error('Firebase Auth is not available.');
+  }
+
+  const credential = await signInWithPopup(auth, provider);
+  const firebaseUser = credential.user;
+  const idToken = await firebaseUser.getIdToken();
+
+  let backendData: BackendAuthPayload | null = null;
+  try {
+    const response = await api.post<BackendAuthPayload>(
+      '/auth/social-sync',
+      {
+        idToken,
+        firebaseUid: firebaseUser.uid,
+        email: firebaseUser.email,
+        fullName: firebaseUser.displayName,
+        role: expectedRole,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      },
+    );
+    backendData = response.data;
+  } catch (err: unknown) {
+    const parsedErr = asAuthError(err);
+    if (parsedErr.response?.status === 401 || parsedErr.response?.status === 403) {
+      throw err;
+    }
+    console.warn('Backend /auth/social-sync notice:', parsedErr.response?.data || parsedErr.message);
+  }
+
+  const role =
+    backendData?.user?.role ||
+    backendData?.role ||
+    expectedRole;
+
+  const activeToken = backendData?.accessToken || idToken;
+
+  const userProfile: AuthUser = backendData?.user || {
+    id: firebaseUser.uid,
+    uid: firebaseUser.uid,
+    email: firebaseUser.email,
+    fullName: firebaseUser.displayName,
+    role: normalizeAuthRole(role),
+  };
+
+  return { backendData, idToken, role, activeToken, userProfile };
+}
+
 export const authService = {
   /**
    * Synchronize auth tokens and roles across cookies and localStorage
@@ -375,65 +461,15 @@ export const authService = {
    * Social login via Google
    */
   async loginWithGoogle(expectedRole: 'ADMIN' | 'DOCTOR' | 'PATIENT' = 'PATIENT') {
-    const auth = getFirebaseAuth();
-    if (!auth) {
-      throw new Error('Firebase Auth is not available.');
-    }
-
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    const credential = await signInWithPopup(auth, provider);
-    const firebaseUser = credential.user;
-    const idToken = await firebaseUser.getIdToken();
-
-    let backendData: BackendAuthPayload | null = null;
-    try {
-      const response = await api.post<BackendAuthPayload>(
-        '/auth/social-sync',
-        {
-          idToken,
-          firebaseUid: firebaseUser.uid,
-          email: firebaseUser.email,
-          fullName: firebaseUser.displayName,
-          role: expectedRole,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-          },
-        },
-      );
-      backendData = response.data;
-    } catch (err: unknown) {
-      const parsedErr = asAuthError(err);
-      if (parsedErr.response?.status === 401 || parsedErr.response?.status === 403) {
-        throw err;
-      }
-      console.warn('Backend /auth/social-sync notice:', parsedErr.response?.data || parsedErr.message);
-    }
-
-    const role =
-      backendData?.user?.role ||
-      backendData?.role ||
-      expectedRole;
-
-    const activeToken = backendData?.accessToken || idToken;
-
-    const userProfile: AuthUser = backendData?.user || {
-      id: firebaseUser.uid,
-      uid: firebaseUser.uid,
-      email: firebaseUser.email,
-      fullName: firebaseUser.displayName,
-      role: normalizeAuthRole(role),
-    };
-
-    this.setAuthSession(activeToken, role, userProfile);
-
+    const session = await firebaseSocialSignIn(provider, expectedRole);
+    this.setAuthSession(session.activeToken, session.role, session.userProfile);
     return {
-      ...backendData,
-      user: userProfile,
-      accessToken: activeToken,
-      idToken,
+      ...session.backendData,
+      user: session.userProfile,
+      accessToken: session.activeToken,
+      idToken: session.idToken,
     };
   },
 
@@ -441,64 +477,13 @@ export const authService = {
    * Social login via GitHub
    */
   async loginWithGithub(expectedRole: 'ADMIN' | 'DOCTOR' | 'PATIENT' = 'PATIENT') {
-    const auth = getFirebaseAuth();
-    if (!auth) {
-      throw new Error('Firebase Auth is not available.');
-    }
-
-    const provider = new GithubAuthProvider();
-    const credential = await signInWithPopup(auth, provider);
-    const firebaseUser = credential.user;
-    const idToken = await firebaseUser.getIdToken();
-
-    let backendData: BackendAuthPayload | null = null;
-    try {
-      const response = await api.post<BackendAuthPayload>(
-        '/auth/social-sync',
-        {
-          idToken,
-          firebaseUid: firebaseUser.uid,
-          email: firebaseUser.email,
-          fullName: firebaseUser.displayName,
-          role: expectedRole,
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${idToken}`,
-          },
-        },
-      );
-      backendData = response.data;
-    } catch (err: unknown) {
-      const parsedErr = asAuthError(err);
-      if (parsedErr.response?.status === 401 || parsedErr.response?.status === 403) {
-        throw err;
-      }
-      console.warn('Backend /auth/social-sync notice:', parsedErr.response?.data || parsedErr.message);
-    }
-
-    const role =
-      backendData?.user?.role ||
-      backendData?.role ||
-      expectedRole;
-
-    const activeToken = backendData?.accessToken || idToken;
-
-    const userProfile: AuthUser = backendData?.user || {
-      id: firebaseUser.uid,
-      uid: firebaseUser.uid,
-      email: firebaseUser.email,
-      fullName: firebaseUser.displayName,
-      role: normalizeAuthRole(role),
-    };
-
-    this.setAuthSession(activeToken, role, userProfile);
-
+    const session = await firebaseSocialSignIn(new GithubAuthProvider(), expectedRole);
+    this.setAuthSession(session.activeToken, session.role, session.userProfile);
     return {
-      ...backendData,
-      user: userProfile,
-      accessToken: activeToken,
-      idToken,
+      ...session.backendData,
+      user: session.userProfile,
+      accessToken: session.activeToken,
+      idToken: session.idToken,
     };
   },
 
@@ -506,25 +491,8 @@ export const authService = {
    * Register a new patient
    */
   async signupPatient(data: PatientSignupInput) {
-    const auth = getFirebaseAuth();
-    if (!auth) {
-      throw new Error('Firebase Auth is not available.');
-    }
-
-    // 1. Create Firebase account
-    const credential = await createUserWithEmailAndPassword(auth, data.email, data.password);
-    const firebaseUser = credential.user;
-
-    // 2. Set Firebase displayName
-    if (data.fullName) {
-      try {
-        await updateProfile(firebaseUser, { displayName: data.fullName });
-      } catch (e) {
-        console.warn('Could not update profile displayName:', e);
-      }
-    }
-
-    const idToken = await firebaseUser.getIdToken();
+    // 1-2. Create Firebase account and set its displayName
+    const { auth, firebaseUser, idToken } = await createFirebaseAccount(data.email, data.password, data.fullName);
 
     // 3. Send profile to backend. No session is persisted before the account is
     // verified: an unverified user must confirm their email before signing in.
@@ -704,24 +672,8 @@ export const authService = {
    * Register a new admin
    */
   async signupAdmin(data: AdminSignupInput) {
-    const auth = getFirebaseAuth();
-    if (!auth) {
-      throw new Error('Firebase Auth is not available.');
-    }
-
-    // 1. Create Firebase account
-    const credential = await createUserWithEmailAndPassword(auth, data.email, data.password);
-    const firebaseUser = credential.user;
-
-    if (data.fullName) {
-      try {
-        await updateProfile(firebaseUser, { displayName: data.fullName });
-      } catch (e) {
-        console.warn('Could not update profile displayName:', e);
-      }
-    }
-
-    const idToken = await firebaseUser.getIdToken();
+    // 1. Create Firebase account and set its displayName
+    const { firebaseUser, idToken } = await createFirebaseAccount(data.email, data.password, data.fullName);
 
     // 2. Register with the backend. The endpoint is gated (404 when disabled,
     // 403 without a valid bootstrap key), so no admin session is stored until

@@ -95,25 +95,3 @@ export interface AddClinicModalProps {
   }) => void;
 }
 
-export interface SecurityAlert {
-  id: number;
-  title: string;
-  severity: "Critical" | "High" | "Medium" | "Low";
-  status: "Open" | "Investigating" | "Resolved";
-  description: string;
-  date: string;
-  icon: LucideIcon;
-}
-
-export interface User {
-  id: number;
-  name: string;
-  email: string;
-  role: string;
-  registered: string;
-  lastLogin: string;
-  status: "Active" | "Pending" | "Suspended";
-  avatarBg: string;
-  initials: string;
-}
-
