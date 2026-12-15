@@ -72,7 +72,7 @@ function payloadList(payload: unknown): NotificationItem[] {
         : Array.isArray(obj?.data)
           ? (obj.data as unknown[])
           : [];
-  return rawList.map(normalize);
+  return rawList.map((item, index) => normalize(item, index));
 }
 
 export const notificationService = {
