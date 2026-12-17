@@ -1507,6 +1507,7 @@ export const de: Record<TranslationKey, string> = {
   verifySuccess: "E-Mail bestätigt! Sie können sich jetzt anmelden.",
   verificationEmailFailedTitle: "Wir konnten Ihren Code nicht senden",
   verificationEmailFailedDesc: "Ihr Konto wurde erstellt, aber die Bestätigungs-E-Mail wurde nicht versendet. Nutzen Sie auf dem nächsten Bildschirm „Code erneut senden“.",
+  doctorVerificationEmailFailedDesc: "Ihr Konto wurde erstellt, aber die Bestätigungs-E-Mail wurde nicht versendet. Melden Sie sich später an und nutzen Sie „Code erneut senden“, um einen neuen zu erhalten.",
   socialLinkRequiredTitle: "Diese E-Mail-Adresse ist bereits registriert",
   socialLinkRequiredDesc: "Melden Sie sich mit Ihrem Passwort an oder nutzen Sie ein Google-Konto oder ein GitHub-Konto mit einer bestätigten E-Mail-Adresse.",
   socialRoleMismatchTitle: "Falsches Anmeldeportal",

@@ -1507,6 +1507,7 @@ export const fr: Record<TranslationKey, string> = {
   verifySuccess: "E-mail vérifié ! Vous pouvez maintenant vous connecter.",
   verificationEmailFailedTitle: "Nous n'avons pas pu envoyer votre code",
   verificationEmailFailedDesc: "Votre compte a été créé, mais l'e-mail de vérification n'a pas été envoyé. Utilisez Renvoyer le code sur l'écran suivant.",
+  doctorVerificationEmailFailedDesc: "Votre compte a été créé, mais l'e-mail de vérification n'a pas été envoyé. Connectez-vous plus tard et utilisez Renvoyer le code pour en obtenir un nouveau.",
   socialLinkRequiredTitle: "Cette adresse e-mail est déjà enregistrée",
   socialLinkRequiredDesc: "Connectez-vous avec votre mot de passe, ou utilisez un compte Google ou GitHub avec une adresse e-mail vérifiée.",
   socialRoleMismatchTitle: "Mauvais espace de connexion",

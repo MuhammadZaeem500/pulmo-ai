@@ -1505,6 +1505,7 @@ export const en = {
   verifySuccess: "Email successfully verified! You can now sign in.",
   verificationEmailFailedTitle: "We couldn't send your code",
   verificationEmailFailedDesc: "Your account was created, but the verification email did not go out. Use Resend code on the next screen.",
+  doctorVerificationEmailFailedDesc: "Your account was created, but the verification email did not go out. Sign in later and use Resend code to get a new one.",
   socialLinkRequiredTitle: "This email is already registered",
   socialLinkRequiredDesc: "Sign in with your password, or use a Google account or a GitHub account with a verified email address.",
   socialRoleMismatchTitle: "Wrong sign-in portal",

@@ -1507,6 +1507,7 @@ export const es: Record<TranslationKey, string> = {
   verifySuccess: "¡Correo verificado! Ya puedes iniciar sesión.",
   verificationEmailFailedTitle: "No pudimos enviar tu código",
   verificationEmailFailedDesc: "Tu cuenta se creó, pero el correo de verificación no se envió. Usa Reenviar código en la siguiente pantalla.",
+  doctorVerificationEmailFailedDesc: "Tu cuenta se creó, pero el correo de verificación no se envió. Inicia sesión más tarde y usa Reenviar código para obtener uno nuevo.",
   socialLinkRequiredTitle: "Este correo ya está registrado",
   socialLinkRequiredDesc: "Inicia sesión con tu contraseña, o usa una cuenta de Google o de GitHub con un correo verificado.",
   socialRoleMismatchTitle: "Portal de acceso incorrecto",
