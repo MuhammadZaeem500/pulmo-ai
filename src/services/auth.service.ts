@@ -88,8 +88,30 @@ interface BackendAuthPayload {
   user?: AuthUser;
   role?: string;
   accessToken?: string;
+  message?: string;
+  /** Set when a social sign-in needs the emailed code before any session. */
+  requiresEmailVerification?: boolean;
+  email?: string;
+  /** False when a social sign-in matched an existing account. */
+  isNewUser?: boolean;
   [key: string]: unknown;
 }
+
+/** Result of a Firebase social sign-in after the backend has answered. */
+type SocialSession =
+  | {
+      requiresEmailVerification: true;
+      backendData: BackendAuthPayload | null;
+      idToken: string;
+    }
+  | {
+      requiresEmailVerification: false;
+      backendData: BackendAuthPayload | null;
+      idToken: string;
+      role: string;
+      activeToken: string;
+      userProfile: AuthUser;
+    };
 
 function asAuthError(error: unknown): AuthErrorLike {
   return typeof error === 'object' && error !== null ? (error as AuthErrorLike) : {};
@@ -104,6 +126,11 @@ function getBackendErrorCode(error: unknown): string | undefined {
     response?: { data?: { code?: string } };
   };
   return err?.response?.data?.code;
+}
+
+/** True when a social sign-in was refused because its email matches an existing account. */
+export function isSocialLinkRequiredError(error: unknown): boolean {
+  return getBackendErrorCode(error) === 'SOCIAL_ACCOUNT_LINK_REQUIRED';
 }
 
 /** True when the API refused the request because the email is unverified. */
@@ -145,13 +172,16 @@ async function createFirebaseAccount(email: string, password: string, fullName?:
 }
 
 /**
- * Runs a Firebase popup sign-in, syncs the account with the backend, and
- * resolves the session pieces. Callers persist the session themselves.
+ * Runs a Firebase popup sign-in and syncs the account with the backend.
+ *
+ * Backend errors are thrown, never replaced with a Firebase-only session: the
+ * backend decides whether the user may sign in. An unverified provider email
+ * comes back as `requiresEmailVerification` with no session.
  */
 async function firebaseSocialSignIn(
   provider: GoogleAuthProvider | GithubAuthProvider,
   expectedRole: 'ADMIN' | 'DOCTOR' | 'PATIENT',
-) {
+): Promise<SocialSession> {
   const auth = getFirebaseAuth();
   if (!auth) {
     throw new Error('Firebase Auth is not available.');
@@ -161,40 +191,34 @@ async function firebaseSocialSignIn(
   const firebaseUser = credential.user;
   const idToken = await firebaseUser.getIdToken();
 
-  let backendData: BackendAuthPayload | null = null;
-  try {
-    const response = await api.post<BackendAuthPayload>(
-      '/auth/social-sync',
-      {
-        idToken,
-        firebaseUid: firebaseUser.uid,
-        email: firebaseUser.email,
-        fullName: firebaseUser.displayName,
-        role: expectedRole,
+  const response = await api.post<BackendAuthPayload>(
+    '/auth/social-sync',
+    {
+      idToken,
+      firebaseUid: firebaseUser.uid,
+      email: firebaseUser.email,
+      fullName: firebaseUser.displayName,
+      role: expectedRole,
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${idToken}`,
       },
-      {
-        headers: {
-          Authorization: `Bearer ${idToken}`,
-        },
-      },
-    );
-    backendData = response.data;
-  } catch (err: unknown) {
-    const parsedErr = asAuthError(err);
-    if (parsedErr.response?.status === 401 || parsedErr.response?.status === 403) {
-      throw err;
-    }
-    console.warn('Backend /auth/social-sync notice:', parsedErr.response?.data || parsedErr.message);
+    },
+  );
+  const backendData = response.data;
+
+  if (backendData?.requiresEmailVerification === true) {
+    return { requiresEmailVerification: true, backendData, idToken };
   }
 
-  const role =
-    backendData?.user?.role ||
-    backendData?.role ||
-    expectedRole;
+  if (!backendData?.accessToken) {
+    throw new Error('Sign-in could not be completed. Please try again.');
+  }
 
-  const activeToken = backendData?.accessToken || idToken;
+  const role = backendData.user?.role || backendData.role || expectedRole;
 
-  const userProfile: AuthUser = backendData?.user || {
+  const userProfile: AuthUser = backendData.user || {
     id: firebaseUser.uid,
     uid: firebaseUser.uid,
     email: firebaseUser.email,
@@ -202,7 +226,14 @@ async function firebaseSocialSignIn(
     role: normalizeAuthRole(role),
   };
 
-  return { backendData, idToken, role, activeToken, userProfile };
+  return {
+    requiresEmailVerification: false,
+    backendData,
+    idToken,
+    role,
+    activeToken: backendData.accessToken,
+    userProfile,
+  };
 }
 
 export const authService = {
@@ -289,7 +320,7 @@ export const authService = {
 
     // Dedicated prompt for unverified accounts (backend code EMAIL_NOT_VERIFIED).
     if (getBackendErrorCode(error) === 'EMAIL_NOT_VERIFIED') {
-      return 'Email not verified. Please check your inbox for the verification link, or request a new one below.';
+      return 'Email not verified. Enter the 6-digit code we emailed you, or request a new code below.';
     }
 
     // Check for "user not found" in various places
@@ -342,6 +373,30 @@ export const authService = {
       '/auth/resend-verification',
       { email },
     );
+    return response.data;
+  },
+
+  /**
+   * Confirm a patient's email with the 6-digit code from the sign-up email.
+   */
+  async verifyEmailOtp(email: string, otp: string) {
+    const response = await api.post<{
+      message?: string;
+      email?: string;
+      alreadyVerified?: boolean;
+    }>('/auth/verify-otp', { email, otp });
+    return response.data;
+  },
+
+  /**
+   * Ask for a new 6-digit code. The API answers the same way for every address,
+   * and `resendAfterSeconds` is the cooldown before the next request.
+   */
+  async resendEmailOtp(email: string) {
+    const response = await api.post<{
+      message?: string;
+      resendAfterSeconds?: number;
+    }>('/auth/resend-otp', { email });
     return response.data;
   },
 
@@ -464,6 +519,23 @@ export const authService = {
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     const session = await firebaseSocialSignIn(provider, expectedRole);
+    return this.completeSocialSignIn(session);
+  },
+
+  /**
+   * Stores the backend session. While the email still needs its code, no
+   * session is stored and the Firebase session is dropped.
+   */
+  async completeSocialSignIn(session: SocialSession) {
+    if (session.requiresEmailVerification) {
+      const auth = getFirebaseAuth();
+      if (auth) {
+        await signOut(auth).catch(() => undefined);
+      }
+      this.clearAuthSession();
+      return { ...session.backendData };
+    }
+
     this.setAuthSession(session.activeToken, session.role, session.userProfile);
     return {
       ...session.backendData,
@@ -478,13 +550,7 @@ export const authService = {
    */
   async loginWithGithub(expectedRole: 'ADMIN' | 'DOCTOR' | 'PATIENT' = 'PATIENT') {
     const session = await firebaseSocialSignIn(new GithubAuthProvider(), expectedRole);
-    this.setAuthSession(session.activeToken, session.role, session.userProfile);
-    return {
-      ...session.backendData,
-      user: session.userProfile,
-      accessToken: session.activeToken,
-      idToken: session.idToken,
-    };
+    return this.completeSocialSignIn(session);
   },
 
   /**
