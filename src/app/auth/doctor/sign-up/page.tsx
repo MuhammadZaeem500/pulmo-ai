@@ -306,7 +306,7 @@ export default function DoctorRegisterPage() {
           const credential = await confirmationResult.confirm(otpCode);
           const phoneIdToken = await credential.user.getIdToken();
 
-          await authService.signupDoctor({
+          const result = await authService.signupDoctor({
             ...formData,
             phone: formatE164Phone(formData.phone),
             firebaseUid: credential.user.uid,
@@ -314,6 +314,16 @@ export default function DoctorRegisterPage() {
             otp: otpCode,
           });
           toast.success(t("toastPhoneVerified", "Phone verified"), t("toastAccountCreated", "Account created"));
+          if (result?.verificationEmailSent === false) {
+            // The account exists, but the verification link never left the server.
+            toast.error(
+              t("verificationEmailFailedTitle", "We couldn't send your code"),
+              t(
+                "doctorVerificationEmailFailedDesc",
+                "Your account was created, but the verification email did not go out. Sign in later and use Resend code to get a new one."
+              )
+            );
+          }
           router.push("/auth/doctor/sign-up/consultation-hours");
         } catch (err: unknown) {
           const code = (err as { code?: string })?.code;

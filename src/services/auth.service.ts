@@ -94,6 +94,8 @@ interface BackendAuthPayload {
   email?: string;
   /** False when a social sign-in matched an existing account. */
   isNewUser?: boolean;
+  /** False when the account exists but the verification email did not go out. */
+  verificationEmailSent?: boolean;
   [key: string]: unknown;
 }
 
