@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, User, Mail, Phone, Lock, Calendar, Loader2 } from "lucide-react";
 import AuthHeroBanner from "@/components/patient/AuthHeroBanner";
-import { authService } from "@/services/auth.service";
+import { authService, isSocialLinkRequiredError } from "@/services/auth.service";
 import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
@@ -28,31 +28,7 @@ export default function SignUp() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<"google" | "github" | null>(null);
-  // Set once the account exists but still needs its email confirmed.
-  const [awaitingVerification, setAwaitingVerification] = useState<string | null>(null);
-  const [resending, setResending] = useState(false);
-  const [resendNotice, setResendNotice] = useState("");
-  useStatusToasts({ error, info: resendNotice });
-
-  const handleResendVerification = async () => {
-    if (!awaitingVerification) return;
-    setResending(true);
-    setResendNotice("");
-    try {
-      const result = await authService.resendVerificationEmail(awaitingVerification);
-      setResendNotice(
-        result?.message ||
-          t(
-            "resendVerificationSent",
-            "If the address is registered and unverified, a new link is on its way."
-          )
-      );
-    } catch (err: unknown) {
-      setResendNotice(authService.formatAuthError(err));
-    } finally {
-      setResending(false);
-    }
-  };
+  useStatusToasts({ error });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,13 +57,15 @@ export default function SignUp() {
         password: formData.password,
       });
 
-      // Registration no longer signs the user in: the account is unverified
-      // until the emailed link is clicked.
+      // Registration does not sign the user in: the account stays unverified
+      // until the 6-digit code from the email is entered on the verify page.
       if (result?.requiresEmailVerification !== false) {
-        setAwaitingVerification(formData.email);
         toast.success(
           t("toastAccountCreated", "Account created"),
           t("toastCheckEmailVerify", "Check your email to verify your account"),
+        );
+        router.push(
+          `/auth/patient/verify-email?email=${encodeURIComponent(formData.email.trim())}`,
         );
         return;
       }
@@ -110,15 +88,45 @@ export default function SignUp() {
       // role cookie are all persisted. Doing this inline previously skipped
       // the role cookie, so middleware redirected the user straight back to
       // sign-in (and a refresh logged them out).
-      if (providerType === "google") {
-        await authService.loginWithGoogle("PATIENT");
-      } else {
-        await authService.loginWithGithub("PATIENT");
+      const result =
+        providerType === "google"
+          ? await authService.loginWithGoogle("PATIENT")
+          : await authService.loginWithGithub("PATIENT");
+
+      // Unverified provider email: the 6-digit code must be entered first.
+      if (result?.requiresEmailVerification) {
+        toast.info(
+          t("socialVerifyEmailTitle", "Verify your email"),
+          t("socialVerifyEmailDesc", "Enter the 6-digit code we emailed you to finish signing up.")
+        );
+        router.push(
+          `/auth/patient/verify-email?email=${encodeURIComponent(result.email ?? "")}`
+        );
+        return;
       }
-      toast.success(t("toastAccountCreated", "Account created"));
+
+      if (result?.isNewUser === false) {
+        toast.success(t("toastWelcomeBackSocial", "Welcome back!"));
+      } else {
+        toast.success(t("toastAccountCreated", "Account created"));
+      }
       router.push("/patient/dashboard");
     } catch (err: unknown) {
-      setError(authService.formatAuthError(err));
+      if (isSocialLinkRequiredError(err)) {
+        toast.error(
+          t("socialLinkRequiredTitle", "This email is already registered"),
+          t(
+            "socialLinkRequiredDesc",
+            "Sign in with your password, or use a Google account or a GitHub account with a verified email address."
+          )
+        );
+      } else {
+        toast.fromError(
+          err,
+          "socialSignInFailed",
+          "We couldn't sign you in with that account. Please try again."
+        );
+      }
     } finally {
       setSocialLoading(null);
     }
@@ -131,62 +139,6 @@ export default function SignUp() {
   };
 
   const isBusy = loading || socialLoading !== null;
-
-  if (awaitingVerification) {
-    return (
-      <div className="min-h-screen flex flex-col lg:flex-row w-full bg-white font-sans">
-        <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
-          <UtilityControls />
-        </div>
-        <AuthHeroBanner />
-
-        <div className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-10 bg-white w-full">
-          <div className="w-full max-w-md text-center">
-            <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-linear-to-br from-[#2F80ED] to-[#14B8A6] flex items-center justify-center">
-              <Mail className="w-8 h-8 text-white" />
-            </div>
-
-            <h1 className="text-2xl font-bold text-slate-900 mb-2">
-              {t("checkYourEmail", "Check your email")}
-            </h1>
-            <p className="text-sm text-gray-600 mb-6">
-              {t(
-                "verificationEmailSentTo",
-                "We sent a verification link to"
-              )}{" "}
-              <span className="font-semibold text-slate-900">{awaitingVerification}</span>.{" "}
-              {t(
-                "verificationEmailInstructions",
-                "Open it to activate your account, then sign in."
-              )}
-            </p>
-
-            <button
-              type="button"
-              onClick={() => void handleResendVerification()}
-              disabled={resending}
-              className="w-full py-3 border border-[#2F80ED] text-[#2F80ED] rounded-lg hover:bg-blue-50 transition-colors cursor-pointer font-medium disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {resending && <Loader2 className="w-4 h-4 animate-spin" />}
-              {t("resendVerificationEmail", "Resend verification email")}
-            </button>
-
-            {resendNotice && (
-              <p className="mt-3 text-xs text-teal-700">{resendNotice}</p>
-            )}
-
-            <button
-              type="button"
-              onClick={() => router.push("/auth/patient/sign-in")}
-              className="mt-6 text-sm text-gray-500 hover:text-[#2F80ED] cursor-pointer"
-            >
-              {t("backToSignIn", "Back to sign in")}
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row w-full bg-white font-sans">

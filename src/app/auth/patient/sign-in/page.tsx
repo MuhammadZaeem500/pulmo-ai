@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, Mail, Lock, Loader2, Eye, EyeOff, AlertTriangle, CheckCircle2 } from "lucide-react";
-import { authService, isEmailNotVerifiedError } from "@/services/auth.service";
+import { authService, isEmailNotVerifiedError, isSocialLinkRequiredError } from "@/services/auth.service";
 import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
@@ -34,12 +34,12 @@ export default function Login() {
     setResending(true);
     setResendNotice("");
     try {
-      const result = await authService.resendVerificationEmail(unverifiedEmail);
+      const result = await authService.resendEmailOtp(unverifiedEmail);
       setResendNotice(
         result?.message ||
           t(
-            "resendVerificationSent",
-            "If the address is registered and unverified, a new link is on its way."
+            "verifyOtpResent",
+            "If this email still needs verifying, a new code is on its way."
           )
       );
     } catch (err: unknown) {
@@ -86,17 +86,49 @@ export default function Login() {
       const response = provider === "google"
         ? await authService.loginWithGoogle("PATIENT")
         : await authService.loginWithGithub("PATIENT");
+
+      // Unverified provider email: the 6-digit code must be entered first.
+      if (response?.requiresEmailVerification) {
+        toast.info(
+          t("socialVerifyEmailTitle", "Verify your email"),
+          t("socialVerifyEmailDesc", "Enter the 6-digit code we emailed you to finish signing up.")
+        );
+        router.push(
+          `/auth/patient/verify-email?email=${encodeURIComponent(response.email ?? "")}`
+        );
+        return;
+      }
+
       if (response?.user?.role && response.user.role !== "PATIENT") {
         await authService.logout().catch(() => authService.clearAuthSession());
-        setError(
+        toast.error(
+          t("socialRoleMismatchTitle", "Wrong sign-in portal"),
           `This account is registered as ${response.user.role}. Please sign in through the ${response.user.role.toLowerCase()} portal.`
         );
         return;
       }
-      toast.success(t("toastSignedIn", "Signed in successfully"));
+      if (response?.isNewUser === true) {
+        toast.success(t("toastAccountCreated", "Account created"));
+      } else {
+        toast.success(t("toastSignedIn", "Signed in successfully"));
+      }
       router.push("/patient/dashboard");
     } catch (err: unknown) {
-      setError(authService.formatAuthError(err));
+      if (isSocialLinkRequiredError(err)) {
+        toast.error(
+          t("socialLinkRequiredTitle", "This email is already registered"),
+          t(
+            "socialLinkRequiredDesc",
+            "Sign in with your password, or use a Google account or a GitHub account with a verified email address."
+          )
+        );
+      } else {
+        toast.fromError(
+          err,
+          "socialSignInFailed",
+          "We couldn't sign you in with that account. Please try again."
+        );
+      }
     } finally {
       setSocialLoading(null);
     }
@@ -166,8 +198,8 @@ export default function Login() {
                     </p>
                     <p>
                       {t(
-                        "emailNotVerifiedDesc",
-                        "Your account is not active yet. Check your inbox for the verification link we sent to"
+                        "emailNotVerifiedCodeDesc",
+                        "Your account is not active yet. Enter the 6-digit code we emailed to"
                       )}{" "}
                       <span className="font-medium">{unverifiedEmail}</span>.
                     </p>
@@ -176,16 +208,26 @@ export default function Login() {
 
                 <button
                   type="button"
+                  onClick={() =>
+                    router.push(`/auth/patient/verify-email?email=${encodeURIComponent(unverifiedEmail)}`)
+                  }
+                  className="mt-3 w-full py-2 bg-amber-600 text-white rounded-lg text-xs font-medium hover:bg-amber-700 transition-colors cursor-pointer"
+                >
+                  {t("verifyOtpEnterCode", "Enter verification code")}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => void handleResendVerification()}
                   disabled={resending}
-                  className="mt-3 w-full py-2 border border-amber-300 bg-white text-amber-800 rounded-lg text-xs font-medium hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="mt-2 w-full py-2 border border-amber-300 bg-white text-amber-800 rounded-lg text-xs font-medium hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {resending ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   ) : (
                     <Mail className="w-3.5 h-3.5" />
                   )}
-                  {t("resendVerificationEmail", "Resend verification email")}
+                  {t("verifyOtpResend", "Resend code")}
                 </button>
 
                 {resendNotice && (
