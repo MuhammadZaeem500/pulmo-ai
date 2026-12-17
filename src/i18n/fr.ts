@@ -1505,6 +1505,8 @@ export const fr: Record<TranslationKey, string> = {
   backToSignIn: "Retour à la connexion",
   verifyMissingToken: "Ce lien de vérification ne contient pas de jeton. Veuillez demander un nouvel e-mail.",
   verifySuccess: "E-mail vérifié ! Vous pouvez maintenant vous connecter.",
+  verificationEmailFailedTitle: "Nous n'avons pas pu envoyer votre code",
+  verificationEmailFailedDesc: "Votre compte a été créé, mais l'e-mail de vérification n'a pas été envoyé. Utilisez Renvoyer le code sur l'écran suivant.",
   socialLinkRequiredTitle: "Cette adresse e-mail est déjà enregistrée",
   socialLinkRequiredDesc: "Connectez-vous avec votre mot de passe, ou utilisez un compte Google ou GitHub avec une adresse e-mail vérifiée.",
   socialRoleMismatchTitle: "Mauvais espace de connexion",

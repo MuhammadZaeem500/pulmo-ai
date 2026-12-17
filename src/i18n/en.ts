@@ -1503,6 +1503,8 @@ export const en = {
   backToSignIn: "Back to sign in",
   verifyMissingToken: "This verification link is missing its token. Please request a new email.",
   verifySuccess: "Email successfully verified! You can now sign in.",
+  verificationEmailFailedTitle: "We couldn't send your code",
+  verificationEmailFailedDesc: "Your account was created, but the verification email did not go out. Use Resend code on the next screen.",
   socialLinkRequiredTitle: "This email is already registered",
   socialLinkRequiredDesc: "Sign in with your password, or use a Google account or a GitHub account with a verified email address.",
   socialRoleMismatchTitle: "Wrong sign-in portal",

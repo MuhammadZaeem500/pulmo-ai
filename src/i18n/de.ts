@@ -1505,6 +1505,8 @@ export const de: Record<TranslationKey, string> = {
   backToSignIn: "Zurück zur Anmeldung",
   verifyMissingToken: "Diesem Bestätigungslink fehlt das Token. Bitte fordern Sie eine neue E-Mail an.",
   verifySuccess: "E-Mail bestätigt! Sie können sich jetzt anmelden.",
+  verificationEmailFailedTitle: "Wir konnten Ihren Code nicht senden",
+  verificationEmailFailedDesc: "Ihr Konto wurde erstellt, aber die Bestätigungs-E-Mail wurde nicht versendet. Nutzen Sie auf dem nächsten Bildschirm „Code erneut senden“.",
   socialLinkRequiredTitle: "Diese E-Mail-Adresse ist bereits registriert",
   socialLinkRequiredDesc: "Melden Sie sich mit Ihrem Passwort an oder nutzen Sie ein Google-Konto oder ein GitHub-Konto mit einer bestätigten E-Mail-Adresse.",
   socialRoleMismatchTitle: "Falsches Anmeldeportal",
