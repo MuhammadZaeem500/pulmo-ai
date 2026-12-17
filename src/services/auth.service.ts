@@ -156,7 +156,19 @@ async function createFirebaseAccount(email: string, password: string, fullName?:
     throw new Error('Firebase Auth is not available.');
   }
 
-  const credential = await createUserWithEmailAndPassword(auth, email, password);
+  let credential: Awaited<ReturnType<typeof createUserWithEmailAndPassword>>;
+  try {
+    credential = await createUserWithEmailAndPassword(auth, email, password);
+  } catch (error: unknown) {
+    // An earlier attempt can create the Firebase account and then fail before
+    // the backend saves it, leaving every retry stuck on "already exists" and
+    // never reaching the backend (so no code is sent). Reuse that account when
+    // the password matches; the backend decides whether it may be reused.
+    if (asAuthError(error).code !== 'auth/email-already-in-use') {
+      throw error;
+    }
+    credential = await signInWithEmailAndPassword(auth, email, password);
+  }
   const firebaseUser = credential.user;
 
   if (fullName) {
@@ -561,7 +573,7 @@ export const authService = {
     const { auth, firebaseUser, idToken } = await createFirebaseAccount(data.email, data.password, data.fullName);
 
     // 3. Send profile to backend. No session is persisted before the account is
-    // verified: an unverified user must confirm their email before signing in.
+    // verified: an unverified user must enter the emailed code before signing in.
     const payload = {
       fullName: data.fullName,
       email: data.email,
@@ -585,7 +597,7 @@ export const authService = {
 
       const requiresVerification = result?.requiresEmailVerification !== false;
       if (requiresVerification) {
-        // Drop the half-authenticated Firebase session; the emailed link is the
+        // Drop the half-authenticated Firebase session; the emailed code is the
         // only way back in until the address is confirmed.
         try {
           await signOut(auth);

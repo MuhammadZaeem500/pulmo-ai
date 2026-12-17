@@ -60,10 +60,22 @@ export default function SignUp() {
       // Registration does not sign the user in: the account stays unverified
       // until the 6-digit code from the email is entered on the verify page.
       if (result?.requiresEmailVerification !== false) {
-        toast.success(
-          t("toastAccountCreated", "Account created"),
-          t("toastCheckEmailVerify", "Check your email to verify your account"),
-        );
+        if (result?.verificationEmailSent === false) {
+          // The account exists but the code never left the server. Say so, and
+          // still open the verify page, where a new code can be requested.
+          toast.error(
+            t("verificationEmailFailedTitle", "We couldn't send your code"),
+            t(
+              "verificationEmailFailedDesc",
+              "Your account was created, but the verification email did not go out. Use Resend code on the next screen."
+            )
+          );
+        } else {
+          toast.success(
+            t("toastAccountCreated", "Account created"),
+            t("toastCheckEmailVerify", "Check your email to verify your account"),
+          );
+        }
         router.push(
           `/auth/patient/verify-email?email=${encodeURIComponent(formData.email.trim())}`,
         );
