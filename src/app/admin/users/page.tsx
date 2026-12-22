@@ -197,18 +197,18 @@ export default function AdminUsersPage() {
       <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:w-96">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
               placeholder="Search by name or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              className="w-full ps-10 pe-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>
 
           <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-            <Filter className="w-4 h-4 text-slate-400 mr-1 shrink-0" />
+            <Filter className="w-4 h-4 text-slate-400 me-1 shrink-0" />
             {(["All", "Active", "Suspended", "Pending"] as const).map((status) => (
               <button
                 key={status}
@@ -227,7 +227,7 @@ export default function AdminUsersPage() {
 
         {/* Users Table */}
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left border-collapse">
+          <table className="w-full min-w-[720px] text-start border-collapse">
             <thead>
               <tr className="border-b border-slate-100 text-[11px] uppercase font-bold text-slate-400 tracking-wider">
                 <th className="py-3 px-4">User</th>
@@ -235,7 +235,7 @@ export default function AdminUsersPage() {
                 <th className="py-3 px-4">Registered</th>
                 <th className="py-3 px-4">Last Login</th>
                 <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4 text-end">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
@@ -276,7 +276,7 @@ export default function AdminUsersPage() {
                         {user.status}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-right space-x-1">
+                    <td className="py-3.5 px-4 text-end space-x-1">
                       <button
                         onClick={() => {
                           setSelectedUser(user);
@@ -353,7 +353,7 @@ export default function AdminUsersPage() {
                   setIsModalOpen(true);
                   setUserMenu(null);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
                 View details
               </button>
@@ -363,7 +363,7 @@ export default function AdminUsersPage() {
                   void handleToggleSuspend(menuUser.id);
                   setUserMenu(null);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-xs font-semibold text-slate-700 hover:bg-slate-100"
               >
                 {menuUser.status === "Suspended" ? "Activate user" : "Suspend user"}
               </button>
@@ -373,7 +373,7 @@ export default function AdminUsersPage() {
                   void handleDeleteUser(menuUser.id, menuUser.email);
                   setUserMenu(null);
                 }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-xs font-semibold text-rose-600 hover:bg-rose-50"
               >
                 Delete user
               </button>

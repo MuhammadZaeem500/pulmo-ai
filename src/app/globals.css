@@ -42,6 +42,11 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+html[lang="ur"] body {
+  font-family: var(--font-urdu), "Noto Nastaliq Urdu", sans-serif !important;
+  line-height: 1.9;
+}
+
 * {
   font-family: inherit;
 }

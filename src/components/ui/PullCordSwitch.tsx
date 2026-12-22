@@ -75,7 +75,7 @@ export function PullCordSwitch() {
         aria-label={switchName}
         title={stateLabel}
         onClick={handleToggle}
-        className="pull-cord-switch group pointer-events-auto absolute left-0 top-0 h-24 w-8 cursor-pointer focus-visible:outline-none"
+        className="pull-cord-switch group pointer-events-auto absolute start-0 top-0 h-24 w-8 cursor-pointer focus-visible:outline-none"
       >
         <span className="pull-cord-pivot absolute inset-0 block">
           <svg
@@ -131,7 +131,7 @@ export function PullCordSwitch() {
             leftward under the header row and never over LanguageDropdown. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-[6.5rem] whitespace-nowrap rounded-full border border-white/20 bg-slate-900/95 px-2.5 py-1 text-xs font-semibold text-slate-100 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none absolute end-0 top-[6.5rem] whitespace-nowrap rounded-full border border-white/20 bg-slate-900/95 px-2.5 py-1 text-xs font-semibold text-slate-100 opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
         >
           {stateLabel}
         </span>

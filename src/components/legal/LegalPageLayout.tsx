@@ -48,7 +48,7 @@ function LegalBlockContent({ block }: { block: LegalBlock }) {
 
     case "list":
       return (
-        <ul className="list-disc space-y-2 pl-5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        <ul className="list-disc space-y-2 ps-5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           {block.items.map((item) => (
             <li key={item}>{item}</li>
           ))}
@@ -58,7 +58,7 @@ function LegalBlockContent({ block }: { block: LegalBlock }) {
     case "table":
       return (
         <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-          <table className="w-full min-w-[560px] border-collapse text-left text-sm">
+          <table className="w-full min-w-[560px] border-collapse text-start text-sm">
             <thead className="bg-slate-50 dark:bg-slate-800/60">
               <tr>
                 {block.headers.map((header) => (

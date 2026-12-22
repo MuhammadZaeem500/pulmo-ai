@@ -110,7 +110,7 @@ export default function DoctorDashboardPage() {
           <div className="w-1.5 h-6 bg-blue-600 rounded-full" />
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight">Welcome back, Doctor</h1>
         </div>
-        <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5 ml-3.5">
+        <p className="text-xs sm:text-sm text-slate-400 font-medium mt-0.5 ms-3.5">
           {currentDate}
         </p>
       </div>

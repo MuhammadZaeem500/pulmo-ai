@@ -10,7 +10,7 @@ import { PullCordSwitch } from '@/components/ui/PullCordSwitch';
  */
 export function UtilityControls() {
   return (
-    <div className="flex items-center gap-2 pr-1 sm:gap-3 sm:pr-2">
+    <div className="flex items-center gap-2 pe-1 sm:gap-3 sm:pe-2">
       <LanguageDropdown />
       <PullCordSwitch />
     </div>

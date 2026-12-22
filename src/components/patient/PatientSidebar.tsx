@@ -82,7 +82,7 @@ export default function Sidebar({ mobileOpen, setMobileOpen }: SidebarProps) {
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 ${
+        className={`fixed lg:static inset-y-0 start-0 z-50 ${
           isCollapsed ? "lg:w-20" : "lg:w-64"
         } w-64 bg-linear-to-b from-[#2F80ED] to-[#14B8A6] flex flex-col h-screen shrink-0 transition-all duration-300 ${
           mobileOpen

@@ -219,14 +219,14 @@ export default function NotificationBell({
         {unreadCount > 0 && (
           <span
             aria-label={`${unreadCount} ${t("unreadNotifications", "unread notifications")}`}
-            className="absolute top-1.5 right-1.5 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white"
+            className="absolute top-1.5 end-1.5 h-3 w-3 rounded-full bg-rose-500 ring-2 ring-white"
           />
         )}
       </button>
 
       {/* Dropdown Popover */}
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[min(18rem,calc(100vw-4rem))] sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+        <div className="absolute end-0 z-50 mt-2 w-[min(18rem,calc(100vw-4rem))] sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-slate-900">
@@ -266,7 +266,7 @@ export default function NotificationBell({
                   key={item.id}
                   type="button"
                   onClick={() => void (!item.read && markAsRead(item.id))}
-                  className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-slate-50 ${
+                  className={`flex w-full items-start gap-3 px-4 py-3 text-start transition hover:bg-slate-50 ${
                     !item.read ? "bg-blue-50/40" : "bg-white"
                   }`}
                 >

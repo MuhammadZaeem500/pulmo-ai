@@ -63,7 +63,7 @@ export default function MedicalRecordCard({
         </div>
         <button
           onClick={onDownloadReport}
-          className="ml-auto text-sm text-[#2F80ED] hover:underline cursor-pointer font-medium"
+          className="ms-auto text-sm text-[#2F80ED] hover:underline cursor-pointer font-medium"
         >
           {t("downloadReport", "Download Report")}
         </button>

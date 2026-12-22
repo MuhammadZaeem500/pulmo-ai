@@ -146,7 +146,7 @@ function ResetPasswordForm({ theme }: { theme: ResetPasswordTheme }) {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
-      <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
+      <div className="absolute top-2 end-2 p-2 sm:top-4 sm:end-4 sm:p-4 z-20">
         <UtilityControls />
       </div>
       <div className={`hidden lg:flex ${theme.heroClass} items-center justify-center p-8 relative overflow-hidden`}>

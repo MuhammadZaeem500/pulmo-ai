@@ -173,10 +173,10 @@ export default function ChatWorkspace({
 
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[540px]">
         {/* Left: Conversations List */}
-        <div className="md:col-span-4 border-b md:border-b-0 md:border-r border-slate-100 flex flex-col">
+        <div className="md:col-span-4 border-b md:border-b-0 md:border-e border-slate-100 flex flex-col">
           <div className="p-3.5 border-b border-slate-100">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={search}
@@ -186,7 +186,7 @@ export default function ChatWorkspace({
                     ? t("searchDoctorsPlaceholder", "Search doctors...")
                     : t("searchPatientsPlaceholder", "Search patients...")
                 }
-                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500"
+                className="w-full ps-8 pe-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-blue-500"
               />
             </div>
           </div>
@@ -218,7 +218,7 @@ export default function ChatWorkspace({
                     key={thread.peerId}
                     type="button"
                     onClick={() => setSelectedPeerId(thread.peerId)}
-                    className={`w-full text-left p-3.5 flex items-center gap-3 transition-colors cursor-pointer ${
+                    className={`w-full text-start p-3.5 flex items-center gap-3 transition-colors cursor-pointer ${
                       isSelected ? "bg-blue-50/70" : "hover:bg-slate-50"
                     }`}
                   >

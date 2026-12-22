@@ -284,7 +284,7 @@ export default function HelpCenterPage() {
                     type="button"
                     onClick={() => handleCategorySelect(category.id)}
                     aria-pressed={isActive}
-                    className={`group flex w-full flex-col rounded-3xl bg-white p-6 text-left shadow-sm ring-1 transition-all hover:-translate-y-1 hover:shadow-md dark:bg-slate-900 ${
+                    className={`group flex w-full flex-col rounded-3xl bg-white p-6 text-start shadow-sm ring-1 transition-all hover:-translate-y-1 hover:shadow-md dark:bg-slate-900 ${
                       isActive
                         ? "ring-2 ring-blue-500"
                         : "ring-slate-200/80 dark:ring-slate-800"
@@ -368,7 +368,7 @@ export default function HelpCenterPage() {
                           onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
                           aria-expanded={isOpen}
                           aria-controls={`faq-panel-${faq.id}`}
-                          className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+                          className="flex w-full items-center justify-between gap-4 px-5 py-4 text-start"
                         >
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-bold text-slate-900 dark:text-white sm:text-base">

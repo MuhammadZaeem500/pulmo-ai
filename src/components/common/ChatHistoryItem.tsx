@@ -11,7 +11,7 @@ export default function ChatHistoryItem({
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left p-3 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${
+      className={`w-full text-start p-3 rounded-xl transition-all flex items-start gap-3 cursor-pointer ${
         isActive
           ? 'bg-blue-50 text-blue-600 border border-blue-100'
           : 'hover:bg-gray-50 text-gray-700'

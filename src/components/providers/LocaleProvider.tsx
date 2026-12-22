@@ -46,6 +46,13 @@ function applyDocumentLanguage(language: string) {
   document.documentElement.dir = RTL_LANG_CODES.has(code) ? "rtl" : "ltr";
 }
 
+function languageForCode(code: string): string | null {
+  const match = Object.keys(LANG_CODE_MAP).find(
+    (name) => name !== "English (US)" && LANG_CODE_MAP[name] === code,
+  );
+  return match || null;
+}
+
 export function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<string>("English");
   const [timeZone, setTimeZoneState] = useState<string>("UTC");
@@ -53,11 +60,16 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     queueMicrotask(() => {
+      const savedLocaleCode = localStorage.getItem("pulmoai_locale");
       const savedLang = localStorage.getItem("pulmoai-language");
       const savedTz = localStorage.getItem("pulmoai-timezone");
       const savedFmt = localStorage.getItem("pulmoai-dateformat") as AppDateFormat | null;
 
-      if (savedLang && LANG_CODE_MAP[savedLang]) {
+      const localeName = savedLocaleCode ? languageForCode(savedLocaleCode) : null;
+      if (localeName) {
+        setLanguageState(localeName);
+        applyDocumentLanguage(localeName);
+      } else if (savedLang && LANG_CODE_MAP[savedLang]) {
         setLanguageState(savedLang);
         applyDocumentLanguage(savedLang);
       }
@@ -86,7 +98,10 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
     const normalized = LANG_CODE_MAP[lang] ? lang : "English";
     setLanguageState(normalized);
     if (typeof window !== "undefined") {
+      const code = LANG_CODE_MAP[normalized] || "en";
       localStorage.setItem("pulmoai-language", normalized);
+      localStorage.setItem("pulmoai_locale", code);
+      document.cookie = `NEXT_LOCALE=${code}; path=/; max-age=31536000; SameSite=Lax`;
       applyDocumentLanguage(normalized);
     }
   }, []);

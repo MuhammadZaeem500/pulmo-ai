@@ -153,7 +153,7 @@ export function EmailCodeVerification({ initialEmail }: EmailCodeVerificationPro
             {t("emailAddressLabel", "Email address")}
           </label>
           <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" />
+            <Mail className="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" aria-hidden="true" />
             <input
               id="verify-otp-email"
               name="email"
@@ -162,7 +162,7 @@ export function EmailCodeVerification({ initialEmail }: EmailCodeVerificationPro
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder={t("enterEmail", "Enter your email")}
-              className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 text-slate-900 bg-white"
+              className="w-full ps-11 pe-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 text-slate-900 bg-white"
               required
             />
           </div>

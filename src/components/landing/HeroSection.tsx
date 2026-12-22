@@ -10,7 +10,7 @@ export default function HeroSection() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-50 w-full overflow-x-clip bg-white/90 dark:bg-slate-950/90 backdrop-blur-md shadow-sm transition-all">
+      <header className="fixed top-0 start-0 end-0 z-50 w-full overflow-x-clip bg-white/90 dark:bg-slate-950/90 backdrop-blur-md shadow-sm transition-all">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
           
          
@@ -53,7 +53,7 @@ export default function HeroSection() {
       <div className="mx-auto max-w-7xl px-6 lg:px-8 py-12 lg:py-20 my-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full">
         
        
-        <div className="lg:col-span-7 flex flex-col items-start text-left">
+        <div className="lg:col-span-7 flex flex-col items-start text-start">
           
          
           <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-medium text-white backdrop-blur-md border border-white/20 shadow-inner">

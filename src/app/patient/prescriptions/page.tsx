@@ -110,7 +110,7 @@ export default function PrescriptionsPage() {
         title="Prescription Details"
       >
         {selectedPrescription && (
-          <div className="space-y-4 sm:space-y-5 text-xs sm:text-sm text-left">
+          <div className="space-y-4 sm:space-y-5 text-xs sm:text-sm text-start">
             <div className="bg-blue-50/50 p-3.5 sm:p-4 rounded-xl border border-blue-100 flex items-center gap-3">
               <div className="p-2.5 sm:p-3 bg-blue-100 text-[#2F80ED] rounded-xl shrink-0">
                 <Pill className="w-5 h-5 sm:w-6 sm:h-6" />

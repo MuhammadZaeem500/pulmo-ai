@@ -1808,7 +1808,7 @@ export default function ChatbotPage() {
       <div className="relative flex h-[calc(100dvh-7rem)] overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-xs sm:h-[calc(100dvh-8rem)] sm:rounded-2xl">
         {/* Chat History Sidebar */}
         <div
-          className={`fixed inset-y-0 left-0 z-30 flex w-72 flex-col border-r border-gray-100 bg-white transition-transform duration-200 sm:w-80 lg:static lg:translate-x-0 ${
+          className={`fixed inset-y-0 start-0 z-30 flex w-72 flex-col border-e border-gray-100 bg-white transition-transform duration-200 sm:w-80 lg:static lg:translate-x-0 ${
             showHistory
               ? "translate-x-0 shadow-2xl"
               : "-translate-x-full lg:translate-x-0"
@@ -1847,7 +1847,7 @@ export default function ChatbotPage() {
                   key={chat.id}
                   className={`group relative flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-xs transition-colors sm:text-sm ${
                     activeSessionId === chat.id
-                      ? "border-l-4 border-blue-600 bg-blue-50/80 font-semibold text-blue-600"
+                      ? "border-s-4 border-blue-600 bg-blue-50/80 font-semibold text-blue-600"
                       : "text-gray-700 hover:bg-gray-50"
                   }`}
                 >
@@ -1880,7 +1880,7 @@ export default function ChatbotPage() {
                     <>
                       <button
                         onClick={() => void handleSelectSession(chat.id)}
-                        className="flex flex-1 cursor-pointer items-center gap-2 truncate pr-6 text-left"
+                        className="flex flex-1 cursor-pointer items-center gap-2 truncate pe-6 text-start"
                       >
                         <Bookmark
                           className={`h-3.5 w-3.5 shrink-0 ${
@@ -1898,7 +1898,7 @@ export default function ChatbotPage() {
                         </span>
                       </button>
 
-                      <div className="absolute right-2 flex items-center">
+                      <div className="absolute end-2 flex items-center">
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1912,7 +1912,7 @@ export default function ChatbotPage() {
                         </button>
 
                         {openMenuId === chat.id && (
-                          <div className="absolute right-0 top-6 z-10 w-28 rounded-lg border border-gray-200 bg-white py-1 text-xs shadow-lg">
+                          <div className="absolute end-0 top-6 z-10 w-28 rounded-lg border border-gray-200 bg-white py-1 text-xs shadow-lg">
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -1920,7 +1920,7 @@ export default function ChatbotPage() {
                                 setNewTitle(chat.title);
                                 setOpenMenuId(null);
                               }}
-                              className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-left text-gray-700 hover:bg-gray-50"
+                              className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-start text-gray-700 hover:bg-gray-50"
                             >
                               <Edit2 className="h-3 w-3" />
                               {t("rename", "Rename")}
@@ -1928,7 +1928,7 @@ export default function ChatbotPage() {
 
                             <button
                               onClick={(e) => void handleDeleteChat(chat.id, e)}
-                              className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-left text-rose-600 hover:bg-rose-50"
+                              className="flex w-full cursor-pointer items-center gap-1.5 px-3 py-1.5 text-start text-rose-600 hover:bg-rose-50"
                             >
                               <Trash2 className="h-3 w-3" />
                               {t("delete", "Delete")}
@@ -2026,7 +2026,7 @@ export default function ChatbotPage() {
             {messages.map((msg, index) => (
               <div
                 key={index}
-                className={`flex max-w-2xl flex-col gap-2 ${msg.role === "user" ? "ml-auto items-end" : "items-start"}`}
+                className={`flex max-w-2xl flex-col gap-2 ${msg.role === "user" ? "ms-auto items-end" : "items-start"}`}
               >
                 <div
                   className={`w-full rounded-2xl border p-3.5 text-xs leading-relaxed shadow-xs sm:p-4 sm:text-sm ${
@@ -2089,7 +2089,7 @@ export default function ChatbotPage() {
                     <button
                       type="button"
                       onClick={() => void openFilePreview(msg.localFile!)}
-                      className="mt-3 flex w-full items-center gap-3 rounded-xl border border-white/30 bg-white/10 p-3 text-left"
+                      className="mt-3 flex w-full items-center gap-3 rounded-xl border border-white/30 bg-white/10 p-3 text-start"
                     >
                       <FileText className="h-5 w-5 shrink-0" />
                       <div className="min-w-0 flex-1">
@@ -2108,7 +2108,7 @@ export default function ChatbotPage() {
                     <button
                       type="button"
                       onClick={() => void handleOpenSavedAttachment(msg.attachment!)}
-                      className="mt-3 flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-left transition-colors hover:bg-gray-100"
+                      className="mt-3 flex w-full items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3 text-start transition-colors hover:bg-gray-100"
                     >
                       <FileText className="h-5 w-5 shrink-0 text-blue-600" />
                       <div className="min-w-0 flex-1">
@@ -2473,7 +2473,7 @@ export default function ChatbotPage() {
                     setAttachedFile(null);
                     if (fileInputRef.current) fileInputRef.current.value = "";
                   }}
-                  className="ml-1 cursor-pointer font-bold text-slate-400 hover:text-rose-600"
+                  className="ms-1 cursor-pointer font-bold text-slate-400 hover:text-rose-600"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -2497,7 +2497,7 @@ export default function ChatbotPage() {
                       aria-hidden="true"
                     >
                       <span
-                        className="absolute inset-y-0 left-0 rounded-full bg-red-500 transition-[width] duration-100 ease-out"
+                        className="absolute inset-y-0 start-0 rounded-full bg-red-500 transition-[width] duration-100 ease-out"
                         style={{
                           width: `${Math.min(100, Math.round(micLevel * 160))}%`,
                         }}
@@ -2560,11 +2560,11 @@ export default function ChatbotPage() {
                           : t("voiceListening", "Listening...")}
                       </span>
                       <span
-                        className="relative ml-1 block h-1.5 w-16 overflow-hidden rounded-full bg-red-100"
+                        className="relative ms-1 block h-1.5 w-16 overflow-hidden rounded-full bg-red-100"
                         aria-hidden="true"
                       >
                         <span
-                          className="absolute inset-y-0 left-0 rounded-full bg-red-500 transition-[width] duration-100 ease-out"
+                          className="absolute inset-y-0 start-0 rounded-full bg-red-500 transition-[width] duration-100 ease-out"
                           style={{
                             width: `${Math.min(100, Math.round(micLevel * 160))}%`,
                           }}
@@ -2674,7 +2674,7 @@ export default function ChatbotPage() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="shrink-0 cursor-pointer pl-3 pr-1 text-gray-400 transition-colors hover:text-blue-600"
+                  className="shrink-0 cursor-pointer ps-3 pe-1 text-gray-400 transition-colors hover:text-blue-600"
                   title={t(
                     "attachMedicalReport",
                     "Attach a medical report",
@@ -2782,7 +2782,7 @@ export default function ChatbotPage() {
                   type="submit"
                   disabled={isLoading || (!message.trim() && !attachedFile)}
                   aria-label={t("send", "Send")}
-                  className="mr-1.5 flex h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-linear-to-r from-[#2F80ED] to-[#14B8A6] px-2.5 text-xs font-medium text-white shadow-xs transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+                  className="me-1.5 flex h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-lg bg-linear-to-r from-[#2F80ED] to-[#14B8A6] px-2.5 text-xs font-medium text-white shadow-xs transition-all hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
                 >
                   <span className="hidden sm:inline">{t("send", "Send")}</span>
                   <Send className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
@@ -2889,7 +2889,7 @@ export default function ChatbotPage() {
               <button
                 type="button"
                 onClick={closeFilePreview}
-                className="ml-auto rounded-lg bg-gray-900 px-5 py-2 text-sm text-white transition-colors hover:bg-gray-700"
+                className="ms-auto rounded-lg bg-gray-900 px-5 py-2 text-sm text-white transition-colors hover:bg-gray-700"
               >
                 {t("closePreview", "Close Preview")}
               </button>

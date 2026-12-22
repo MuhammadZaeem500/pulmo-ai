@@ -219,7 +219,7 @@ export default function DoctorVerificationPage() {
               </div>
             </div>
           ))}
-          <p className="text-xs text-slate-400 text-right pt-4">
+          <p className="text-xs text-slate-400 text-end pt-4">
             Requests are ordered by submission date, newest first.
           </p>
         </div>
@@ -242,7 +242,7 @@ export default function DoctorVerificationPage() {
               </button>
             </div>
 
-            <div className="space-y-4 text-xs max-h-[60vh] overflow-y-auto pr-1">
+            <div className="space-y-4 text-xs max-h-[60vh] overflow-y-auto pe-1">
               <div className="grid grid-cols-2 gap-4">
                 <div className="bg-slate-50 p-3 rounded-2xl space-y-1">
                   <span className="text-slate-400 font-semibold block">Full Name</span>

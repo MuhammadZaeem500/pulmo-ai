@@ -357,7 +357,7 @@ export default function DoctorRegisterPage() {
 
   return (
     <div className="min-h-screen flex w-full bg-white font-sans overflow-hidden">
-      <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
+      <div className="absolute top-2 end-2 p-2 sm:top-4 sm:end-4 sm:p-4 z-20">
         <UtilityControls />
       </div>
       <div key={recaptchaKey} id="recaptcha-host" />
@@ -466,12 +466,12 @@ export default function DoctorRegisterPage() {
                     placeholder={t("passwordTooShort", "Password must be at least 8 characters")}
                     value={formData.password}
                     onChange={handleChange}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50 pr-10"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50 pe-10"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
                     {showPassword ? (
                       <EyeOff className="w-4 h-4" />
@@ -492,14 +492,14 @@ export default function DoctorRegisterPage() {
                     placeholder={t("confirmPasswordPlaceholder", "Confirm your password")}
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50 pr-10"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/25 text-slate-800 bg-slate-50/50 pe-10"
                   />
                   <button
                     type="button"
                     onClick={() =>
                       setShowConfirmPassword(!showConfirmPassword)
                     }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="w-4 h-4" />

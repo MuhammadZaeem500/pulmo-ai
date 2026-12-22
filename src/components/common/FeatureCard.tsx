@@ -22,14 +22,14 @@ export default function FeatureCard({
     >
      
       {isPopular && badge && (
-        <span className="absolute -top-3.5 left-8 rounded-full bg-gradient-to-r from-blue-600 to-teal-400 px-4 py-1 text-xs font-bold text-white shadow-md">
+        <span className="absolute -top-3.5 start-8 rounded-full bg-gradient-to-r from-blue-600 to-teal-400 px-4 py-1 text-xs font-bold text-white shadow-md">
           {badge}
         </span>
       )}
 
      
       {stepNumber && (
-        <div className="absolute -top-4 left-8 h-9 w-9 rounded-xl bg-gradient-to-tr from-blue-600 to-teal-500 text-white font-bold text-sm flex items-center justify-center shadow-md shadow-blue-500/25">
+        <div className="absolute -top-4 start-8 h-9 w-9 rounded-xl bg-gradient-to-tr from-blue-600 to-teal-500 text-white font-bold text-sm flex items-center justify-center shadow-md shadow-blue-500/25">
           {stepNumber}
         </div>
       )}

@@ -234,18 +234,18 @@ export default function AdminClinicsPage() {
       <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="relative w-full sm:w-96">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
               placeholder="Search clinics or locations..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+              className="w-full ps-10 pe-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50/50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
             />
           </div>
 
           <div className="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0">
-            <Filter className="w-4 h-4 text-slate-400 mr-1 shrink-0" />
+            <Filter className="w-4 h-4 text-slate-400 me-1 shrink-0" />
             {(["All", "Verified", "Pending", "Suspended"] as const).map((status) => (
               <button
                 key={status}
@@ -264,7 +264,7 @@ export default function AdminClinicsPage() {
 
         {/* RESPONSIVE TABLE CONTAINER */}
         <div className="overflow-x-auto min-h-[300px]">
-          <table className="w-full text-left border-collapse min-w-[750px]">
+          <table className="w-full text-start border-collapse min-w-[750px]">
             <thead>
               <tr className="border-b border-slate-100 text-[11px] uppercase font-bold text-slate-400 tracking-wider">
                 <th className="py-3 px-4">Facility</th>
@@ -273,7 +273,7 @@ export default function AdminClinicsPage() {
                 <th className="py-3 px-4">Specialists</th>
                 <th className="py-3 px-4">Type</th>
                 <th className="py-3 px-4">Since</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3 px-4 text-end">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs font-medium text-slate-700">
@@ -323,7 +323,7 @@ export default function AdminClinicsPage() {
                     <td className="py-3.5 px-4 text-slate-500">{clinic.since}</td>
                     
                     {/* RESPONSIVE DROPDOWN FIX */}
-                    <td className="py-3.5 px-4 text-right relative">
+                    <td className="py-3.5 px-4 text-end relative">
                       <div className="inline-block relative" ref={activeDropdownId === clinic.id ? dropdownRef : null}>
                         <button 
                           onClick={(e) => {
@@ -336,7 +336,7 @@ export default function AdminClinicsPage() {
                         </button>
 
                         {activeDropdownId === clinic.id && (
-                          <div className="absolute right-0 bottom-full mb-2 sm:bottom-auto sm:top-full sm:mt-2 w-48 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 text-left">
+                          <div className="absolute end-0 bottom-full mb-2 sm:bottom-auto sm:top-full sm:mt-2 w-48 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 text-start">
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();

@@ -150,7 +150,7 @@ export default function Login() {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2">
-      <div className="absolute top-2 right-2 p-2 sm:top-4 sm:right-4 sm:p-4 z-20">
+      <div className="absolute top-2 end-2 p-2 sm:top-4 sm:end-4 sm:p-4 z-20">
         <UtilityControls />
       </div>
       <div className="hidden lg:flex bg-linear-to-br from-[#2F80ED] to-[#14B8A6] items-center justify-center p-8 xl:p-12 relative overflow-hidden">
@@ -251,12 +251,12 @@ export default function Login() {
             <div>
               <label htmlFor="email-input" className="block text-sm mb-2 text-gray-700 font-medium">{t("emailLabel", "Email")}</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <Mail className="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input id="email-input"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 transition-all text-slate-900 bg-white"
+                  className="w-full ps-11 pe-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 transition-all text-slate-900 bg-white"
                   placeholder={t("enterEmail", "Enter your email")}
                   required
                 />
@@ -268,19 +268,19 @@ export default function Login() {
                 {t("passwordLabel", "Password")}
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input id="password-input"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-11 pr-11 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 transition-all text-slate-900 bg-white"
+                  className="w-full ps-11 pe-11 py-3 border border-gray-200 rounded-lg focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 transition-all text-slate-900 bg-white"
                   placeholder={t("enterPassword", "Enter your password")}
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 cursor-pointer"
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -363,7 +363,7 @@ export default function Login() {
                 </span>
               </button>
 
-              <button
+              {/* <button
                 type="button"
                 onClick={() => void handleSocialLogin("github")}
                 disabled={loading || socialLoading !== null}
@@ -382,7 +382,7 @@ export default function Login() {
                 <span className="text-sm font-medium text-gray-700">
                   {socialLoading === "github" ? t("connecting", "Connecting...") : t("github", "GitHub")}
                 </span>
-              </button>
+              </button> */}
             </div>
           </div>
 

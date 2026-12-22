@@ -106,7 +106,7 @@ export default function AdminLayout({
               baseUrl="/admin/notifications"
               viewAllHref="/admin/notifications"
             />
-            <div className="flex items-center gap-3 pl-3 border-l border-slate-200">
+            <div className="flex items-center gap-3 ps-3 border-s border-slate-200">
               <div className="w-9 h-9 rounded-xl bg-blue-600 text-white font-bold text-xs flex items-center justify-center shadow-sm">
                 AD
               </div>
@@ -115,7 +115,7 @@ export default function AdminLayout({
                 <p className="text-[10px] text-slate-400 font-semibold tracking-wide uppercase">{t("superAdmin", "Super Admin")}</p>
               </div>
             </div>
-            <div className="pr-1 sm:pr-2">
+            <div className="pe-1 sm:pe-2">
               <PullCordSwitch />
             </div>
           </div>

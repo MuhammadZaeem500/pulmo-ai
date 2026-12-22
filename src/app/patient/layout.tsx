@@ -268,12 +268,12 @@ export default function PatientLayout({
               >
                 <Bell className="w-4 h-4" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500" />
+                  <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-rose-500" />
                 )}
               </button>
 
               {notifOpen && (
-                <div className="absolute right-0 mt-2 w-[min(18rem,calc(100vw-4rem))] sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
+                <div className="absolute end-0 mt-2 w-[min(18rem,calc(100vw-4rem))] sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden">
                   <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-slate-900">
@@ -312,7 +312,7 @@ export default function PatientLayout({
                           key={item.id}
                           type="button"
                           onClick={() => void (!item.read && handleMarkAsRead(item.id))}
-                          className={`w-full flex items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 cursor-pointer ${
+                          className={`w-full flex items-start gap-3 px-4 py-3 text-start transition-colors hover:bg-slate-50 cursor-pointer ${
                             !item.read ? "bg-blue-50/40" : "bg-white"
                           }`}
                         >
@@ -353,7 +353,7 @@ export default function PatientLayout({
                 patientInitials
               )}
             </div>
-            <div className="pr-1 sm:pr-2">
+            <div className="pe-1 sm:pe-2">
               <PullCordSwitch />
             </div>
           </div>

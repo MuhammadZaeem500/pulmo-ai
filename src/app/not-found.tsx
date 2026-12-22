@@ -22,13 +22,13 @@ export default function NotFound() {
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-50 via-blue-50/30 to-teal-50/30 font-['Ubuntu',sans-serif] px-4 py-12">
       
-      <div className="absolute top-3 right-3 z-20 sm:top-4 sm:right-4">
+      <div className="absolute top-3 end-3 z-20 sm:top-4 sm:end-4">
         <UtilityControls />
       </div>
 
       {/* Background Decorative Blobs */}
-      <div className="absolute top-1/4 left-1/4 w-72 h-72 bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-72 h-72 bg-teal-400/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute top-1/4 start-1/4 w-72 h-72 bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute bottom-1/4 end-1/4 w-72 h-72 bg-teal-400/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative max-w-lg w-full bg-white/85 backdrop-blur-xl border border-slate-100 rounded-3xl shadow-2xl shadow-blue-500/10 p-8 sm:p-12 text-center">
         

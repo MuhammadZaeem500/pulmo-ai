@@ -2,9 +2,10 @@ import { en, type TranslationKey } from "./en";
 import { es } from "./es";
 import { fr } from "./fr";
 import { de } from "./de";
+import { ur } from "./ur";
 
 export type { TranslationKey };
-export type AppLanguage = "English" | "English (US)" | "Spanish" | "French" | "German";
+export type AppLanguage = "English" | "English (US)" | "Spanish" | "French" | "German" | "Urdu";
 export type AppDateFormat = "MM/DD/YYYY" | "DD/MM/YYYY" | "YYYY-MM-DD";
 
 export const LANG_CODE_MAP: Record<string, string> = {
@@ -13,6 +14,7 @@ export const LANG_CODE_MAP: Record<string, string> = {
   Spanish: "es",
   French: "fr",
   German: "de",
+  Urdu: "ur",
 };
 
 export const LOCALE_TAG_MAP: Record<string, string> = {
@@ -20,6 +22,7 @@ export const LOCALE_TAG_MAP: Record<string, string> = {
   es: "es-ES",
   fr: "fr-FR",
   de: "de-DE",
+  ur: "ur-PK",
 };
 
 /**
@@ -34,4 +37,5 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
   es,
   fr,
   de,
+  ur,
 };

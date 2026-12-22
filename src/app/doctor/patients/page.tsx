@@ -116,7 +116,7 @@ export default function DoctorPatientsPage() {
                       <span className="w-1.5 h-1.5 rounded-full bg-teal-500 inline-block" />
                       {patient.condition || patient.primarySymptom || 'General Consultation'}
                     </div>
-                    <p className="text-xs text-slate-400 ml-3">{patient.severity || 'Standard'}</p>
+                    <p className="text-xs text-slate-400 ms-3">{patient.severity || 'Standard'}</p>
                   </div>
                 </div>
 
@@ -153,7 +153,7 @@ export default function DoctorPatientsPage() {
                 <h3 className="text-base font-bold text-slate-900">{selectedPatient.name}</h3>
                 <p className="text-xs text-slate-500 font-medium">{selectedPatient.email || selectedPatient.details}</p>
               </div>
-              <span className={`ml-auto text-xs font-semibold px-3 py-1 rounded-full ${selectedPatient.statusColor || 'text-emerald-600 bg-emerald-50'}`}>
+              <span className={`ms-auto text-xs font-semibold px-3 py-1 rounded-full ${selectedPatient.statusColor || 'text-emerald-600 bg-emerald-50'}`}>
                 {selectedPatient.status || 'Active'}
               </span>
             </div>

@@ -52,11 +52,11 @@ export default function AdminNotificationsPage() {
           if (item.type === "Verification") {
             icon = Building2;
             badgeBg = "bg-blue-50 text-blue-600";
-            borderColor = "border-l-4 border-l-blue-500";
+            borderColor = "border-s-4 border-s-blue-500";
           } else if (item.type === "Security") {
             icon = ShieldAlert;
             badgeBg = "bg-rose-50 text-rose-600";
-            borderColor = "border-l-4 border-l-rose-500";
+            borderColor = "border-s-4 border-s-rose-500";
           } else if (item.type === "System") {
             icon = Settings;
             badgeBg = "bg-purple-50 text-purple-600";

@@ -161,14 +161,14 @@ export default function NotificationCenter({
         {unreadCount > 0 && (
           <span
             aria-label={`${unreadCount} ${t("unread", "unread")}`}
-            className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"
+            className="absolute top-1 end-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"
           />
         )}
       </button>
 
       {open && (
         <div
-          className="absolute right-0 mt-2 z-50 w-[min(18rem,calc(100vw-4rem))] sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden flex flex-col"
+          className="absolute end-0 mt-2 z-50 w-[min(18rem,calc(100vw-4rem))] sm:w-96 rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden flex flex-col"
           style={{ maxHeight: "min(72vh, 520px)" }}
         >
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 shrink-0">

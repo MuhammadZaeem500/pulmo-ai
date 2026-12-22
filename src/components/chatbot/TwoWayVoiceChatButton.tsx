@@ -147,7 +147,7 @@ export function TwoWayVoiceChatButton({
         <div className="space-y-2 rounded-lg bg-gray-50 p-3">
           {/* User Message */}
           {userTranscript && (
-            <div className="border-l-4 border-green-500 pl-3">
+            <div className="border-s-4 border-green-500 ps-3">
               <p className="text-xs font-semibold text-green-700">
                 {t('voiceYou', 'You')}
               </p>
@@ -157,7 +157,7 @@ export function TwoWayVoiceChatButton({
 
           {/* Assistant Message */}
           {assistantText && (
-            <div className="border-l-4 border-blue-500 pl-3">
+            <div className="border-s-4 border-blue-500 ps-3">
               <p className="text-xs font-semibold text-blue-700">
                 {t('voiceAssistant', 'Assistant')}
               </p>

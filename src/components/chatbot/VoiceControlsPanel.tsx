@@ -113,7 +113,7 @@ export function VoiceControlsPanel({
                 </div>
                 <button
                   onClick={() => setShowInstructions(false)}
-                  className="shrink-0 text-xs text-blue-600 hover:text-blue-800 ml-4"
+                  className="shrink-0 text-xs text-blue-600 hover:text-blue-800 ms-4"
                 >
                   {t('hide', 'Hide')}
                 </button>

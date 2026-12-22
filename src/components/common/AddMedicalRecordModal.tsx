@@ -114,7 +114,7 @@ function AddMedicalRecordModalBody({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3.5 sm:space-y-4 text-left">
+        <form onSubmit={(event) => void handleSubmit(event)} className="space-y-3.5 sm:space-y-4 text-start">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
             <div>
               <label htmlFor="primary-symptom-input" className="block text-[10px] sm:text-xs font-semibold text-gray-700 uppercase tracking-wider mb-1 sm:mb-1.5">

@@ -16,7 +16,7 @@ export default function DoctorPendingVerificationPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="absolute right-4 top-4 sm:right-8 sm:top-8">
+      <div className="absolute end-4 top-4 sm:end-8 sm:top-8">
         <UtilityControls />
       </div>
       <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm sm:p-10">

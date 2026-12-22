@@ -157,7 +157,7 @@ export function VoiceModeOverlay({
   };
 
   return (
-    <div className="fixed bottom-24 right-6 w-96 max-w-[calc(100vw-24px)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-40">
+    <div className="fixed bottom-24 end-6 w-96 max-w-[calc(100vw-24px)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden z-40">
       {/* Header */}
       <div className={`bg-gradient-to-r ${getStateColor()} text-white px-4 py-3 flex items-center justify-between`}>
         <div className="flex items-center gap-2">

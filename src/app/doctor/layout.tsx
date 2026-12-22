@@ -123,7 +123,7 @@ export default function DoctorLayout({
                 doctorInitials
               )}
             </div>
-            <div className="pr-1 sm:pr-2">
+            <div className="pe-1 sm:pe-2">
               <PullCordSwitch />
             </div>
           </div>

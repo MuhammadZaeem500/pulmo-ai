@@ -100,7 +100,7 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
       )}
 
      
-      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 h-full bg-white border-r border-slate-200/80 flex flex-col justify-between p-4 sm:p-6 select-none shrink-0 transition-transform duration-300 ${
+      <aside className={`fixed lg:static inset-y-0 start-0 z-50 w-64 h-full bg-white border-e border-slate-200/80 flex flex-col justify-between p-4 sm:p-6 select-none shrink-0 transition-transform duration-300 ${
         mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
       }`}>
         <div className="flex min-h-0 flex-1 flex-col">
@@ -140,7 +140,7 @@ export default function DoctorSidebar({ mobileOpen, setMobileOpen }: DoctorSideb
           </div>
 
          
-          <nav className="flex-1 overflow-y-auto space-y-1 -mr-1 pr-1">
+          <nav className="flex-1 overflow-y-auto space-y-1 -me-1 pe-1">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;

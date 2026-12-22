@@ -77,7 +77,7 @@ export default function AdminSidebar({
 
      
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 bg-white border-r border-slate-200/80 flex flex-col justify-between transition-transform duration-300 select-none shrink-0 ${
+        className={`fixed lg:static inset-y-0 start-0 z-50 bg-white border-e border-slate-200/80 flex flex-col justify-between transition-transform duration-300 select-none shrink-0 ${
           mobileOpen ? "translate-x-0 w-64" : "-translate-x-full lg:translate-x-0"
         } ${collapsed ? "lg:w-20" : expandedWidthClass}`}
       >

@@ -113,7 +113,7 @@ export default function AdminAnalyticsPage() {
           <p className="text-xs text-slate-400 font-medium pb-2">Reported symptoms per month across all registered patients.</p>
 
           <div className="pt-4 pb-2">
-            <div className="h-72 w-full flex flex-col justify-between relative border-b border-l border-slate-200 p-4">
+            <div className="h-72 w-full flex flex-col justify-between relative border-b border-s border-slate-200 p-4">
               <div className="absolute inset-x-4 top-4 border-b border-slate-100 flex justify-between text-[10px] text-slate-400"><span>3800</span></div>
               <div className="absolute inset-x-4 top-20 border-b border-slate-100 flex justify-between text-[10px] text-slate-400"><span>2850</span></div>
               <div className="absolute inset-x-4 top-36 border-b border-slate-100 flex justify-between text-[10px] text-slate-400"><span>1900</span></div>
@@ -155,7 +155,7 @@ export default function AdminAnalyticsPage() {
               { name: "Bronchitis", count: 3900, max: 14000 },
             ].map((item) => (
               <div key={item.name} className="flex items-center gap-4 text-xs min-w-[320px]">
-                <span className="w-36 font-semibold text-slate-600 text-right truncate">{item.name}</span>
+                <span className="w-36 font-semibold text-slate-600 text-end truncate">{item.name}</span>
                 <div className="flex-1 bg-slate-100 rounded-full h-5 overflow-hidden p-0.5">
                   <div 
                     className="bg-blue-600 h-full rounded-full transition-all duration-500" 
@@ -165,7 +165,7 @@ export default function AdminAnalyticsPage() {
               </div>
             ))}
 
-            <div className="flex justify-between text-[11px] font-semibold text-slate-400 pl-36 pt-2 border-t border-slate-100 min-w-[320px]">
+            <div className="flex justify-between text-[11px] font-semibold text-slate-400 ps-36 pt-2 border-t border-slate-100 min-w-[320px]">
               <span>0</span>
               <span>3500</span>
               <span>7000</span>
@@ -181,7 +181,7 @@ export default function AdminAnalyticsPage() {
           <p className="text-xs text-slate-400 font-medium pb-2">Monthly case volume comparison — current year vs. previous year.</p>
 
           <div className="pt-4 pb-2">
-            <div className="h-72 w-full flex flex-col justify-between relative border-b border-l border-slate-200 p-4">
+            <div className="h-72 w-full flex flex-col justify-between relative border-b border-s border-slate-200 p-4">
               <div className="absolute inset-x-4 top-4 border-b border-slate-100 flex justify-between text-[10px] text-slate-400"><span>8000</span></div>
               <div className="absolute inset-x-4 top-20 border-b border-slate-100 flex justify-between text-[10px] text-slate-400"><span>6000</span></div>
               <div className="absolute inset-x-4 top-36 border-b border-slate-100 flex justify-between text-[10px] text-slate-400"><span>4000</span></div>
@@ -210,7 +210,7 @@ export default function AdminAnalyticsPage() {
           <p className="text-xs text-slate-400 font-medium pb-2">Weekly active users, sessions, and AI queries over the past 6 weeks.</p>
 
           <div className="pt-6 pb-2 overflow-x-auto">
-            <div className="h-64 w-full min-w-[500px] flex items-end justify-around border-b border-l border-slate-200 px-4 pb-2 relative">
+            <div className="h-64 w-full min-w-[500px] flex items-end justify-around border-b border-s border-slate-200 px-4 pb-2 relative">
               <div className="absolute inset-x-4 top-0 border-b border-slate-100 text-[10px] text-slate-400">22000</div>
               <div className="absolute inset-x-4 top-16 border-b border-slate-100 text-[10px] text-slate-400">16500</div>
               <div className="absolute inset-x-4 top-32 border-b border-slate-100 text-[10px] text-slate-400">11000</div>
