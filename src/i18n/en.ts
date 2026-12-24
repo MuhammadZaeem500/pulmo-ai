@@ -1460,6 +1460,8 @@ export const en = {
   failedUpdateNotifications: "Couldn't update notifications.",
   toastDoctorApproved: "Doctor approved",
   toastDoctorRejected: "Doctor application rejected",
+  documentFileMissing: "File no longer on the server. Ask the doctor to send it again.",
+  documentCheckFailed: "Could not reach the server to load the documents.",
   failedUpdateDoctorStatus: "Failed to update the doctor's status. Please try again.",
   toastUserSuspended: "User suspended",
   toastUserReactivated: "User reactivated",

@@ -1462,6 +1462,8 @@ export const es: Record<TranslationKey, string> = {
   failedUpdateNotifications: "No se pudieron actualizar las notificaciones.",
   toastDoctorApproved: "Médico aprobado",
   toastDoctorRejected: "Solicitud de médico rechazada",
+  documentFileMissing: "El archivo ya no está en el servidor. Pida al médico que lo envíe de nuevo.",
+  documentCheckFailed: "No se pudo conectar con el servidor para cargar los documentos.",
   failedUpdateDoctorStatus: "No se pudo actualizar el estado del médico. Inténtalo de nuevo.",
   toastUserSuspended: "Usuario suspendido",
   toastUserReactivated: "Usuario reactivado",
