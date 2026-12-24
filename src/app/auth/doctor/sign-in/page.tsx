@@ -18,7 +18,6 @@ export default function DoctorLoginPage() {
   const toast = useToast();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [pendingVerification, setPendingVerification] = useState(false);
   // Set when the backend answers EMAIL_NOT_VERIFIED before admin review even runs.
   const [emailUnverified, setEmailUnverified] = useState<string | null>(null);
@@ -47,7 +46,7 @@ export default function DoctorLoginPage() {
     password: "",
     rememberMe: false,
   });
-  useStatusToasts({ error, success: successMessage, info: resendNotice });
+  useStatusToasts({ error, info: resendNotice });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -68,7 +67,6 @@ export default function DoctorLoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setSuccessMessage("");
     setLoading(true);
 
     try {
@@ -123,18 +121,9 @@ export default function DoctorLoginPage() {
     }
   };
 
-  const handleForgotPassword = async () => {
-    if (!formData.email) {
-      setError(t("resetPasswordPrompt", "Please enter your doctor email address to reset your password."));
-      return;
-    }
-    try {
-      await authService.resetPassword(formData.email);
-      setSuccessMessage(`${t("passwordResetSent", "Password reset link sent to")} ${formData.email}. ${t("checkInbox", "Please check your inbox.")}`);
-      setError("");
-    } catch (err: unknown) {
-      setError(authService.formatAuthError(err));
-    }
+  const handleForgotPassword = () => {
+    const address = formData.email.trim();
+    router.push(`/auth/doctor/reset-password${address ? `?email=${encodeURIComponent(address)}` : ""}`);
   };
 
   return (
@@ -225,11 +214,6 @@ export default function DoctorLoginPage() {
             </div>
           )}
 
-          {successMessage && (
-            <div className="mb-4 max-w-md p-3 bg-teal-50 border border-teal-200 text-teal-700 text-xs rounded-xl font-medium">
-              {successMessage}
-            </div>
-          )}
 
           <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4 max-w-md">
             <div>
@@ -284,7 +268,7 @@ export default function DoctorLoginPage() {
               </label>
               <button
                 type="button"
-                onClick={() => void handleForgotPassword()}
+                onClick={handleForgotPassword}
                 className="text-blue-600 font-semibold hover:underline cursor-pointer"
               >
                 {t("forgotPassword", "Forgot password?")}
