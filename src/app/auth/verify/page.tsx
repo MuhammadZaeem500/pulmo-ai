@@ -3,9 +3,9 @@ import { redirect } from "next/navigation";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /**
- * Old verification path. Doctor and admin emails and any links sent before the
- * move still point here, so the query string (for example `?token=`) is kept
- * and forwarded to the new page.
+ * Target of the emailed verification links. The `role` parameter picks the
+ * portal; links without it go to the patient page. The rest of the query string
+ * (for example `?token=`) is kept.
  */
 export default async function LegacyVerifyRedirect({
   searchParams,
@@ -23,6 +23,10 @@ export default async function LegacyVerifyRedirect({
     }
   }
 
+  const role = query.get("role");
+  query.delete("role");
+  const portal = role === "admin" || role === "doctor" ? role : "patient";
+
   const suffix = query.toString();
-  redirect(`/auth/patient/verify-email${suffix ? `?${suffix}` : ""}`);
+  redirect(`/auth/${portal}/verify-email${suffix ? `?${suffix}` : ""}`);
 }

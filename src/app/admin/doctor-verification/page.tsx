@@ -33,11 +33,16 @@ interface PendingDoctorProfile {
   };
 }
 
-type VerificationDocKey =
-  | "cnicFrontUrl"
-  | "cnicBackUrl"
-  | "practiceLicenseUrl"
-  | "pmdcCertificateUrl";
+const VERIFICATION_DOC_KEYS = [
+  "cnicFrontUrl",
+  "cnicBackUrl",
+  "practiceLicenseUrl",
+  "pmdcCertificateUrl",
+] as const;
+
+type VerificationDocKey = (typeof VERIFICATION_DOC_KEYS)[number];
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
 
 export default function DoctorVerificationPage() {
   const { t } = useLocale();
@@ -47,6 +52,7 @@ export default function DoctorVerificationPage() {
   const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedDoctor, setSelectedDoctor] = useState<PendingDoctorProfile | null>(null);
+  const [missingDocs, setMissingDocs] = useState<string[]>([]);
   const [previewDoc, setPreviewDoc] = useState<{ url: string; label: string } | null>(null);
 
   useEffect(() => {
@@ -70,6 +76,34 @@ export default function DoctorVerificationPage() {
 
     void fetchDoctors();
   }, []);
+
+  // A saved URL does not mean that the file still exists: older uploads lived on
+  // the server's disk and were lost when it was redeployed.
+  useEffect(() => {
+    if (!selectedDoctor) return;
+    let cancelled = false;
+
+    for (const key of VERIFICATION_DOC_KEYS) {
+      const docUrl = selectedDoctor[key];
+      if (!docUrl || docUrl.startsWith("data:")) continue;
+      fetch(`${API_BASE}${docUrl}`, { method: "HEAD" })
+        .then((response) => {
+          if (!cancelled && response.status === 404) {
+            setMissingDocs((prev) => [...prev, docUrl]);
+          }
+        })
+        .catch((err: unknown) => {
+          if (!cancelled) {
+            toast.fromError(err, "documentCheckFailed", "Could not reach the server to load the documents.");
+          }
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per opened doctor
+  }, [selectedDoctor]);
 
   const handleStatusUpdate = async (doctorId: string, status: "APPROVED" | "REJECTED") => {
     if (actionLoading) return;
@@ -310,13 +344,19 @@ export default function DoctorVerificationPage() {
                     { key: 'pmdcCertificateUrl', label: 'PMDC Certificate' },
                   ] as ReadonlyArray<{ key: VerificationDocKey; label: string }>).map(({ key, label }) => {
                     const docUrl = selectedDoctor[key];
-                    const apiBase = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
-                    const fullUrl = docUrl?.startsWith('data:') ? docUrl : docUrl ? `${apiBase}${docUrl}` : null;
+                    const fullUrl = docUrl?.startsWith('data:') ? docUrl : docUrl ? `${API_BASE}${docUrl}` : null;
 
                     return (
                       <div key={key} className={`p-3 rounded-xl border ${docUrl ? 'bg-white border-blue-200' : 'bg-slate-100 border-slate-200'}`}>
                         <span className="text-slate-500 font-semibold text-[10px] block mb-1.5">{label}</span>
-                        {docUrl ? (
+                        {docUrl && missingDocs.includes(docUrl) ? (
+                          <div className="flex items-start gap-1.5 text-amber-700">
+                            <XCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span className="text-[10px] font-medium">
+                              {t("documentFileMissing", "File no longer on the server. Ask the doctor to send it again.")}
+                            </span>
+                          </div>
+                        ) : docUrl ? (
                           <div className="space-y-2">
                             {/* Thumbnail preview for image documents */}
                             {(docUrl.startsWith('data:image') || docUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i)) && (

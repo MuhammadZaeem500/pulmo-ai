@@ -9,7 +9,6 @@ import {
   GoogleAuthProvider,
   GithubAuthProvider,
   updateProfile,
-  sendPasswordResetEmail,
 } from '@/lib/firebase';
 
 export interface AuthUser {
@@ -421,6 +420,7 @@ export const authService = {
     const response = await api.get<{
       message?: string;
       email?: string;
+      role?: string;
       alreadyVerified?: boolean;
     }>('/auth/verify', { params: { token } });
     return response.data;
@@ -802,14 +802,26 @@ export const authService = {
   },
 
   /**
-   * Send password reset email
+   * Ask the backend to email a 6-digit password reset code.
    */
-  async resetPassword(email: string) {
-    const auth = getFirebaseAuth();
-    if (!auth) {
-      throw new Error('Firebase Auth is not available.');
-    }
-    await sendPasswordResetEmail(auth, email);
+  async requestPasswordReset(email: string) {
+    const response = await api.post<{ message?: string; resendAfterSeconds?: number }>(
+      '/auth/forgot-password',
+      { email },
+    );
+    return response.data;
+  },
+
+  /**
+   * Set a new password with the emailed code.
+   */
+  async resetPassword(email: string, otp: string, newPassword: string) {
+    const response = await api.post<{ message?: string }>('/auth/reset-password', {
+      email,
+      otp,
+      newPassword,
+    });
+    return response.data;
   },
 
   /**
