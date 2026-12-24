@@ -1464,6 +1464,7 @@ export const fr: Record<TranslationKey, string> = {
   toastDoctorRejected: "Demande du médecin refusée",
   documentFileMissing: "Le fichier n'est plus sur le serveur. Demandez au médecin de le renvoyer.",
   documentCheckFailed: "Impossible de joindre le serveur pour charger les documents.",
+  resetCodeSentInfo: "Si un compte utilise cet e-mail, nous lui avons envoyé un code à 6 chiffres. Le code expire dans 10 minutes.",
   failedUpdateDoctorStatus: "Impossible de mettre à jour le statut du médecin. Veuillez réessayer.",
   toastUserSuspended: "Utilisateur suspendu",
   toastUserReactivated: "Utilisateur réactivé",

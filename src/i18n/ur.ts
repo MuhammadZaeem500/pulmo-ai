@@ -1464,6 +1464,7 @@ export const ur: Record<TranslationKey, string> = {
   toastDoctorRejected: "ڈاکٹر کی درخواست مسترد کر دی گئی",
   documentFileMissing: "فائل اب سرور پر موجود نہیں ہے۔ ڈاکٹر سے دوبارہ بھیجنے کو کہیں۔",
   documentCheckFailed: "دستاویزات لوڈ کرنے کے لیے سرور سے رابطہ نہیں ہو سکا۔",
+  resetCodeSentInfo: "اگر اس ای میل سے کوئی اکاؤنٹ منسلک ہے تو ہم نے 6 ہندسی کوڈ بھیج دیا ہے۔ کوڈ 10 منٹ میں ختم ہو جائے گا۔",
   failedUpdateDoctorStatus: "ڈاکٹر کی حیثیت اپ ڈیٹ نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
   toastUserSuspended: "صارف معطل کر دیا گیا",
   toastUserReactivated: "صارف کو دوبارہ فعال کر دیا گیا",
