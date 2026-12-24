@@ -1,11 +1,12 @@
 "use client";
 
-import { Suspense, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Shield, Stethoscope, Activity, Lock, ArrowLeft, CheckCircle, type LucideIcon } from "lucide-react";
 import { authService } from "@/services/auth.service";
 import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 
 /**
@@ -21,7 +22,6 @@ export interface ResetPasswordTheme {
   backClass: string;
   buttonClass: string;
   inputFocusClass: string;
-  accentClass: string;
   spinnerClass: string;
 }
 
@@ -35,7 +35,6 @@ export const resetPasswordThemes = {
     backClass: "text-red-600",
     buttonClass: "bg-linear-to-r from-[#E74C3C] to-[#C0392B]",
     inputFocusClass: "focus:border-[#E74C3C] focus:ring-[#E74C3C]/20",
-    accentClass: "accent-[#E74C3C]",
     spinnerClass: "border-red-500",
   },
   doctor: {
@@ -47,7 +46,6 @@ export const resetPasswordThemes = {
     backClass: "text-purple-600",
     buttonClass: "bg-linear-to-r from-[#9B59B6] to-[#E74C3C]",
     inputFocusClass: "focus:border-[#9B59B6] focus:ring-[#9B59B6]/20",
-    accentClass: "accent-[#9B59B6]",
     spinnerClass: "border-purple-500",
   },
   patient: {
@@ -59,12 +57,13 @@ export const resetPasswordThemes = {
     backClass: "text-blue-600",
     buttonClass: "bg-linear-to-r from-[#2F80ED] to-[#14B8A6]",
     inputFocusClass: "focus:border-[#2F80ED] focus:ring-[#2F80ED]/20",
-    accentClass: "accent-[#2F80ED]",
     spinnerClass: "border-blue-500",
   },
 } satisfies Record<string, ResetPasswordTheme>;
 
-type Step = "email" | "verify" | "reset" | "success";
+type Step = "email" | "reset" | "success";
+
+const CODE_LENGTH = 6;
 
 function ErrorNotice({ message }: { message: string }): ReactNode {
   return (
@@ -78,9 +77,9 @@ function ResetPasswordForm({ theme }: { theme: ResetPasswordTheme }) {
   const router = useRouter();
   const { t } = useLocale();
   const searchParams = useSearchParams();
-  const email = searchParams.get("email") || "";
-  const [step, setStep] = useState<Step>(email ? "verify" : "email");
-  const [emailInput, setEmailInput] = useState(email);
+  const [step, setStep] = useState<Step>("email");
+  const [emailInput, setEmailInput] = useState(searchParams.get("email") || "");
+  const [cooldown, setCooldown] = useState(0);
   const [resetCode, setResetCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -93,19 +92,24 @@ function ResetPasswordForm({ theme }: { theme: ResetPasswordTheme }) {
         : "",
   });
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setTimeout(() => setCooldown((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
 
   const Icon = theme.icon;
   const inputClass = `w-full px-4 py-3 border border-gray-200 rounded-lg ${theme.inputFocusClass} focus:ring-2`;
   const primaryButtonClass = `w-full py-3 ${theme.buttonClass} text-white rounded-lg`;
 
-  const handleSendResetEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const sendCode = async () => {
     setError("");
     setLoading(true);
     try {
-      await authService.resetPassword(emailInput);
-      setStep("verify");
+      const result = await authService.requestPasswordReset(emailInput.trim());
+      setCooldown(result?.resendAfterSeconds ?? 60);
+      setStep("reset");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));
     } finally {
@@ -113,20 +117,15 @@ function ResetPasswordForm({ theme }: { theme: ResetPasswordTheme }) {
     }
   };
 
-  const handleVerifyCode = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!resetCode || resetCode.length < 6) {
-      setError(t("invalidResetCode", "Please enter a valid reset code"));
-      return;
-    }
-    setStep("reset");
-  };
-
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
+      if (resetCode.length !== CODE_LENGTH) {
+        setError(t("invalidResetCode", "Please enter a valid reset code"));
+        return;
+      }
       if (newPassword !== confirmPassword) {
         setError(t("passwordMismatch", "Passwords do not match"));
         return;
@@ -135,7 +134,7 @@ function ResetPasswordForm({ theme }: { theme: ResetPasswordTheme }) {
         setError(t("passwordTooShort", "Password must be at least 8 characters"));
         return;
       }
-      await authService.resetPassword(emailInput);
+      await authService.resetPassword(emailInput.trim(), resetCode, newPassword);
       setStep("success");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));
@@ -192,7 +191,13 @@ function ResetPasswordForm({ theme }: { theme: ResetPasswordTheme }) {
             </div>
           )}
           {step === "email" && (
-            <form onSubmit={(event) => void handleSendResetEmail(event)} className="space-y-6">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void sendCode();
+              }}
+              className="space-y-6"
+            >
               {error && <ErrorNotice message={error} />}
               <input
                 type="email"
@@ -211,57 +216,58 @@ function ResetPasswordForm({ theme }: { theme: ResetPasswordTheme }) {
               </button>
             </form>
           )}
-          {step === "verify" && (
-            <form onSubmit={handleVerifyCode} className="space-y-6">
-              {error && <ErrorNotice message={error} />}
-              <input
-                type="text"
-                value={resetCode}
-                onChange={(e) => setResetCode(e.target.value.toUpperCase())}
-                maxLength={6}
-                className={`${inputClass} text-center font-mono`}
-                placeholder="000000"
-                required
-              />
-              <button type="submit" className={`${primaryButtonClass} cursor-pointer`}>
-                {t("verifyAction", "Verify")}
-              </button>
-            </form>
-          )}
           {step === "reset" && (
             <form onSubmit={(event) => void handleResetPassword(event)} className="space-y-6">
               {error && <ErrorNotice message={error} />}
+              <p className="text-sm text-gray-600">
+                {t("resetCodeSentInfo", "If an account uses this email, we sent it a 6-digit code. The code expires in 10 minutes.")}{" "}
+                <span className="font-semibold">{emailInput}</span>
+              </p>
               <input
-                type={showPassword ? "text" : "password"}
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                aria-label={t("verifyOtpCodeLabel", "6-digit code")}
+                value={resetCode}
+                onChange={(e) => setResetCode(e.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH))}
+                className={`${inputClass} bg-white text-center font-mono`}
+                placeholder="000000"
+                required
+              />
+              <PasswordInput
+                autoComplete="new-password"
+                aria-label={t("newPasswordPlaceholder", "New password")}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 className={`${inputClass} bg-white`}
                 placeholder={t("newPasswordPlaceholder", "New password")}
                 required
               />
-              <input
-                type={showPassword ? "text" : "password"}
+              <PasswordInput
+                autoComplete="new-password"
+                aria-label={t("confirmPlaceholder", "Confirm")}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 className={`${inputClass} bg-white`}
                 placeholder={t("confirmPlaceholder", "Confirm")}
                 required
               />
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showPassword}
-                  onChange={(e) => setShowPassword(e.target.checked)}
-                  className={theme.accentClass}
-                />
-                <span className="text-sm">{t("showPassword", "Show")}</span>
-              </label>
               <button
                 type="submit"
                 disabled={loading}
                 className={`${primaryButtonClass} disabled:opacity-50 cursor-pointer`}
               >
                 {loading ? t("resetting", "Resetting...") : t("resetShort", "Reset")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void sendCode()}
+                disabled={loading || cooldown > 0}
+                className={`w-full text-sm font-medium ${theme.backClass} disabled:opacity-50 cursor-pointer`}
+              >
+                {cooldown > 0
+                  ? `${t("verifyOtpResendIn", "Resend code in")} ${cooldown}s`
+                  : t("verifyOtpResend", "Resend code")}
               </button>
             </form>
           )}

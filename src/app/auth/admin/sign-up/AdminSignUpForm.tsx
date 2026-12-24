@@ -10,6 +10,7 @@ import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 import { useToast } from "@/hooks/useToast";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function AdminSignUpForm() {
   const { t } = useLocale();
@@ -207,9 +208,8 @@ export default function AdminSignUpForm() {
               >
                 {t("adminBootstrapKey", "Admin bootstrap key")}
               </label>
-              <input
+              <PasswordInput
                 id="admin-bootstrap-key"
-                type="password"
                 autoComplete="off"
                 required
                 placeholder={t("adminBootstrapKeyHint", "Provided by the system developer")}

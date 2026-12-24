@@ -9,6 +9,7 @@ import { UtilityControls } from "@/components/ui/UtilityControls";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useStatusToasts } from "@/hooks/useStatusToasts";
 import { useToast } from "@/hooks/useToast";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function SignUp() {
   const router = useRouter();
@@ -302,36 +303,32 @@ export default function SignUp() {
                 <label htmlFor="password-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("passwordLabel", "Password")}
                 </label>
-                <div className="relative">
-                  <Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                  <input id="password-input"
-                    type="password"
+                <PasswordInput
+                  icon={<Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />}
+                  id="password-input"
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
-                    className="w-full ps-9 pe-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 text-slate-900 text-xs bg-slate-50/50"
+                    className="w-full ps-9 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 text-slate-900 text-xs bg-slate-50/50"
                     placeholder="••••••••"
                     required
                   />
-                </div>
               </div>
 
               <div>
                 <label htmlFor="confirm-password-input" className="block text-[10px] mb-0.5 text-gray-700 font-bold uppercase tracking-wider">
                   {t("confirmPasswordLabel", "Confirm Password")}
                 </label>
-                <div className="relative">
-                  <Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                  <input id="confirm-password-input"
-                    type="password"
+                <PasswordInput
+                  icon={<Lock className="absolute start-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />}
+                  id="confirm-password-input"
                     name="confirmPassword"
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className="w-full ps-9 pe-3 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 text-slate-900 text-xs bg-slate-50/50"
+                    className="w-full ps-9 py-2 border border-gray-200 rounded-xl focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 text-slate-900 text-xs bg-slate-50/50"
                     placeholder="••••••••"
                     required
                   />
-                </div>
               </div>
             </div>
 

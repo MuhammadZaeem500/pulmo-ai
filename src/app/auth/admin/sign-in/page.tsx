@@ -20,14 +20,12 @@ export default function AdminSignInPage() {
   const [email, setEmail] = useState("admin@pulmoai.com");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
-  const [successMessage, setSuccessMessage] = useState("");
-  useStatusToasts({ error, success: successMessage });
+  useStatusToasts({ error });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
-    setSuccessMessage("");
 
     try {
       const response = await authService.login({ email, password, expectedRole: "ADMIN" });
@@ -44,18 +42,9 @@ export default function AdminSignInPage() {
     }
   };
 
-  const handleForgotPassword = async () => {
-    if (!email) {
-      setError(t("adminResetEmailPrompt", "Please enter your admin email address to reset your password."));
-      return;
-    }
-    try {
-      await authService.resetPassword(email);
-      setSuccessMessage(`${t("passwordResetSent", "Password reset link sent to")} ${email}. ${t("checkInbox", "Please check your inbox.")}`);
-      setError("");
-    } catch (err: unknown) {
-      setError(authService.formatAuthError(err));
-    }
+  const handleForgotPassword = () => {
+    const address = email.trim();
+    router.push(`/auth/admin/reset-password${address ? `?email=${encodeURIComponent(address)}` : ""}`);
   };
 
   return (
@@ -88,11 +77,6 @@ export default function AdminSignInPage() {
             </div>
           )}
 
-          {successMessage && (
-            <div className="p-3 bg-teal-50 border border-teal-200 text-teal-700 text-xs rounded-xl font-medium">
-              {successMessage}
-            </div>
-          )}
 
           <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
             {" "}
@@ -146,7 +130,7 @@ export default function AdminSignInPage() {
               </label>
               <button
                 type="button"
-                onClick={() => void handleForgotPassword()}
+                onClick={handleForgotPassword}
                 className="font-semibold text-blue-600 hover:underline cursor-pointer"
               >
                 {t("forgotPassword", "Forgot password?")}

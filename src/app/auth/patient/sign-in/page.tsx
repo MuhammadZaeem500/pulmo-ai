@@ -19,7 +19,6 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [error, setError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<string | null>(null);
 
@@ -27,7 +26,7 @@ export default function Login() {
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
   const [resendNotice, setResendNotice] = useState("");
-  useStatusToasts({ error, success: successMessage, info: resendNotice });
+  useStatusToasts({ error, info: resendNotice });
 
   const handleResendVerification = async () => {
     if (!unverifiedEmail) return;
@@ -52,7 +51,6 @@ export default function Login() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    setSuccessMessage("");
     setUnverifiedEmail(null);
     setResendNotice("");
     setLoading(true);
@@ -79,7 +77,6 @@ export default function Login() {
 
   const handleSocialLogin = async (provider: "google" | "github") => {
     setError("");
-    setSuccessMessage("");
     setSocialLoading(provider);
 
     try {
@@ -134,18 +131,9 @@ export default function Login() {
     }
   };
 
-  const handleForgotPassword = async () => {
-    if (!email) {
-      setError(t("forgotPasswordEmailPrompt", "Please enter your email in the field above, then click 'Forgot password?'."));
-      return;
-    }
-    try {
-      await authService.resetPassword(email);
-      setSuccessMessage(`${t("passwordResetSent", "Password reset link sent to")} ${email}. ${t("checkInbox", "Please check your inbox.")}`);
-      setError("");
-    } catch (err: unknown) {
-      setError(authService.formatAuthError(err));
-    }
+  const handleForgotPassword = () => {
+    const address = email.trim();
+    router.push(`/auth/patient/reset-password${address ? `?email=${encodeURIComponent(address)}` : ""}`);
   };
 
   return (
@@ -243,11 +231,6 @@ export default function Login() {
                 {error}
               </div>
             )}
-            {successMessage && (
-              <div className="p-3 bg-teal-50 border border-teal-200 text-teal-700 text-xs rounded-xl font-medium">
-                {successMessage}
-              </div>
-            )}
             <div>
               <label htmlFor="email-input" className="block text-sm mb-2 text-gray-700 font-medium">{t("emailLabel", "Email")}</label>
               <div className="relative">
@@ -300,7 +283,7 @@ export default function Login() {
               </label>
               <button
                 type="button"
-                onClick={() => void handleForgotPassword()}
+                onClick={handleForgotPassword}
                 className="text-sm text-[#2F80ED] hover:underline cursor-pointer font-medium"
               >
                 {t("forgotPassword", "Forgot password?")}
