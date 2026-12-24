@@ -9,6 +9,7 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 import { useSettings, type UserPreferences } from "@/components/providers/SettingsProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useToast } from "@/hooks/useToast";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { ConfirmationModal } from "@/components/ui/ConfirmationModal";
 
 // ─── Change Password Modal ───────────────────────────────────────────────────
@@ -64,16 +65,15 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
 
         <form onSubmit={(event) => void handleSubmit(event)} className="space-y-4">
           {[
-            { label: "Current Password", value: current, onChange: setCurrent },
-            { label: "New Password",     value: next,    onChange: setNext    },
-            { label: "Confirm Password", value: confirm, onChange: setConfirm },
-          ].map(({ label, value, onChange }) => (
-            <div key={label}>
-              <label htmlFor="field-input" className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+            { id: "current-password-input", label: "Current Password", value: current, onChange: setCurrent },
+            { id: "new-password-input", label: "New Password",     value: next,    onChange: setNext    },
+            { id: "confirm-password-input", label: "Confirm Password", value: confirm, onChange: setConfirm },
+          ].map(({ id, label, value, onChange }) => (
+            <div key={id}>
+              <label htmlFor={id} className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
                 {label}
               </label>
-              <input id="field-input"
-                type="password"
+              <PasswordInput id={id}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 disabled={saving}

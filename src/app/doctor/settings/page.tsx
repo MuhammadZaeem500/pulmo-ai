@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import DashboardCard from "@/components/common/DashboardCard";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Shield, Lock, Bell, Palette, Sun, Moon, Check, Globe, Loader2, CalendarClock } from "lucide-react";
 import { doctorSettingsService } from "@/services/doctor.service";
 import { useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
@@ -321,8 +322,7 @@ export default function DoctorSettingsPage() {
                 <div className="space-y-4 pt-2">
                   <div>
                     <label htmlFor="current-password-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Current Password</label>
-                    <input id="current-password-input"
-                      type="password"
+                    <PasswordInput id="current-password-input"
                       placeholder="••••••••"
                       required
                       value={securityData.currentPassword}
@@ -332,8 +332,7 @@ export default function DoctorSettingsPage() {
                   </div>
                   <div>
                     <label htmlFor="new-password-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">New Password</label>
-                    <input id="new-password-input"
-                      type="password"
+                    <PasswordInput id="new-password-input"
                       placeholder="••••••••"
                       required
                       value={securityData.newPassword}
@@ -343,8 +342,7 @@ export default function DoctorSettingsPage() {
                   </div>
                   <div>
                     <label htmlFor="confirm-new-password-input" className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">Confirm New Password</label>
-                    <input id="confirm-new-password-input"
-                      type="password"
+                    <PasswordInput id="confirm-new-password-input"
                       placeholder="••••••••"
                       required
                       value={securityData.confirmPassword}

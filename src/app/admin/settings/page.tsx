@@ -18,6 +18,7 @@ import { useTheme, type AppTheme, type SidebarWidthMode } from "@/components/pro
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { getLocalizedErrorMessage } from "@/lib/error";
 import { useToast } from "@/hooks/useToast";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 type AdminSettingsTab = "Account" | "Security" | "Notification" | "Language" | "Theme";
 type AdminThemeOption = "Light" | "Blue Dark" | "Teal";
@@ -408,8 +409,7 @@ const handleSave = async () => {
                   <h4 className="text-xs font-extrabold text-slate-900">Change Password</h4>
                   <div className="space-y-1.5">
                     <label htmlFor="current-password-input" className="text-[11px] font-bold text-slate-600">Current Password</label>
-                    <input id="current-password-input"
-                      type="password"
+                    <PasswordInput id="current-password-input"
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       placeholder="••••••••"
@@ -418,8 +418,7 @@ const handleSave = async () => {
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="new-password-input" className="text-[11px] font-bold text-slate-600">New Password</label>
-                    <input id="new-password-input"
-                      type="password"
+                    <PasswordInput id="new-password-input"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="••••••••"
@@ -428,8 +427,7 @@ const handleSave = async () => {
                   </div>
                   <div className="space-y-1.5">
                     <label htmlFor="confirm-new-password-input" className="text-[11px] font-bold text-slate-600">Confirm New Password</label>
-                    <input id="confirm-new-password-input"
-                      type="password"
+                    <PasswordInput id="confirm-new-password-input"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••"

@@ -38,7 +38,7 @@ export default function ChatWorkspace({
   const [loadingThreads, setLoadingThreads] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messageListRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -116,7 +116,9 @@ export default function ChatWorkspace({
   }, [selectedPeerId, toast]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll the message list only; scrollIntoView also scrolls the page.
+    const list = messageListRef.current;
+    list?.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages.length]);
 
   const handleSend = async (e: React.FormEvent) => {
@@ -171,9 +173,9 @@ export default function ChatWorkspace({
         </p>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[540px]">
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden grid grid-cols-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-12 md:grid-rows-[minmax(0,1fr)] h-[calc(100dvh-14rem)] min-h-[420px]">
         {/* Left: Conversations List */}
-        <div className="md:col-span-4 border-b md:border-b-0 md:border-e border-slate-100 flex flex-col">
+        <div className="md:col-span-4 border-b md:border-b-0 md:border-e border-slate-100 flex flex-col min-h-0 max-h-48 md:max-h-none">
           <div className="p-3.5 border-b border-slate-100">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute start-3 top-1/2 -translate-y-1/2" />
@@ -246,7 +248,7 @@ export default function ChatWorkspace({
         </div>
 
         {/* Right: Active Conversation */}
-        <div className="md:col-span-8 flex flex-col">
+        <div className="md:col-span-8 flex flex-col min-h-0">
           {!activeThread ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
               <MessageSquare className="w-8 h-8 mb-2 text-slate-300" />
@@ -269,7 +271,7 @@ export default function ChatWorkspace({
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50">
+              <div ref={messageListRef} className="flex-1 min-h-0 overflow-y-auto p-4 space-y-3 bg-slate-50/50">
                 {loadingMessages ? (
                   <div className="flex justify-center py-12">
                     <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
@@ -309,7 +311,6 @@ export default function ChatWorkspace({
                     );
                   })
                 )}
-                <div ref={bottomRef} />
               </div>
 
               <form

@@ -1,9 +1,9 @@
 "use client";
 
-import { activateOnKey } from '@/lib/a11y';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import AvailableDoctorCard from '@/components/common/AvailableDoctorCard';
+import Modal from '@/components/common/Modal';
 import PreviousAppointmentCard from '@/components/common/PreviousAppointmentCard';
 import { Loader2 } from 'lucide-react';
 import api from '@/services/api';
@@ -61,6 +61,7 @@ export default function AppointmentsPage() {
   const [loadingDoctors, setLoadingDoctors] = useState(false);
 
   // Form state for booking
+  const [bookingOpen, setBookingOpen] = useState(false);
   const [selectedDoctorId, setSelectedDoctorId] = useState('');
   const [selectedClinicId, setSelectedClinicId] = useState('');
   const [date, setDate] = useState('');
@@ -216,6 +217,7 @@ export default function AppointmentsPage() {
         t('appointmentBookedSuccess', 'Appointment booked successfully!'),
         t('toastAppointmentBookedDesc', 'You can follow it under Previous Appointments.'),
       );
+      setBookingOpen(false);
       setReason('');
       setDate('');
       setSelectedDoctorId('');
@@ -264,7 +266,7 @@ export default function AppointmentsPage() {
       </div>
 
       {activeTab === 'book' && (
-        <form onSubmit={(event) => void handleBookAppointment(event)} className="space-y-4 sm:space-y-6">
+        <>
           <div className="bg-white rounded-2xl p-4 sm:p-6 lg:p-8 border border-gray-100 shadow-xs space-y-4">
             <h2 className="text-base sm:text-lg font-bold text-gray-900">Select Doctor</h2>
             
@@ -276,26 +278,18 @@ export default function AppointmentsPage() {
               <div className="space-y-3">
                 {availableDoctors.map((doc) => {
                   const docId = doc.id || doc.userId || doc.user?.id || "";
-                  const isSelected = selectedDoctorId === docId;
                   return (
-                    <div role="button" tabIndex={0} onKeyDown={activateOnKey}
+                    <AvailableDoctorCard
                       key={docId}
-                      onClick={() => {
+                      name={doc.fullName || doc.name || "Doctor"}
+                      specialty={doc.specialization || doc.specialty || "Specialist"}
+                      nextAvailable={doc.consultationHours || "Consultation hours not specified"}
+                      onBook={() => {
                         setSelectedDoctorId(docId);
-                        if (doc.facilityId) setSelectedClinicId(doc.facilityId);
+                        setSelectedClinicId(doc.facilityId || '');
+                        setBookingOpen(true);
                       }}
-                      className={`cursor-pointer transition-all rounded-xl ${isSelected ? 'ring-2 ring-blue-500 shadow-md bg-blue-50/20' : ''}`}
-                    >
-                      <AvailableDoctorCard
-                        name={doc.fullName || doc.name || "Doctor"}
-                        specialty={doc.specialization || doc.specialty || "Specialist"}
-                        nextAvailable={doc.consultationHours || "Consultation hours not specified"}
-                        onBook={() => {
-                          setSelectedDoctorId(docId);
-                          if (doc.facilityId) setSelectedClinicId(doc.facilityId);
-                        }}
-                      />
-                    </div>
+                    />
                   );
                 })}
               </div>
@@ -304,9 +298,13 @@ export default function AppointmentsPage() {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl p-4 sm:p-6 lg:p-8 border border-gray-100 shadow-xs space-y-4">
-            <h2 className="text-base sm:text-lg font-bold text-gray-900">Booking Details</h2>
-            <div className="space-y-4">
+          <Modal
+            isOpen={bookingOpen}
+            onClose={() => setBookingOpen(false)}
+            title={`${t('bookingDetails', 'Booking Details')}: ${selectedDoctor?.fullName || selectedDoctor?.name || t('appointmentDoctor', 'Doctor')}`}
+            maxWidth="max-w-xl"
+          >
+            <form onSubmit={(event) => void handleBookAppointment(event)} className="space-y-4">
               
               {/* Date Selection with Sanity Check & Automatic Day Display */}
               <div>
@@ -369,7 +367,7 @@ export default function AppointmentsPage() {
                   </div>
                 ) : (
                   <div className="bg-amber-50/50 border border-amber-100 p-3 rounded-xl text-xs font-medium text-amber-600">
-                    {selectedDoctorId ? '⚠️ Consultation hours not specified by this doctor yet.' : '👆 Please select a doctor above to view their consultation schedule.'}
+                    ⚠️ Consultation hours not specified by this doctor yet.
                   </div>
                 )}
 
@@ -400,9 +398,9 @@ export default function AppointmentsPage() {
                 {submitting && <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />}
                 <span>Confirm Booking</span>
               </button>
-            </div>
-          </div>
-        </form>
+            </form>
+          </Modal>
+        </>
       )}
 
       {activeTab === 'previous' && (
