@@ -346,7 +346,7 @@ export default function Login() {
                 </span>
               </button>
 
-              {/* <button
+              <button
                 type="button"
                 onClick={() => void handleSocialLogin("github")}
                 disabled={loading || socialLoading !== null}
@@ -365,7 +365,7 @@ export default function Login() {
                 <span className="text-sm font-medium text-gray-700">
                   {socialLoading === "github" ? t("connecting", "Connecting...") : t("github", "GitHub")}
                 </span>
-              </button> */}
+              </button>
             </div>
           </div>
 
