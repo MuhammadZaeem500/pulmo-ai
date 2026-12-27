@@ -317,10 +317,10 @@ export default function DoctorRegisterPage() {
           if (result?.verificationEmailSent === false) {
             // The account exists, but the verification link never left the server.
             toast.error(
-              t("verificationEmailFailedTitle", "We couldn't send your code"),
+              t("verificationEmailLinkFailedTitle", "We couldn't send your verification email"),
               t(
-                "doctorVerificationEmailFailedDesc",
-                "Your account was created, but the verification email did not go out. Sign in later and use Resend code to get a new one."
+                "verificationEmailLinkFailedDesc",
+                "Your account was created, but the verification email did not go out. Sign in later and use Resend verification email to get a new link."
               )
             );
           }
@@ -363,7 +363,7 @@ export default function DoctorRegisterPage() {
       <div key={recaptchaKey} id="recaptcha-host" />
       <AuthHeroBanner />
 
-      <div className="w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-12 overflow-y-auto max-h-dvh">
+      <div className="w-full lg:w-1/2 flex flex-col justify-between gap-6 p-6 sm:p-12 overflow-y-auto max-h-dvh">
         <div>
           <div className="flex flex-col items-start gap-3 mb-6">
             <Link
@@ -401,7 +401,7 @@ export default function DoctorRegisterPage() {
 
           <form onSubmit={(event) => void handleContinue(event)} className="space-y-4 max-w-md mt-4">
             <div className={step !== 1 ? "hidden" : "space-y-4"}>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="first-name-input" className="block text-xs font-semibold text-slate-700 mb-1.5">
                     {t("firstName", "First Name")} *

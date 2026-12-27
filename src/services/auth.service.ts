@@ -333,7 +333,7 @@ export const authService = {
 
     // Dedicated prompt for unverified accounts (backend code EMAIL_NOT_VERIFIED).
     if (getBackendErrorCode(error) === 'EMAIL_NOT_VERIFIED') {
-      return 'Email not verified. Enter the 6-digit code we emailed you, or request a new code below.';
+      return 'Email not verified. Check your inbox for the verification email, or request a new one below.';
     }
 
     // Check for "user not found" in various places

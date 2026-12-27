@@ -24,11 +24,18 @@ function portalFromRole(role?: string): VerifyPortal | null {
 function LinkVerification({ token, portal }: { token: string; portal: VerifyPortal }) {
   const router = useRouter();
   const { t } = useLocale();
-  const [status, setStatus] = useState<Status>("verifying");
+  const [status, setStatus] = useState<Status>(token ? "verifying" : "error");
   // Links emailed before the role was added land on the patient page, so the
   // role returned by the API wins over the route.
   const [accountPortal, setAccountPortal] = useState<VerifyPortal>(portal);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(() =>
+    token
+      ? ""
+      : t(
+          "verifyMissingToken",
+          "This verification link is missing its token. Please request a new email.",
+        ),
+  );
   const [email, setEmail] = useState("");
   const [resending, setResending] = useState(false);
   const [resendNotice, setResendNotice] = useState("");
@@ -46,6 +53,10 @@ function LinkVerification({ token, portal }: { token: string; portal: VerifyPort
     startedRef.current = true;
 
     let cancelled = false;
+
+    if (!token) {
+      return;
+    }
 
     void (async () => {
       try {

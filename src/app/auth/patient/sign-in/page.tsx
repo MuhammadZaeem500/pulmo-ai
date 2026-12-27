@@ -271,7 +271,7 @@ export default function Login() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -286,7 +286,7 @@ export default function Login() {
                 onClick={handleForgotPassword}
                 className="text-sm text-[#2F80ED] hover:underline cursor-pointer font-medium"
               >
-                {t("forgotPassword", "Forgot password?")}
+                {t("resetPasswordButton", "Reset password")}
               </button>
             </div>
 

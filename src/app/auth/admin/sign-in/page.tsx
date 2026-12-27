@@ -17,7 +17,7 @@ export default function AdminSignInPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [email, setEmail] = useState("admin@pulmoai.com");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
   useStatusToasts({ error });
@@ -55,8 +55,8 @@ export default function AdminSignInPage() {
       <AuthHeroBanner />
 
      
-      <div className="flex-1 flex items-center justify-center p-8 lg:p-16 bg-white overflow-y-auto max-h-dvh">
-        <div className="w-full max-w-md space-y-8">
+      <div className="flex-1 flex items-start justify-center p-6 sm:p-8 lg:items-center lg:p-16 bg-white overflow-y-auto max-h-dvh">
+        <div className="w-full max-w-md space-y-8 my-auto">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white lg:hidden">
               <Stethoscope className="w-5 h-5" />
@@ -118,7 +118,7 @@ export default function AdminSignInPage() {
                 </button>
               </div>
             </div>
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <label className="flex items-center gap-2 cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -133,7 +133,7 @@ export default function AdminSignInPage() {
                 onClick={handleForgotPassword}
                 className="font-semibold text-blue-600 hover:underline cursor-pointer"
               >
-                {t("forgotPassword", "Forgot password?")}
+                {t("resetPasswordButton", "Reset password")}
               </button>
             </div>
             <button

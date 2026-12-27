@@ -32,7 +32,10 @@ export default function DoctorLoginPage() {
       const result = await authService.resendVerificationEmail(emailUnverified);
       setResendNotice(
         result?.message ||
-          "If the address is registered and unverified, a new link is on its way."
+          t(
+            "resendVerificationSent",
+            "If the address is registered and unverified, a new link is on its way."
+          )
       );
     } catch (err: unknown) {
       setResendNotice(authService.formatAuthError(err));
@@ -133,7 +136,7 @@ export default function DoctorLoginPage() {
       </div>
       <AuthHeroBanner />
 
-      <div className="w-full lg:w-1/2 flex flex-col justify-between p-8 sm:p-12 overflow-y-auto max-h-dvh">
+      <div className="w-full lg:w-1/2 flex flex-col justify-between gap-6 p-6 sm:p-12 overflow-y-auto max-h-dvh">
         <div>
           <div className="flex flex-col items-start gap-3 mb-6">
             <Link
@@ -255,7 +258,7 @@ export default function DoctorLoginPage() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between text-xs py-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs py-1">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -271,7 +274,7 @@ export default function DoctorLoginPage() {
                 onClick={handleForgotPassword}
                 className="text-blue-600 font-semibold hover:underline cursor-pointer"
               >
-                {t("forgotPassword", "Forgot password?")}
+                {t("resetPasswordButton", "Reset password")}
               </button>
             </div>
 

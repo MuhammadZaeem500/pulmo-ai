@@ -51,8 +51,21 @@ export default function AdminSignUpForm() {
     setError("");
 
     try {
-      await authService.signupAdmin(formData);
-      toast.success(t("toastAdminCreated", "Admin account created. Please sign in."));
+      const result = await authService.signupAdmin(formData);
+      if (result?.verificationEmailSent === false) {
+        toast.error(
+          t("verificationEmailLinkFailedTitle", "We couldn't send your verification email"),
+          t(
+            "verificationEmailLinkFailedDesc",
+            "Your account was created, but the verification email did not go out. Sign in later and use Resend verification email to get a new link."
+          )
+        );
+      } else {
+        toast.success(
+          t("toastAccountCreated", "Account created"),
+          t("toastCheckEmailVerify", "Check your email to verify your account")
+        );
+      }
       router.push("/auth/admin/sign-in");
     } catch (err: unknown) {
       setError(authService.formatAuthError(err));
@@ -69,8 +82,8 @@ export default function AdminSignUpForm() {
       <AuthHeroBanner />
 
      
-      <div className="flex-1 flex items-center justify-center p-8 lg:p-16 bg-white overflow-y-auto max-h-dvh">
-        <div className="w-full max-w-md space-y-6">
+      <div className="flex-1 flex items-start justify-center p-6 sm:p-8 lg:items-center lg:p-16 bg-white overflow-y-auto max-h-dvh">
+        <div className="w-full max-w-md space-y-6 my-auto">
          
           <Link href="/auth/admin/sign-in" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 transition-colors">
             <ArrowLeft className="w-4 h-4" />

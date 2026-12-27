@@ -299,16 +299,16 @@ export default function DoctorConsultationHoursPage() {
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <button
                         type="button"
                         role="switch"
                         aria-checked={day.enabled}
                         aria-label={`${dayLabels[index]} ${t("workingDay")}`}
                         onClick={() => toggleDay(day.day as Weekday)}
-                        className={`relative h-6 w-11 rounded-full transition-colors ${day.enabled ? "bg-blue-600" : "bg-slate-300"}`}
+                        className={`relative flex h-6 w-11 shrink-0 items-center rounded-full p-1 transition-colors ${day.enabled ? "bg-blue-600" : "bg-slate-300"}`}
                       >
-                        <span className={`absolute top-1 h-4 w-4 rounded-full bg-white transition-transform ${day.enabled ? "translate-x-6" : "translate-x-1"}`} />
+                        <span className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${day.enabled ? "translate-x-5 rtl:-translate-x-5" : "translate-x-0"}`} />
                       </button>
                       <span className="min-w-24 text-sm font-bold text-slate-800">{dayLabels[index]}</span>
                       <span className="text-xs text-slate-500">{day.enabled ? t("workingDay") : t("closed", "Closed")}</span>
