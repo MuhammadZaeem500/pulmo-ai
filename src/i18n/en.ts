@@ -1572,6 +1572,10 @@ export const en = {
   noRecommendationsYet: "No specific recommendations provided yet.",
   medicalHistoryNotesLabel: "Medical History / Notes",
   noneProvided: "None provided.",
+  tealTheme: "Teal",
+  resetPasswordButton: "Reset password",
+  verificationEmailLinkFailedTitle: "We couldn't send your verification email",
+  verificationEmailLinkFailedDesc: "Your account was created, but the verification email did not go out. Sign in later and use Resend verification email to get a new link.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

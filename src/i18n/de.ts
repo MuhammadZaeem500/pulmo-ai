@@ -1574,4 +1574,8 @@ export const de: Record<TranslationKey, string> = {
   noRecommendationsYet: "Noch keine konkreten Empfehlungen.",
   medicalHistoryNotesLabel: "Krankengeschichte / Notizen",
   noneProvided: "Keine Angabe.",
+  tealTheme: "Türkis",
+  resetPasswordButton: "Passwort zurücksetzen",
+  verificationEmailLinkFailedTitle: "Wir konnten Ihre Bestätigungs-E-Mail nicht senden",
+  verificationEmailLinkFailedDesc: "Ihr Konto wurde erstellt, aber die Bestätigungs-E-Mail wurde nicht versendet. Melden Sie sich später an und nutzen Sie „Bestätigungs-E-Mail erneut senden“, um einen neuen Link zu erhalten.",
 };

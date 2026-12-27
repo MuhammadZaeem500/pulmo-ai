@@ -1574,4 +1574,8 @@ export const ur: Record<TranslationKey, string> = {
   noRecommendationsYet: "ابھی تک کوئی مخصوص سفارشات فراہم نہیں کی گئیں۔",
   medicalHistoryNotesLabel: "طبی تاریخ / نوٹس",
   noneProvided: "کوئی فراہم نہیں کیا گیا۔",
+  tealTheme: "ٹیل",
+  resetPasswordButton: "پاس ورڈ ری سیٹ کریں",
+  verificationEmailLinkFailedTitle: "ہم آپ کی تصدیقی ای میل نہیں بھیج سکے",
+  verificationEmailLinkFailedDesc: "آپ کا اکاؤنٹ بن گیا، لیکن تصدیقی ای میل نہیں بھیجی جا سکی۔ بعد میں سائن ان کریں اور نیا لنک حاصل کرنے کے لیے تصدیقی ای میل دوبارہ بھیجیں استعمال کریں۔",
 };

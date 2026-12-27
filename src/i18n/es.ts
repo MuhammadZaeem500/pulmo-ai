@@ -1574,4 +1574,8 @@ export const es: Record<TranslationKey, string> = {
   noRecommendationsYet: "Aún no hay recomendaciones específicas.",
   medicalHistoryNotesLabel: "Historial médico / notas",
   noneProvided: "No se indicó nada.",
+  tealTheme: "Verde azulado",
+  resetPasswordButton: "Restablecer contraseña",
+  verificationEmailLinkFailedTitle: "No pudimos enviar tu correo de verificación",
+  verificationEmailLinkFailedDesc: "Tu cuenta se creó, pero el correo de verificación no se envió. Inicia sesión más tarde y usa Reenviar correo de verificación para obtener un nuevo enlace.",
 };
