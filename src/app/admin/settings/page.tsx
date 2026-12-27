@@ -14,14 +14,27 @@ import {
   Loader2 
 } from "lucide-react";
 import api from "@/services/api";
-import { useTheme, type AppTheme, type SidebarWidthMode } from "@/components/providers/ThemeProvider";
+import {
+  getStoredTheme,
+  useTheme,
+  type AppTheme,
+  type SidebarWidthMode,
+} from "@/components/providers/ThemeProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { getLocalizedErrorMessage } from "@/lib/error";
 import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/ui/PasswordInput";
+import { formatAdminRole } from "@/lib/admin-role";
 
 type AdminSettingsTab = "Account" | "Security" | "Notification" | "Language" | "Theme";
 type AdminThemeOption = "Light" | "Blue Dark" | "Teal";
+
+function normalizeAdminTheme(value?: string | null): AdminThemeOption {
+  const normalized = (value ?? "").trim().toLowerCase();
+  if (normalized === "dark" || normalized === "blue dark") return "Blue Dark";
+  if (normalized === "teal") return "Teal";
+  return "Light";
+}
 
 interface AdminSecurityPayload {
   twoFactor: boolean;
@@ -114,9 +127,12 @@ export default function AdminSettingsPage() {
 
           if (settings.dateFormat) setDateFormat(settings.dateFormat);
           if (settings.timeZone) setTimeZone(settings.timeZone);
-          if (settings.theme) {
-            setSelectedTheme(settings.theme);
-            applyGlobalTheme(settings.theme as AppTheme);
+          const localTheme = getStoredTheme("admin");
+          if (localTheme) {
+            setSelectedTheme(normalizeAdminTheme(localTheme));
+          } else if (settings.theme) {
+            setSelectedTheme(normalizeAdminTheme(settings.theme));
+            applyGlobalTheme(normalizeAdminTheme(settings.theme) as AppTheme);
           }
           if (settings.sidebarWidth) {
             setSidebarWidth(settings.sidebarWidth);
@@ -328,7 +344,7 @@ const handleSave = async () => {
                   <label htmlFor="admin-role-input" className="text-xs font-bold text-slate-700">Admin Role</label>
                   <input id="admin-role-input"
                     type="text"
-                    value={role}
+                    value={formatAdminRole(role, t)}
                     disabled
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-500 bg-slate-100 cursor-not-allowed"
                   />
@@ -352,53 +368,53 @@ const handleSave = async () => {
                 <h3 className="text-base font-extrabold text-slate-900 pb-4 border-b border-slate-100">Security Settings</h3>
 
                 <div className="space-y-5 divide-y divide-slate-100">
-                  <div className="flex items-center justify-between pt-2">
-                    <div>
+                  <div className="flex items-start sm:items-center justify-between gap-3 pt-2">
+                    <div className="min-w-0">
                       <h4 className="text-xs font-bold text-slate-900">Two-Factor Authentication</h4>
                       <p className="text-[11px] text-slate-400">Require a second verification step on every login.</p>
                     </div>
                     <button
                       onClick={() => setTwoFactor(!twoFactor)}
-                      className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer ${twoFactor ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
+                      className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors cursor-pointer ${twoFactor ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
                     >
                       <div className="bg-white w-4 h-4 rounded-full shadow-md" />
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between pt-4">
-                    <div>
+                  <div className="flex items-start sm:items-center justify-between gap-3 pt-4">
+                    <div className="min-w-0">
                       <h4 className="text-xs font-bold text-slate-900">Auto Session Timeout</h4>
                       <p className="text-[11px] text-slate-400">Automatically log out after 30 minutes of inactivity.</p>
                     </div>
                     <button
                       onClick={() => setAutoSession(!autoSession)}
-                      className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer ${autoSession ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
+                      className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors cursor-pointer ${autoSession ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
                     >
                       <div className="bg-white w-4 h-4 rounded-full shadow-md" />
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between pt-4">
-                    <div>
+                  <div className="flex items-start sm:items-center justify-between gap-3 pt-4">
+                    <div className="min-w-0">
                       <h4 className="text-xs font-bold text-slate-900">Login Alerts</h4>
                       <p className="text-[11px] text-slate-400">Receive email notifications for new sign-ins to your account.</p>
                     </div>
                     <button
                       onClick={() => setLoginAlerts(!loginAlerts)}
-                      className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer ${loginAlerts ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
+                      className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors cursor-pointer ${loginAlerts ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
                     >
                       <div className="bg-white w-4 h-4 rounded-full shadow-md" />
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between pt-4">
-                    <div>
+                  <div className="flex items-start sm:items-center justify-between gap-3 pt-4">
+                    <div className="min-w-0">
                       <h4 className="text-xs font-bold text-slate-900">API Access</h4>
                       <p className="text-[11px] text-slate-400">Allow programmatic access to the admin API.</p>
                     </div>
                     <button
                       onClick={() => setApiAccess(!apiAccess)}
-                      className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer ${apiAccess ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
+                      className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors cursor-pointer ${apiAccess ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
                     >
                       <div className="bg-white w-4 h-4 rounded-full shadow-md" />
                     </button>
@@ -451,14 +467,14 @@ const handleSave = async () => {
                     { title: "Email Digest", desc: "Weekly summary of platform activity delivered to your inbox.", val: notifEmailDigest, set: setNotifEmailDigest },
                     { title: "SMS Alerts", desc: "Receive critical security alerts via text message.", val: notifSms, set: setNotifSms },
                   ].map((item, idx) => (
-                    <div key={item.title} className={`flex items-center justify-between ${idx > 0 ? "pt-4" : "pt-2"}`}>
-                      <div>
+                    <div key={item.title} className={`flex items-start sm:items-center justify-between gap-3 ${idx > 0 ? "pt-4" : "pt-2"}`}>
+                      <div className="min-w-0">
                         <h4 className="text-xs font-bold text-slate-900">{item.title}</h4>
                         <p className="text-[11px] text-slate-400">{item.desc}</p>
                       </div>
                       <button
                         onClick={() => item.set(!item.val)}
-                        className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer ${item.val ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
+                        className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors cursor-pointer ${item.val ? "bg-blue-600 justify-end" : "bg-slate-300 justify-start"}`}
                       >
                         <div className="bg-white w-4 h-4 rounded-full shadow-md" />
                       </button>

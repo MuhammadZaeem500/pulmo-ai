@@ -6,10 +6,16 @@ import AdminSidebar from "@/components/admin/AdminSidebar";
 import { Menu } from "lucide-react";
 import PortalNotificationBell from "@/components/common/PortalNotificationBell";
 import api from "@/services/api";
-import { useTheme, type AppTheme, type SidebarWidthMode } from "@/components/providers/ThemeProvider";
+import {
+  getStoredTheme,
+  useTheme,
+  type AppTheme,
+  type SidebarWidthMode,
+} from "@/components/providers/ThemeProvider";
 import { useLocale, type AppDateFormat } from "@/components/providers/LocaleProvider";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { PullCordSwitch } from "@/components/ui/PullCordSwitch";
+import { formatAdminRole } from "@/lib/admin-role";
 
 export default function AdminLayout({
   children,
@@ -22,6 +28,7 @@ export default function AdminLayout({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [adminRole, setAdminRole] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -33,24 +40,35 @@ export default function AdminLayout({
       void Promise.resolve().then(() => {
         if (!cancelled) setIsAuthorized(true);
       });
-      api
-        .get("/admin/settings")
-        .then((res) => {
-          if (cancelled) return;
-          const s = res?.data?.settings || res?.data;
-          if (s?.theme) setTheme(s.theme as AppTheme);
-          if (s?.sidebarWidth) setSidebarWidth(s.sidebarWidth as SidebarWidthMode);
-          if (s?.language && !localStorage.getItem("pulmoai-language")) {
+      void Promise.all([
+        api.get("/admin/settings").catch(() => null),
+        api.get("/admin/profile").catch(() => null),
+      ]).then(([settingsResponse, profileResponse]) => {
+        if (cancelled) return;
+        const s = settingsResponse?.data?.settings || settingsResponse?.data;
+        if (s) {
+          // A locally chosen theme wins over the server default; otherwise the
+          // server preference would flip a dark/teal choice back to light.
+          if (s.theme && !getStoredTheme("admin")) {
+            setTheme(s.theme as AppTheme);
+          }
+          if (s.sidebarWidth) setSidebarWidth(s.sidebarWidth as SidebarWidthMode);
+          if (s.language && !localStorage.getItem("pulmoai-language")) {
             setLanguage(s.language);
           }
-          if (s?.timeZone && !localStorage.getItem("pulmoai-timezone")) {
+          if (s.timeZone && !localStorage.getItem("pulmoai-timezone")) {
             setTimeZone(s.timeZone);
           }
-          if (s?.dateFormat && !localStorage.getItem("pulmoai-dateformat")) {
+          if (s.dateFormat && !localStorage.getItem("pulmoai-dateformat")) {
             setDateFormat(s.dateFormat as AppDateFormat);
           }
-        })
-        .catch(() => {});
+        }
+
+        const profile = profileResponse?.data?.data || profileResponse?.data;
+        if (profile?.adminRole) {
+          setAdminRole(profile.adminRole);
+        }
+      });
     }
     return () => {
       cancelled = true;
@@ -112,7 +130,7 @@ export default function AdminLayout({
               </div>
               <div className="hidden sm:block">
                 <h4 className="text-xs font-bold text-slate-900 leading-tight">{t("adminUser", "Admin User")}</h4>
-                <p className="text-[10px] text-slate-400 font-semibold tracking-wide uppercase">{t("superAdmin", "Super Admin")}</p>
+                <p className="text-[10px] text-slate-400 font-semibold tracking-wide uppercase">{formatAdminRole(adminRole, t)}</p>
               </div>
             </div>
             <div className="pe-1 sm:pe-2">

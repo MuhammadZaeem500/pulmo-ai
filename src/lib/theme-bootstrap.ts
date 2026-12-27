@@ -28,7 +28,7 @@ export const THEME_BOOTSTRAP_SCRIPT = `(function () {
     var root = document.documentElement;
     root.classList.remove('dark', 'light');
     root.classList.add(dark ? 'dark' : 'light');
-    root.setAttribute('data-theme', theme === 'Teal' ? 'teal' : (dark ? 'dark' : 'light'));
+    root.setAttribute('data-theme', (theme === 'Teal' || theme === 'teal') ? 'teal' : (dark ? 'dark' : 'light'));
   } catch (e) {
     // Storage can be blocked. The default light theme then applies.
   }

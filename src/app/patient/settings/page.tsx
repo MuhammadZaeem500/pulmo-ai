@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { User, Bell, Globe, Moon, Loader2, KeyRound, X } from "lucide-react";
+import { User, Bell, Globe, Moon, Loader2, KeyRound, X, Palette, Sun, Check } from "lucide-react";
 import SettingSectionCard from "@/components/common/SettingSectionCard";
 import SettingToggleItem from "@/components/common/SettingToggleItem";
 import { authService } from "@/services/auth.service";
-import { useTheme } from "@/components/providers/ThemeProvider";
+import { getStoredTheme, useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
 import { useSettings, type UserPreferences } from "@/components/providers/SettingsProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useToast } from "@/hooks/useToast";
@@ -112,9 +112,26 @@ function ChangePasswordModal({ onClose }: { onClose: () => void }) {
 }
 
 // ─── Main Settings Page ──────────────────────────────────────────────────────
+type PatientThemeOption = "light" | "dark" | "teal" | "system";
+
+function normalizePatientTheme(value?: string | null): PatientThemeOption {
+  const normalized = (value ?? "").trim().toLowerCase();
+  if (normalized === "dark" || normalized === "blue dark") return "dark";
+  if (normalized === "teal") return "teal";
+  if (normalized === "system") return "system";
+  return "light";
+}
+
 export default function SettingsPage() {
   const { setTheme } = useTheme();
-  const { preferences, loading, saving, updatePreference, deleteAccount } = useSettings();
+  const {
+    preferences,
+    loading,
+    saving,
+    updatePreference,
+    updateMultiplePreferences,
+    deleteAccount,
+  } = useSettings();
   const { t, language: activeLanguage, setLanguage, setTimeZone } = useLocale();
   const toast = useToast();
   const [showPwModal, setShowPwModal] = useState(false);
@@ -126,14 +143,30 @@ export default function SettingsPage() {
   const handleToggle = async (key: keyof UserPreferences, currentValue: boolean) => {
     try {
       await updatePreference(key, !currentValue);
-      // Update theme globally if darkMode changed
-      if (key === "darkMode") {
-        setTheme(!currentValue ? "dark" : "light");
-      }
       toast.success(t("toastPreferenceSaved", "Preference saved"), undefined, { dedupeKey: "pref-saved" });
     } catch (err) {
       console.error("Failed to toggle preference", err);
       toast.fromError(err, "failedSavePreference", "Couldn't save your preference.", "toastPreferenceSaveFailed", "Couldn't save your preference");
+    }
+  };
+
+  const handleThemeChange = async (nextTheme: PatientThemeOption, previousTheme: PatientThemeOption) => {
+    setTheme(nextTheme as AppTheme);
+    try {
+      await updateMultiplePreferences({
+        theme: nextTheme,
+        darkMode: nextTheme === "dark",
+      });
+      toast.success(t("toastPreferenceSaved", "Preference saved"), undefined, { dedupeKey: "pref-saved" });
+    } catch (err) {
+      setTheme(previousTheme as AppTheme);
+      toast.fromError(
+        err,
+        "failedSavePreference",
+        "Couldn't save your preference.",
+        "toastPreferenceSaveFailed",
+        "Couldn't save your preference",
+      );
     }
   };
 
@@ -235,6 +268,21 @@ export default function SettingsPage() {
       </div>
     );
   }
+
+  const storedTheme = getStoredTheme("patient");
+  const activeTheme = normalizePatientTheme(
+    storedTheme ?? preferences.theme ?? (preferences.darkMode ? "dark" : "light"),
+  );
+  const themeOptions: ReadonlyArray<{
+    id: PatientThemeOption;
+    label: string;
+    icon: typeof Sun;
+  }> = [
+    { id: "light", label: t("lightTheme", "Light"), icon: Sun },
+    { id: "dark", label: t("darkTheme", "Dark"), icon: Moon },
+    { id: "teal", label: t("tealTheme", "Teal"), icon: Palette },
+    { id: "system", label: t("systemTheme", "System"), icon: Globe },
+  ];
 
   return (
     <>
@@ -347,16 +395,17 @@ export default function SettingsPage() {
 
           {/* ── Language & Region ─────────────────────────────────────── */}
           <SettingSectionCard icon={Globe} title="Language & Region">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="text-sm font-bold text-gray-900">Language</h3>
+                <label htmlFor="patient-language-select" className="text-sm font-bold text-gray-900">Language</label>
                 <p className="text-xs text-gray-500 mt-0.5">Choose your preferred language</p>
               </div>
               <select
+                id="patient-language-select"
                 value={activeLanguage === "English (US)" ? "English" : activeLanguage}
                 onChange={(e) => void handleSelectChange("language", e.target.value)}
                 disabled={saving}
-                className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-xs disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-xs disabled:opacity-50"
               >
                 <option value="English">English</option>
                 <option value="Spanish">Spanish</option>
@@ -366,16 +415,17 @@ export default function SettingsPage() {
               </select>
             </div>
 
-            <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-gray-100">
               <div>
-                <h3 className="text-sm font-bold text-gray-900">Time Zone</h3>
+                <label htmlFor="patient-timezone-select" className="text-sm font-bold text-gray-900">Time Zone</label>
                 <p className="text-xs text-gray-500 mt-0.5">Set your local time zone</p>
               </div>
               <select
+                id="patient-timezone-select"
                 value={preferences.timeZone}
                 onChange={(e) => void handleSelectChange("timeZone", e.target.value)}
                 disabled={saving}
-                className="px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-xs disabled:opacity-50"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl border border-gray-200 text-sm text-gray-700 bg-white focus:outline-none focus:border-blue-500 cursor-pointer shadow-xs disabled:opacity-50"
               >
                 <option value="EST (UTC-5)">EST (UTC-5)</option>
                 <option value="PST (UTC-8)">PST (UTC-8)</option>
@@ -388,12 +438,32 @@ export default function SettingsPage() {
 
           {/* ── Theme Preferences ─────────────────────────────────────── */}
           <SettingSectionCard icon={Moon} title="Theme Preferences">
-            <SettingToggleItem
-              title="Dark Mode"
-              description="Switch to dark theme"
-              enabled={preferences.darkMode}
-              onToggle={() => void handleToggle("darkMode", preferences.darkMode)}
-            />
+            <span id="patient-theme-label" className="text-xs uppercase font-bold tracking-wider text-slate-400 block mb-3">
+              {t("themeLabel", "Theme")}
+            </span>
+            <div role="group" aria-labelledby="patient-theme-label" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {themeOptions.map((option) => {
+                const Icon = option.icon;
+                const isSelected = activeTheme === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void handleThemeChange(option.id, activeTheme)}
+                    className={`flex flex-col items-center justify-center p-4 rounded-xl border text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                      isSelected
+                        ? "border-blue-600 bg-blue-50/30 text-blue-600"
+                        : "border-slate-200 text-slate-600 hover:bg-slate-50"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 mb-2" />
+                    {option.label}
+                    {isSelected && <Check className="w-3.5 h-3.5 mt-1 text-blue-600" />}
+                  </button>
+                );
+              })}
+            </div>
           </SettingSectionCard>
 
         </div>

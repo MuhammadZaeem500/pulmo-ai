@@ -7,7 +7,7 @@ import Sidebar from "@/components/patient/PatientSidebar";
 import { Menu, Bell, Loader2, CheckCheck } from "lucide-react";
 import api from "@/services/api";
 import { settingsService } from "@/services/settings.service";
-import { useTheme } from "@/components/providers/ThemeProvider";
+import { getStoredTheme, useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { PullCordSwitch } from "@/components/ui/PullCordSwitch";
@@ -143,8 +143,9 @@ export default function PatientLayout({
         settingsService
           .getPreferences()
           .then((prefs) => {
-            if (prefs?.darkMode !== undefined) {
-              setTheme(prefs.darkMode ? "dark" : "light");
+            if (!getStoredTheme("patient") && (prefs?.theme || prefs?.darkMode !== undefined)) {
+              const serverTheme = prefs.theme || (prefs.darkMode ? "dark" : "light");
+              setTheme(serverTheme as AppTheme);
             }
             if (prefs?.language && !localStorage.getItem("pulmoai-language")) {
               setLanguage(prefs.language);

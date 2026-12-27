@@ -23,8 +23,78 @@ html.dark {
   color-scheme: dark;
 }
 
+/* Teal palette: a calm teal-tinted canvas with teal accents in place of blue. */
 html[data-theme="teal"] {
-  --background: #f0fdfa;
+  --background: #ecfdf9;
+  --foreground: #0f172a;
+}
+
+html[data-theme="teal"] body,
+html[data-theme="teal"] main.bg-white,
+html[data-theme="teal"] main.bg-\[\#F8FAFC\],
+html[data-theme="teal"] .bg-\[\#F8FAFC\] {
+  background-color: #ecfdf9 !important;
+}
+
+html[data-theme="teal"] header.bg-white,
+html[data-theme="teal"] aside.bg-white {
+  background-color: #f4fefb !important;
+}
+
+html[data-theme="teal"] .bg-slate-50,
+html[data-theme="teal"] .bg-slate-50\/50,
+html[data-theme="teal"] .bg-slate-50\/60,
+html[data-theme="teal"] .bg-slate-50\/70,
+html[data-theme="teal"] .bg-gray-50,
+html[data-theme="teal"] .bg-gray-50\/50 {
+  background-color: #e4faf4 !important;
+}
+
+html[data-theme="teal"] .bg-slate-100,
+html[data-theme="teal"] .bg-gray-100 {
+  background-color: #d5f4ed !important;
+}
+
+html[data-theme="teal"] .border-slate-200,
+html[data-theme="teal"] .border-slate-200\/80,
+html[data-theme="teal"] .border-slate-100,
+html[data-theme="teal"] .border-gray-200,
+html[data-theme="teal"] .border-gray-100 {
+  border-color: rgba(13, 148, 136, 0.18) !important;
+}
+
+html[data-theme="teal"] .text-blue-600,
+html[data-theme="teal"] .text-blue-700,
+html[data-theme="teal"] .text-blue-500 {
+  color: #0f766e !important;
+}
+
+html[data-theme="teal"] .bg-blue-50,
+html[data-theme="teal"] .bg-blue-50\/20,
+html[data-theme="teal"] .bg-blue-50\/30,
+html[data-theme="teal"] .bg-blue-50\/40,
+html[data-theme="teal"] .bg-blue-50\/50,
+html[data-theme="teal"] .bg-blue-50\/70 {
+  background-color: rgba(20, 184, 166, 0.12) !important;
+}
+
+html[data-theme="teal"] .border-blue-100,
+html[data-theme="teal"] .border-blue-200 {
+  border-color: rgba(20, 184, 166, 0.28) !important;
+}
+
+html[data-theme="teal"] .bg-blue-600 {
+  background-color: #0d9488 !important;
+}
+
+html[data-theme="teal"] .hover\:bg-blue-700:hover {
+  background-color: #0f766e !important;
+}
+
+html[data-theme="teal"] .hover\:bg-blue-50:hover,
+html[data-theme="teal"] .hover\:bg-slate-50:hover,
+html[data-theme="teal"] .hover\:bg-slate-100:hover {
+  background-color: #e4faf4 !important;
 }
 
 @theme inline {
@@ -189,17 +259,73 @@ html.dark .text-rose-500 {
   color: #fda4af !important;
 }
 
-html.dark .bg-rose-50 {
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/40,
+html.dark .bg-rose-50\/50 {
   background-color: rgba(244, 63, 94, 0.14) !important;
 }
 
+html.dark .border-rose-100,
+html.dark .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.28) !important;
+}
+
+html.dark .text-amber-500,
 html.dark .text-amber-600,
 html.dark .text-amber-700 {
   color: #fcd34d !important;
 }
 
-html.dark .bg-amber-50 {
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/50 {
   background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+html.dark .border-amber-100,
+html.dark .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.28) !important;
+}
+
+html.dark .text-yellow-600,
+html.dark .text-yellow-500 {
+  color: #fde68a !important;
+}
+
+html.dark .bg-yellow-50,
+html.dark .bg-yellow-50\/50 {
+  background-color: rgba(234, 179, 8, 0.13) !important;
+}
+
+html.dark .border-yellow-100,
+html.dark .border-yellow-200 {
+  border-color: rgba(234, 179, 8, 0.28) !important;
+}
+
+html.dark .text-teal-700,
+html.dark .text-teal-600,
+html.dark .text-teal-500 {
+  color: #5eead4 !important;
+}
+
+html.dark .bg-teal-50,
+html.dark .bg-teal-50\/50 {
+  background-color: rgba(45, 212, 191, 0.13) !important;
+}
+
+html.dark .border-teal-100,
+html.dark .border-teal-200 {
+  border-color: rgba(45, 212, 191, 0.28) !important;
+}
+
+html.dark .bg-emerald-50\/50,
+html.dark .bg-emerald-50\/40 {
+  background-color: rgba(45, 212, 191, 0.13) !important;
+}
+
+html.dark .border-emerald-100,
+html.dark .border-emerald-200 {
+  border-color: rgba(45, 212, 191, 0.28) !important;
 }
 
 /* Toast animations */

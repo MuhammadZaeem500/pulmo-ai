@@ -5,11 +5,19 @@ import DashboardCard from "@/components/common/DashboardCard";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Shield, Lock, Bell, Palette, Sun, Moon, Check, Globe, Loader2, CalendarClock } from "lucide-react";
 import { doctorSettingsService } from "@/services/doctor.service";
-import { useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
+import { getStoredTheme, useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
 import { getErrorMessage } from "@/lib/error";
 import Link from "next/link";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { useToast } from "@/hooks/useToast";
+
+function normalizeDoctorTheme(value?: string | null): "light" | "dark" | "teal" | "system" {
+  const normalized = (value ?? "").trim().toLowerCase();
+  if (normalized === "dark" || normalized === "blue dark") return "dark";
+  if (normalized === "teal") return "teal";
+  if (normalized === "system") return "system";
+  return "light";
+}
 
 export default function DoctorSettingsPage() {
   const toast = useToast();
@@ -67,7 +75,9 @@ export default function DoctorSettingsPage() {
         }
 
         if (prefs) {
-          const loadedTheme = prefs.theme || (prefs.darkMode ? "dark" : "light");
+          const storedTheme = getStoredTheme("doctor");
+          const serverTheme = prefs.theme || (prefs.darkMode ? "dark" : "light");
+          const loadedTheme = normalizeDoctorTheme(storedTheme ?? serverTheme);
           setNotifications({
             newAppointment: prefs.newAppointment ?? true,
             appointmentReminders: prefs.appointmentReminders ?? true,
@@ -77,7 +87,9 @@ export default function DoctorSettingsPage() {
             systemAlerts: prefs.systemAlerts ?? false,
           });
           setTheme(loadedTheme);
-          applyGlobalTheme(loadedTheme as AppTheme);
+          if (!storedTheme) {
+            applyGlobalTheme(loadedTheme as AppTheme);
+          }
           // The global locale (localStorage first, then server prefs via the
           // doctor layout) is the source of truth; don't override it here.
           setTimeZone(prefs.timeZone || "UTC-5 (Eastern Time)");
@@ -165,6 +177,7 @@ export default function DoctorSettingsPage() {
   };
 
   const handlePreferenceChange = async (key: string, value: string) => {
+    const nextTheme = key === "theme" ? value : theme;
     if (key === "theme") {
       setTheme(value);
       applyGlobalTheme(value as AppTheme);
@@ -174,9 +187,9 @@ export default function DoctorSettingsPage() {
 
     try {
       await doctorSettingsService.updatePreferences({
-        theme,
-        language,
-        timeZone,
+        theme: nextTheme,
+        language: key === "language" ? value : language,
+        timeZone: key === "timeZone" ? value : timeZone,
         [key]: value,
       });
       toast.success(
@@ -379,15 +392,15 @@ export default function DoctorSettingsPage() {
                 ].map((item) => {
                   const isChecked = notifications[item.key as keyof typeof notifications];
                   return (
-                    <div key={item.key} className="flex items-center justify-between p-3 rounded-xl bg-slate-50/50 border border-slate-100">
-                      <div>
+                    <div key={item.key} className="flex items-start sm:items-center justify-between gap-3 p-3 rounded-xl bg-slate-50/50 border border-slate-100">
+                      <div className="min-w-0">
                         <h4 className="text-xs font-bold text-slate-800">{item.title}</h4>
                         <p className="text-[11px] text-slate-400 mt-0.5">{item.desc}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => void handleToggleNotification(item.key, isChecked)}
-                        className={`w-11 h-6 flex items-center rounded-full p-1 transition-colors ${
+                        className={`w-11 h-6 shrink-0 flex items-center rounded-full p-1 transition-colors ${
                           isChecked ? "bg-teal-500" : "bg-slate-300"
                         }`}
                       >
@@ -408,28 +421,29 @@ export default function DoctorSettingsPage() {
             <DashboardCard title="Preferences">
               <div className="space-y-6 pt-2">
                 <div>
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-2" id="doctor-theme-label">Theme</span>
-                  <div role="group" aria-labelledby="doctor-theme-label" className="grid grid-cols-3 gap-3">
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-2" id="doctor-theme-label">{t("themeLabel", "Theme")}</span>
+                  <div role="group" aria-labelledby="doctor-theme-label" className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     {[
-                      { id: "light", label: "Light", icon: Sun },
-                      { id: "dark", label: "Dark", icon: Moon },
-                      { id: "system", label: "System", icon: Globe },
-                    ].map((t) => {
-                      const Icon = t.icon;
-                      const isSelected = theme === t.id;
+                      { id: "light", label: t("lightTheme", "Light"), icon: Sun },
+                      { id: "dark", label: t("darkTheme", "Dark"), icon: Moon },
+                      { id: "teal", label: t("tealTheme", "Teal"), icon: Palette },
+                      { id: "system", label: t("systemTheme", "System"), icon: Globe },
+                    ].map((option) => {
+                      const Icon = option.icon;
+                      const isSelected = normalizeDoctorTheme(theme) === option.id;
                       return (
                         <button
-                          key={t.id}
+                          key={option.id}
                           type="button"
-                          onClick={() => void handlePreferenceChange("theme", t.id)}
-                          className={`flex flex-col items-center justify-center p-4 rounded-xl border text-xs font-semibold transition-all ${
+                          onClick={() => void handlePreferenceChange("theme", option.id)}
+                          className={`flex flex-col items-center justify-center p-4 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
                             isSelected
                               ? "border-blue-600 bg-blue-50/30 text-blue-600"
                               : "border-slate-200 text-slate-600 hover:bg-slate-50"
                           }`}
                         >
                           <Icon className="w-5 h-5 mb-2" />
-                          {t.label}
+                          {option.label}
                           {isSelected && <Check className="w-3.5 h-3.5 mt-1 text-blue-600" />}
                         </button>
                       );

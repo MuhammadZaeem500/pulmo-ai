@@ -28,6 +28,7 @@ export const settingsService = {
     language?: string;
     timeZone?: string;
     darkMode?: boolean;
+    theme?: string;
   }) {
     try {
       const response = await api.patch('/patient/settings/preferences', prefs);

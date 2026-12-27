@@ -192,13 +192,13 @@ export default function SecurityCenterPage() {
             return (
               <div 
                 key={alert.id}
-                className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-4"
+                className="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm hover:shadow-md transition-all flex items-center justify-between gap-3 sm:gap-4"
               >
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-3 sm:gap-4 min-w-0">
                   <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
                     <AlertIcon className="w-5 h-5" />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <h3 className="text-sm font-bold text-slate-900">{alert.title}</h3>
                       
@@ -220,7 +220,7 @@ export default function SecurityCenterPage() {
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-600">{alert.description}</p>
+                    <p className="text-xs text-slate-600 break-words">{alert.description}</p>
                     <span className="text-[11px] text-slate-400 block pt-0.5">{alert.date}</span>
                   </div>
                 </div>

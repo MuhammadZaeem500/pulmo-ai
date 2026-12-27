@@ -7,7 +7,7 @@ import { Menu, Loader2 } from "lucide-react";
 import { doctorPortalService, doctorSettingsService } from "@/services/doctor.service";
 import { authService } from "@/services/auth.service";
 import PortalNotificationBell from "@/components/common/PortalNotificationBell";
-import { useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
+import { getStoredTheme, useTheme, type AppTheme } from "@/components/providers/ThemeProvider";
 import { useLocale } from "@/components/providers/LocaleProvider";
 import { LanguageDropdown } from "@/components/ui/LanguageDropdown";
 import { PullCordSwitch } from "@/components/ui/PullCordSwitch";
@@ -62,7 +62,9 @@ export default function DoctorLayout({
         doctorSettingsService
           .getPreferences()
           .then((prefs) => {
-            if (prefs?.theme || prefs?.darkMode !== undefined) {
+            // Keep a device-local choice (including Teal) instead of letting
+            // the server's older light default overwrite it on every load.
+            if (!getStoredTheme("doctor") && (prefs?.theme || prefs?.darkMode !== undefined)) {
               setTheme((prefs.theme || (prefs.darkMode ? "dark" : "light")) as AppTheme);
             }
             if (prefs?.language && !localStorage.getItem("pulmoai-language")) {

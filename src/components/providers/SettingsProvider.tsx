@@ -150,6 +150,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setError(errorObj?.message || "Failed to update preference");
         console.error("Failed to update preference", errorObj);
         await loadPreferencesInternal();
+        throw err;
       } finally {
         setSaving(false);
       }
@@ -178,6 +179,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setError(errorObj?.message || "Failed to update preferences");
         console.error("Failed to update preferences", errorObj);
         await loadPreferencesInternal();
+        throw err;
       } finally {
         setSaving(false);
       }
