@@ -306,41 +306,11 @@ export default function AppointmentsPage() {
           >
             <form onSubmit={(event) => void handleBookAppointment(event)} className="space-y-4">
               
-              {/* Date Selection with Sanity Check & Automatic Day Display */}
-              <div>
-                <div className="flex justify-between items-center mb-1.5 flex-wrap gap-2">
-                  <label htmlFor="appointment-date-input" className="block text-xs font-semibold text-gray-400 tracking-wider uppercase">Select Date</label>
-                  {selectedDayOfWeek && (
-                    <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-100">
-                      📅 Selected Day: {selectedDayOfWeek}
-                    </span>
-                  )}
-                </div>
-                <input id="appointment-date-input"
-                  type="date"
-                  min={todayString}
-                  max="2100-12-31"
-                  value={date}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val) {
-                      const yearPart = val.split('-')[0];
-                      if (yearPart && yearPart.length > 4) return;
-                    }
-                    setDate(val);
-                  }}
-                  className="w-full px-4 py-2.5 sm:py-3 border border-gray-200 rounded-xl text-xs sm:text-sm bg-white focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 shadow-xs text-slate-700"
-                />
-              </div>
-              
-              {/* Time Selection with Structured Doctor Availability List */}
+              {/* Doctor schedule, shown first so the patient can pick a valid date and time */}
               <div className="space-y-3">
-                <div className="flex justify-between items-center flex-wrap gap-2">
-                  <label htmlFor="appointment-time-input" className="block text-xs font-semibold text-gray-400 tracking-wider uppercase">Select Time</label>
-                  <span className="text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100 flex items-center gap-1.5">
-                    🕒 Doctor Schedule Overview
-                  </span>
-                </div>
+                <span className="w-fit text-xs font-semibold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-md border border-blue-100 flex items-center gap-1.5">
+                  🕒 Doctor Schedule Overview
+                </span>
 
                 {/* Structured List of Weekly Availability */}
                 {selectedDoctor?.consultationHours ? (
@@ -370,12 +340,42 @@ export default function AppointmentsPage() {
                     ⚠️ Consultation hours not specified by this doctor yet.
                   </div>
                 )}
+              </div>
 
+              {/* Date Selection with Sanity Check & Automatic Day Display */}
+              <div>
+                <div className="flex justify-between items-center mb-1.5 flex-wrap gap-2">
+                  <label htmlFor="appointment-date-input" className="block text-xs font-semibold text-gray-400 tracking-wider uppercase">Select Date</label>
+                  {selectedDayOfWeek && (
+                    <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-md border border-emerald-100">
+                      📅 Selected Day: {selectedDayOfWeek}
+                    </span>
+                  )}
+                </div>
+                <input id="appointment-date-input"
+                  type="date"
+                  min={todayString}
+                  max="2100-12-31"
+                  value={date}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val) {
+                      const yearPart = val.split('-')[0];
+                      if (yearPart && yearPart.length > 4) return;
+                    }
+                    setDate(val);
+                  }}
+                  className="w-full px-4 py-2.5 sm:py-3 border border-gray-200 rounded-xl text-xs sm:text-sm bg-white focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 shadow-xs text-slate-700"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="appointment-time-input" className="block text-xs font-semibold text-gray-400 tracking-wider uppercase mb-1.5">Select Time</label>
                 <input id="appointment-time-input"
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
-                  className="w-full px-4 py-2.5 sm:py-3 border border-gray-200 rounded-xl text-xs sm:text-sm bg-white focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 shadow-xs text-slate-700 mt-2"
+                  className="w-full px-4 py-2.5 sm:py-3 border border-gray-200 rounded-xl text-xs sm:text-sm bg-white focus:outline-none focus:border-[#2F80ED] focus:ring-2 focus:ring-[#2F80ED]/20 shadow-xs text-slate-700"
                 />
               </div>
 
