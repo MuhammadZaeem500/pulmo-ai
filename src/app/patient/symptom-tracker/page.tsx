@@ -60,12 +60,6 @@ export default function SymptomTrackerPage() {
         symptomText: formData.symptomText,
         urgency: formData.urgency,
         recommendedSpecialist: formData.recommendedSpecialist,
-        modelName: "PulmoAI-Diagnostic",
-        modelVersion: "v1.0",
-        predictions: [
-          { condition: "Primary Assessment Match", confidence: 0.88, rank: 1 },
-          { condition: "Secondary Observation", confidence: 0.65, rank: 2 },
-        ],
       });
 
       setSymptoms((prev) => [newAssessment, ...(prev || [])]);
@@ -332,7 +326,8 @@ export default function SymptomTrackerPage() {
               <h4 className="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-gray-700">
                 {t("aiDiagnosticPredictions", "AI Diagnostic Predictions")}
               </h4>
-              {selectedAssessment.predictions && (selectedAssessment.predictions as unknown[]).length > 0 ? (
+              {/* Older records hold placeholder predictions under this model name; no model made them. */}
+              {selectedAssessment.modelName !== "PulmoAI-Diagnostic" && selectedAssessment.predictions && (selectedAssessment.predictions as unknown[]).length > 0 ? (
                 <div className="space-y-2">
                   {(selectedAssessment.predictions as Array<Record<string, unknown>>).map((pred, idx) => (
                     <div key={idx} className="flex items-center justify-between p-3 border border-gray-100 rounded-xl bg-white shadow-2xs">

@@ -85,9 +85,15 @@ export default function DoctorProfilePage() {
     if (saving) return;
     try {
       setSaving(true);
-      await profileService.updateProfile(formData);
+      const updated = await profileService.updateProfile(formData);
       setIsEditing(false);
       toast.success(t("toastProfileUpdated", "Profile updated"));
+      if (updated?.pendingEmail) {
+        toast.info(
+          t("emailChangePendingTitle", "Confirm your new email"),
+          t("emailChangePendingDesc", "Open the link we sent to {email}. Your current email stays active until then.").replace("{email}", updated.pendingEmail),
+        );
+      }
       void fetchProfile();
     } catch (err: unknown) {
       toast.fromError(err, "failedUpdateProfile", "Failed to update your profile.");

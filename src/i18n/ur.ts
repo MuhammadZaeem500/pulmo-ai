@@ -1465,6 +1465,8 @@ export const ur: Record<TranslationKey, string> = {
   documentFileMissing: "فائل اب سرور پر موجود نہیں ہے۔ ڈاکٹر سے دوبارہ بھیجنے کو کہیں۔",
   documentCheckFailed: "دستاویزات لوڈ کرنے کے لیے سرور سے رابطہ نہیں ہو سکا۔",
   resetCodeSentInfo: "اگر اس ای میل سے کوئی اکاؤنٹ منسلک ہے تو ہم نے 6 ہندسی کوڈ بھیج دیا ہے۔ کوڈ 10 منٹ میں ختم ہو جائے گا۔",
+  emailChangePendingTitle: "اپنی نئی ای میل کی تصدیق کریں",
+  emailChangePendingDesc: "{email} پر بھیجا گیا لنک کھولیں۔ تب تک آپ کی موجودہ ای میل فعال رہے گی۔",
   failedUpdateDoctorStatus: "ڈاکٹر کی حیثیت اپ ڈیٹ نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
   toastUserSuspended: "صارف معطل کر دیا گیا",
   toastUserReactivated: "صارف کو دوبارہ فعال کر دیا گیا",

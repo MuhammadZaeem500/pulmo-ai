@@ -1463,6 +1463,8 @@ export const en = {
   documentFileMissing: "File no longer on the server. Ask the doctor to send it again.",
   documentCheckFailed: "Could not reach the server to load the documents.",
   resetCodeSentInfo: "If an account uses this email, we sent it a 6-digit code. The code expires in 10 minutes.",
+  emailChangePendingTitle: "Confirm your new email",
+  emailChangePendingDesc: "Open the link we sent to {email}. Your current email stays active until then.",
   failedUpdateDoctorStatus: "Failed to update the doctor's status. Please try again.",
   toastUserSuspended: "User suspended",
   toastUserReactivated: "User reactivated",

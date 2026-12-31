@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import axios from "axios";
 import api from "@/services/api";
-import { ShieldCheck, UserCheck, XCircle, Stethoscope, Mail, Eye, X, FileText, ExternalLink } from "lucide-react";
+import { ShieldCheck, UserCheck, XCircle, Stethoscope, Mail, Eye, X, FileText, ExternalLink, Loader2 } from "lucide-react";
 import { getErrorMessage } from "@/lib/error";
 import { useToast } from "@/hooks/useToast";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -42,7 +43,7 @@ const VERIFICATION_DOC_KEYS = [
 
 type VerificationDocKey = (typeof VERIFICATION_DOC_KEYS)[number];
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000";
+type LoadedDoc = { url: string; type: string } | "missing" | "failed";
 
 export default function DoctorVerificationPage() {
   const { t } = useLocale();
@@ -52,8 +53,8 @@ export default function DoctorVerificationPage() {
   const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [selectedDoctor, setSelectedDoctor] = useState<PendingDoctorProfile | null>(null);
-  const [missingDocs, setMissingDocs] = useState<string[]>([]);
-  const [previewDoc, setPreviewDoc] = useState<{ url: string; label: string } | null>(null);
+  const [loadedDocs, setLoadedDocs] = useState<Record<string, LoadedDoc>>({});
+  const [previewDoc, setPreviewDoc] = useState<{ url: string; type: string; label: string } | null>(null);
 
   useEffect(() => {
     const fetchDoctors = async () => {
@@ -77,23 +78,31 @@ export default function DoctorVerificationPage() {
     void fetchDoctors();
   }, []);
 
-  // A saved URL does not mean that the file still exists: older uploads lived on
-  // the server's disk and were lost when it was redeployed.
+  // Identity documents need the admin's token, which <img> and <iframe> cannot
+  // send, so each file is downloaded here and shown from memory. A 404 means an
+  // older upload that was lost when the server was redeployed.
   useEffect(() => {
     if (!selectedDoctor) return;
     let cancelled = false;
+    const objectUrls: string[] = [];
 
     for (const key of VERIFICATION_DOC_KEYS) {
       const docUrl = selectedDoctor[key];
       if (!docUrl || docUrl.startsWith("data:")) continue;
-      fetch(`${API_BASE}${docUrl}`, { method: "HEAD" })
-        .then((response) => {
-          if (!cancelled && response.status === 404) {
-            setMissingDocs((prev) => [...prev, docUrl]);
-          }
+      api
+        .get<Blob>(docUrl, { responseType: "blob" })
+        .then(({ data }) => {
+          if (cancelled) return;
+          const url = URL.createObjectURL(data);
+          objectUrls.push(url);
+          setLoadedDocs((prev) => ({ ...prev, [docUrl]: { url, type: data.type } }));
         })
         .catch((err: unknown) => {
-          if (!cancelled) {
+          if (cancelled) return;
+          if (axios.isAxiosError(err) && err.response?.status === 404) {
+            setLoadedDocs((prev) => ({ ...prev, [docUrl]: "missing" }));
+          } else {
+            setLoadedDocs((prev) => ({ ...prev, [docUrl]: "failed" }));
             toast.fromError(err, "documentCheckFailed", "Could not reach the server to load the documents.");
           }
         });
@@ -101,6 +110,9 @@ export default function DoctorVerificationPage() {
 
     return () => {
       cancelled = true;
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
+      setLoadedDocs({});
+      setPreviewDoc(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per opened doctor
   }, [selectedDoctor]);
@@ -344,30 +356,38 @@ export default function DoctorVerificationPage() {
                     { key: 'pmdcCertificateUrl', label: 'PMDC Certificate' },
                   ] as ReadonlyArray<{ key: VerificationDocKey; label: string }>).map(({ key, label }) => {
                     const docUrl = selectedDoctor[key];
-                    const fullUrl = docUrl?.startsWith('data:') ? docUrl : docUrl ? `${API_BASE}${docUrl}` : null;
+                    const doc: LoadedDoc | undefined = docUrl?.startsWith("data:")
+                      ? { url: docUrl, type: docUrl.slice(5, docUrl.search(/[;,]/)) }
+                      : loadedDocs[docUrl ?? ""];
 
                     return (
                       <div key={key} className={`p-3 rounded-xl border ${docUrl ? 'bg-white border-blue-200' : 'bg-slate-100 border-slate-200'}`}>
                         <span className="text-slate-500 font-semibold text-[10px] block mb-1.5">{label}</span>
-                        {docUrl && missingDocs.includes(docUrl) ? (
+                        {doc === "missing" ? (
                           <div className="flex items-start gap-1.5 text-amber-700">
                             <XCircle className="w-3.5 h-3.5 shrink-0" />
                             <span className="text-[10px] font-medium">
                               {t("documentFileMissing", "File no longer on the server. Ask the doctor to send it again.")}
                             </span>
                           </div>
-                        ) : docUrl ? (
+                        ) : doc === "failed" ? (
+                          <span className="text-[10px] font-medium text-amber-700">
+                            {t("documentCheckFailed", "Could not reach the server to load the documents.")}
+                          </span>
+                        ) : docUrl && !doc ? (
+                          <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+                        ) : doc ? (
                           <div className="space-y-2">
                             {/* Thumbnail preview for image documents */}
-                            {(docUrl.startsWith('data:image') || docUrl.match(/\.(jpg|jpeg|png|gif|webp)$/i)) && (
+                            {doc.type.startsWith("image/") && (
                               <button
                                 type="button"
-                                onClick={() => setPreviewDoc({ url: fullUrl!, label })}
+                                onClick={() => setPreviewDoc({ ...doc, label })}
                                 className="block w-full"
                               >
                                 {/* eslint-disable-next-line @next/next/no-img-element -- User-uploaded preview (data/remote URL) is not suitable for next/image optimisation */}
                                 <img
-                                  src={fullUrl!}
+                                  src={doc.url}
                                   alt={label}
                                   className="w-full h-16 object-cover rounded-lg border border-slate-200 hover:opacity-80 transition-opacity"
                                 />
@@ -375,13 +395,13 @@ export default function DoctorVerificationPage() {
                             )}
                             <div className="flex items-center gap-1.5">
                               <button
-                                onClick={() => setPreviewDoc({ url: fullUrl!, label })}
+                                onClick={() => setPreviewDoc({ ...doc, label })}
                                 className="flex-1 py-1.5 px-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 font-bold text-[10px] flex items-center justify-center gap-1 cursor-pointer transition-colors"
                               >
                                 <Eye className="w-3 h-3" /> View
                               </button>
                               <a
-                                href={fullUrl!}
+                                href={doc.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="py-1.5 px-2 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-bold text-[10px] flex items-center justify-center gap-1 transition-colors"
@@ -458,7 +478,7 @@ export default function DoctorVerificationPage() {
               </button>
             </div>
             <div className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50 flex items-center justify-center min-h-75 max-h-[70vh]">
-              {previewDoc.url.match(/\.pdf$/i) || previewDoc.url.startsWith('data:application/pdf') ? (
+              {previewDoc.type === "application/pdf" ? (
                 <iframe
                   src={previewDoc.url}
                   className="w-full h-[70vh] rounded-xl"

@@ -51,7 +51,7 @@ export const doctorSettingsService = {
     const response = await api.patch('/doctor/settings/profile', dto, {
       headers: getAuthHeader(),
     });
-    return response.data.data;
+    return response.data;
   },
 
   async changePassword(currentPassword: string, newPassword: string) {

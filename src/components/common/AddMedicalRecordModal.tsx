@@ -15,7 +15,7 @@ function getInitialRecordForm(recordToEdit?: MedicalRecordEntry | null) {
       diagnosis: recordToEdit.diagnosis || "",
       symptomsDiscussed: recordToEdit.symptomsDiscussed || "",
       recommendations: recordToEdit.recommendations || "",
-      confidenceScore: recordToEdit.confidenceScore || 0.95,
+      confidenceScore: recordToEdit.confidenceScore,
       urgencyLevel: recordToEdit.urgencyLevel || "Medium",
       medicalHistory: recordToEdit.medicalHistory || "",
     };
@@ -26,7 +26,6 @@ function getInitialRecordForm(recordToEdit?: MedicalRecordEntry | null) {
     diagnosis: "",
     symptomsDiscussed: "",
     recommendations: "",
-    confidenceScore: 0.95,
     urgencyLevel: "Medium",
     medicalHistory: "",
   };

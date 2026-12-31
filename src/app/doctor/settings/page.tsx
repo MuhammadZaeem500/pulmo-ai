@@ -109,9 +109,16 @@ export default function DoctorSettingsPage() {
     setSuccessMsg("");
     setSaving(true);
     try {
-      await doctorSettingsService.updateProfile(accountData);
+      const updated = await doctorSettingsService.updateProfile(accountData);
       setSuccessMsg(t("toastProfileUpdated", "Profile updated"));
       toast.success(t("toastProfileUpdated", "Profile updated"));
+      if (updated?.pendingEmail) {
+        toast.info(
+          t("emailChangePendingTitle", "Confirm your new email"),
+          t("emailChangePendingDesc", "Open the link we sent to {email}. Your current email stays active until then.").replace("{email}", updated.pendingEmail),
+        );
+        setAccountData((prev) => ({ ...prev, email: updated.email }));
+      }
     } catch (err: unknown) {
       setError(getErrorMessage(err, t("failedUpdateProfile", "Failed to update your profile.")));
       toast.fromError(err, "failedUpdateProfile", "Failed to update your profile.");
