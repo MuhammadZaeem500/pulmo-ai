@@ -22,7 +22,10 @@ type Translate = (key: string, fallback?: string) => string;
  * Error text for the UI in the active language.
  * - No HTTP response (server down, CORS, offline) -> the translated network
  *   message instead of axios's raw "Network Error".
- * - 401 -> session expired; 5xx -> generic translated server error.
+ * - Firebase "auth/..." errors never have a response, but only
+ *   auth/network-request-failed is a connection problem -> the fallback.
+ * - 401 -> session expired, except from the social sign-in request, where no
+ *   session exists yet and the backend says why it refused; 5xx -> generic translated server error.
  * - Other 4xx -> the backend's own message (it explains what to fix), else the
  *   translated fallback.
  */
@@ -42,8 +45,13 @@ export function getLocalizedErrorMessage(
       isAxiosError?: boolean;
       code?: string;
       message?: string;
+      config?: { url?: string };
       response?: { status?: number; data?: { message?: unknown } };
     };
+
+    if (err.code?.startsWith("auth/") && err.code !== "auth/network-request-failed") {
+      return t(fallbackKey, fallback);
+    }
 
     const looksLikeHttpError = err.isAxiosError || "response" in err || "code" in err;
     if (looksLikeHttpError && !err.response) {
@@ -52,7 +60,7 @@ export function getLocalizedErrorMessage(
     }
 
     const status = err.response?.status ?? 0;
-    if (status === 401) {
+    if (status === 401 && !err.config?.url?.includes("/auth/social-sync")) {
       return t("sessionExpiredMessage", "Your session has expired. Please sign in again.");
     }
     if (status >= 500) {

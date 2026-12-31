@@ -131,7 +131,11 @@ function getBackendErrorCode(error: unknown): string | undefined {
 
 /** True when a social sign-in was refused because its email matches an existing account. */
 export function isSocialLinkRequiredError(error: unknown): boolean {
-  return getBackendErrorCode(error) === 'SOCIAL_ACCOUNT_LINK_REQUIRED';
+  return (
+    getBackendErrorCode(error) === 'SOCIAL_ACCOUNT_LINK_REQUIRED' ||
+    // Firebase refuses first when the email already uses another provider.
+    asAuthError(error).code === 'auth/account-exists-with-different-credential'
+  );
 }
 
 /** True when the API refused the request because the email is unverified. */
@@ -150,6 +154,8 @@ function normalizeAuthRole(role: string): AuthUser['role'] {
 /**
  * Creates a Firebase email/password account and sets its displayName.
  * Returns the Firebase user and a fresh ID token for the backend sync.
+ * `created` is false when an existing account was reused: callers must never
+ * delete that account when the backend refuses the sign-up.
  */
 async function createFirebaseAccount(email: string, password: string, fullName?: string | null) {
   const auth = getFirebaseAuth();
@@ -158,6 +164,7 @@ async function createFirebaseAccount(email: string, password: string, fullName?:
   }
 
   let credential: Awaited<ReturnType<typeof createUserWithEmailAndPassword>>;
+  let created = true;
   try {
     credential = await createUserWithEmailAndPassword(auth, email, password);
   } catch (error: unknown) {
@@ -168,11 +175,22 @@ async function createFirebaseAccount(email: string, password: string, fullName?:
     if (asAuthError(error).code !== 'auth/email-already-in-use') {
       throw error;
     }
-    credential = await signInWithEmailAndPassword(auth, email, password);
+    created = false;
+    try {
+      credential = await signInWithEmailAndPassword(auth, email, password);
+    } catch (signInError: unknown) {
+      // Wrong password for an existing account: on a sign-up form the useful
+      // message is "already exists", not "invalid email or password".
+      const code = asAuthError(signInError).code;
+      throw code === 'auth/invalid-credential' || code === 'auth/wrong-password'
+        ? error
+        : signInError;
+    }
   }
   const firebaseUser = credential.user;
 
-  if (fullName) {
+  // Keep the name of an account that already has one.
+  if (fullName && (created || !firebaseUser.displayName)) {
     try {
       await updateProfile(firebaseUser, { displayName: fullName });
     } catch (e) {
@@ -181,7 +199,7 @@ async function createFirebaseAccount(email: string, password: string, fullName?:
   }
 
   const idToken = await firebaseUser.getIdToken();
-  return { auth, firebaseUser, idToken };
+  return { auth, firebaseUser, idToken, created };
 }
 
 /**
@@ -753,7 +771,7 @@ export const authService = {
    */
   async signupAdmin(data: AdminSignupInput) {
     // 1. Create Firebase account and set its displayName
-    const { firebaseUser, idToken } = await createFirebaseAccount(data.email, data.password, data.fullName);
+    const { auth, firebaseUser, idToken, created } = await createFirebaseAccount(data.email, data.password, data.fullName);
 
     // 2. Register with the backend. The endpoint is gated (404 when disabled,
     // 403 without a valid bootstrap key), so no admin session is stored until
@@ -786,8 +804,9 @@ export const authService = {
       return body;
     } catch (err: unknown) {
       console.error('Backend admin signup error:', err);
-      // Don't leave an orphaned Firebase account behind a rejected sign-up.
-      await firebaseUser.delete().catch(() => {});
+      // Don't leave an orphaned Firebase account behind a rejected sign-up. An
+      // account that existed before belongs to its owner: only sign out of it.
+      await (created ? firebaseUser.delete() : signOut(auth)).catch(() => {});
       if (axios.isAxiosError(err)) {
         const status = err.response?.status;
         if (status === 404) {
