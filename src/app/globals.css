@@ -100,7 +100,7 @@ html[data-theme="teal"] .hover\:bg-slate-100:hover {
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Montserrat Alternates", sans-serif;
+  --font-sans: "Roboto", "Montserrat", sans-serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -113,7 +113,8 @@ body {
 }
 
 html[lang="ur"] body {
-  font-family: var(--font-urdu), "Noto Nastaliq Urdu", sans-serif !important;
+  /* Roboto has no Urdu letters, so Urdu text falls through to Nastaliq. */
+  font-family: "Roboto", var(--font-urdu), "Noto Nastaliq Urdu", sans-serif !important;
   line-height: 1.9;
 }
 

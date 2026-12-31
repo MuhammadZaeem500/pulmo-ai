@@ -237,7 +237,7 @@ export default function PatientLayout({
 
   return (
     <SettingsProvider>
-      <div className="flex h-dvh bg-[#F8FAFC] overflow-hidden font-['Ubuntu',sans-serif]">
+      <div className="flex h-dvh bg-[#F8FAFC] overflow-hidden font-sans">
         <Sidebar mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
 
       <div className="flex-1 flex flex-col overflow-hidden w-full">

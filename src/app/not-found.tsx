@@ -20,7 +20,7 @@ export default function NotFound() {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-50 via-blue-50/30 to-teal-50/30 font-['Ubuntu',sans-serif] px-4 py-12">
+    <div className="relative min-h-screen w-full flex items-center justify-center bg-linear-to-br from-slate-50 via-blue-50/30 to-teal-50/30 font-sans px-4 py-12">
       
       <div className="absolute top-3 end-3 z-20 sm:top-4 sm:end-4">
         <UtilityControls />
