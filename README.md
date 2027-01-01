@@ -13,6 +13,7 @@ Web client for **PulmoAI**, an AI-assisted pulmonary health advisory and records
 - **AI Symptom Chatbot** with chat history, PDF and image attachments, specialist suggestions and in-chat appointment booking
 - Voice in the chatbot: dictation, speak & send, and a hands-free two-way voice chat (recorded in the browser, then transcribed and spoken by the backend through ElevenLabs)
 - Symptom tracker, medical history (records, consultations, recommended tests), prescriptions
+- **Chest X-ray analysis** on the medical history page: four research categories, class probabilities, low-confidence doctor-review warning and toggleable Grad-CAM overlay (advisory only, pending physician review)
 - Appointments with real availability slots, and a clinic and specialist finder
 - Know Your Medicine: identify a medicine by shape and colour
 - Direct chat with doctors (`/patient/chat`)
@@ -30,7 +31,7 @@ Web client for **PulmoAI**, an AI-assisted pulmonary health advisory and records
 ### Shared
 - Sign-in and sign-up for each role, email verification (`/auth/verify`) and password reset
 - Doctor sign-up with phone OTP (Firebase), licence upload and consultation hours, then a pending-verification screen
-- English, Spanish, French and German interface, with toast notifications for user actions
+- English, Spanish, French, German and Urdu interface, with toast notifications for user actions
 - Public pages: landing (`/`), `/help-center`, `/privacy`, `/terms`, `/cookies`
 
 ## Tech stack
@@ -86,8 +87,9 @@ Translations, toasts, theming and auth state are built in-house: React context p
 │   │   │                         # ThemeProvider, ToastProvider
 │   │   └── ui/                   # Toast, ConfirmationModal, LanguageDropdown, ThemeToggle
 │   ├── hooks/                    # useToast, useStatusToasts (+ older voice hooks)
-│   ├── i18n/                     # en.ts, es.ts, fr.ts, de.ts, index.ts
-│   ├── lib/                      # firebase.ts, error.ts, markdown.ts
+│   ├── components/vision/        # CxrAnalysisPanel (advisory CXR analysis)
+│   ├── i18n/                     # en.ts, es.ts, fr.ts, de.ts, ur.ts, index.ts
+│   ├── lib/                      # firebase.ts, error.ts, markdown.ts, vision.ts
 │   ├── services/                 # One Axios service per feature
 │   └── types/
 ├── eslint.config.mjs
@@ -137,9 +139,10 @@ Translations, toasts, theming and auth state are built in-house: React context p
 | `npm run build` | Production build |
 | `npm run start` | Serve the production build |
 | `npm run lint` | ESLint |
-| `npx tsc --noEmit` | Type check (also run in CI) |
+| `npm run typecheck` | Type check (`tsc --noEmit`, also run in CI) |
+| `npm test` | Vitest unit tests (`src/**/*.test.{ts,tsx}`) |
 
-There is no automated test suite in this repository yet.
+Integration tests run with Vitest, jsdom and Testing Library. `research/notebooks/` holds the four training notebooks as reference artifacts only; they are never imported at runtime. `docker-compose.yml` runs the inference service, backend and frontend with health checks and wires `INFERENCE_URL` for the backend. Stage checkpoints in the gitignored `research/archives/` directory and run `pulmo-ai-inference/scripts/export_models.py` before starting the inference service with real weights.
 
 ## Environment variables
 
@@ -196,7 +199,7 @@ To create the first admin:
 - **API layer:** one service per feature in `src/services/`, all built on the Axios client. The chatbot page and the notification bell call `fetch` directly with the same base URL.
 - **i18n:**
   - `LocaleProvider` exposes `t(key, fallback)`, `language`, `setLanguage`, `localeTag` and date and time helpers.
-  - Dictionaries live in `src/i18n/{en,es,fr,de}.ts`. `en.ts` defines the `TranslationKey` type, and the other three are typed `Record<TranslationKey, string>`, so a missing translation fails the type check.
+  - Dictionaries live in `src/i18n/{en,es,fr,de,ur}.ts`. `en.ts` defines the `TranslationKey` type, and the other four are typed `Record<TranslationKey, string>`, so a missing translation fails the type check.
   - The choice is saved in `localStorage` (`pulmoai-language`, `pulmoai-timezone`, `pulmoai-dateformat`) and synced across tabs.
   - The provider sets `<html lang>` and `<html dir>`. A right-to-left language added to `RTL_LANG_CODES` in `src/i18n/index.ts` switches the page to `dir="rtl"`.
 - **Toasts:**

@@ -16,6 +16,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { medicalRecordsService } from "@/services/medical-records.service";
+import CxrAnalysisPanel from "@/components/vision/CxrAnalysisPanel";
 import { MedicalRecordEntry } from "@/types/modal.types";
 import { getLocalizedErrorMessage } from "@/lib/error";
 import { useLocale } from "@/components/providers/LocaleProvider";
@@ -276,6 +277,8 @@ export default function MedicalHistory() {
           </button>
         </div>
       </div>
+
+      <CxrAnalysisPanel />
 
       {/* Sleek Search Bar */}
       <div className="mb-6">

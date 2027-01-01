@@ -36,6 +36,11 @@ yarn-error.log*
 # vercel
 .vercel
 
+# research checkpoints and archives (model weights are staged locally)
+research/archives/
+*.pt
+*.pth
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
