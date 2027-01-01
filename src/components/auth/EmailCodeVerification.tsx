@@ -37,7 +37,10 @@ export function EmailCodeVerification({ initialEmail }: EmailCodeVerificationPro
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
-  /** Keeps digits only, so pasted text such as "123 456" becomes "123456". */
+  /**
+   * Keeps digits only, so pasted text such as "123 456" becomes "123456". The
+   * input has no maxLength: it would cut the text before the spaces are removed.
+   */
   const handleCodeChange = (event: ChangeEvent<HTMLInputElement>) => {
     setCode(event.target.value.replace(/\D/g, "").slice(0, CODE_LENGTH));
   };
@@ -179,7 +182,6 @@ export function EmailCodeVerification({ initialEmail }: EmailCodeVerificationPro
             inputMode="numeric"
             autoComplete="one-time-code"
             pattern="[0-9]*"
-            maxLength={CODE_LENGTH}
             value={code}
             onChange={handleCodeChange}
             placeholder="000000"
