@@ -17,6 +17,21 @@ import { CXR_CATEGORIES, type CxrCategory, type VisionPrediction } from "@/types
 const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/webp,image/bmp";
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
+function getHttpStatus(error: unknown): number | undefined {
+  if (typeof error !== "object" || error === null) return undefined;
+  const candidate = error as {
+    status?: unknown;
+    response?: { status?: unknown };
+  };
+  if (typeof candidate.response?.status === "number") {
+    return candidate.response.status;
+  }
+  if (typeof candidate.status === "number") {
+    return candidate.status;
+  }
+  return undefined;
+}
+
 interface CxrAnalysisPanelProps {
   /** Required for doctor accounts; ignored for patients. */
   patientId?: string;
@@ -31,6 +46,7 @@ export default function CxrAnalysisPanel({ patientId }: CxrAnalysisPanelProps) {
   const [includeGradcam, setIncludeGradcam] = useState(true);
   const [showGradcam, setShowGradcam] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
+  const [serviceUnavailable, setServiceUnavailable] = useState(false);
   const [result, setResult] = useState<VisionPrediction | null>(null);
 
   const categoryId = `${idPrefix}-cxr-category`;
@@ -59,6 +75,7 @@ export default function CxrAnalysisPanel({ patientId }: CxrAnalysisPanelProps) {
     if (!file || analyzing) return;
     try {
       setAnalyzing(true);
+      setServiceUnavailable(false);
       const prediction = await visionService.predictCxr(category, file, {
         includeGradcam,
         patientId,
@@ -67,6 +84,9 @@ export default function CxrAnalysisPanel({ patientId }: CxrAnalysisPanelProps) {
       setShowGradcam(Boolean(prediction.gradcamPngBase64));
       toast.success(t("cxrAnalysisSuccess", "Chest X-ray analysis complete"));
     } catch (error: unknown) {
+      if (getHttpStatus(error) === 503) {
+        setServiceUnavailable(true);
+      }
       toast.fromError(
         error,
         "cxrAnalysisFailed",
@@ -195,6 +215,29 @@ export default function CxrAnalysisPanel({ patientId }: CxrAnalysisPanelProps) {
             : t("cxrAnalyzeButton", "Analyze X-ray")}
         </button>
       </div>
+
+      {serviceUnavailable && (
+        <div
+          role="alert"
+          className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900"
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <div>
+            <p className="font-semibold">
+              {t(
+                "cxrDegradedTitle",
+                "Chest X-ray analysis is temporarily unavailable",
+              )}
+            </p>
+            <p className="mt-0.5 leading-relaxed">
+              {t(
+                "cxrDegradedMessage",
+                "The AI inference service is running in degraded mode or is unreachable, so no prediction was generated. This can happen while model weights are not yet available. Please try again later.",
+              )}
+            </p>
+          </div>
+        </div>
+      )}
 
       {result && (
         <div className="mt-5 space-y-4 border-t border-slate-100 pt-4">

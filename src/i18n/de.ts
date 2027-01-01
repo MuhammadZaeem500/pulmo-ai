@@ -1595,6 +1595,8 @@ export const de: Record<TranslationKey, string> = {
   cxrUnsupportedFile: "Bitte wählen Sie ein PNG-, JPEG-, WEBP- oder BMP-Bild.",
   cxrFileTooLarge: "Das Bild darf höchstens 10 MB groß sein.",
   cxrAnalysisFailed: "Die Analyse des Thorax-Röntgenbilds ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+  cxrDegradedTitle: "Die Thorax-Röntgenanalyse ist vorübergehend nicht verfügbar",
+  cxrDegradedMessage: "Der KI-Inferenzdienst läuft im eingeschränkten Modus oder ist nicht erreichbar, daher wurde keine Vorhersage erstellt. Das kann vorkommen, solange Modellgewichte noch nicht verfügbar sind. Bitte versuchen Sie es später erneut.",
   cxrAnalysisSuccess: "Analyse des Thorax-Röntgenbilds abgeschlossen",
   cxrLowConfidenceWarning: "Geringe Zuverlässigkeit — dieses Ergebnis muss von einem Arzt geprüft werden.",
   cxrPredictedClassLabel: "Vorhergesagte Klasse",

@@ -1595,6 +1595,8 @@ export const es: Record<TranslationKey, string> = {
   cxrUnsupportedFile: "Elige una imagen PNG, JPEG, WEBP o BMP.",
   cxrFileTooLarge: "La imagen debe pesar 10 MB o menos.",
   cxrAnalysisFailed: "El análisis de la radiografía de tórax falló. Inténtalo de nuevo.",
+  cxrDegradedTitle: "El análisis de radiografía de tórax no está disponible temporalmente",
+  cxrDegradedMessage: "El servicio de inferencia de IA está funcionando en modo degradado o no está accesible, por lo que no se generó ninguna predicción. Esto puede ocurrir mientras los pesos del modelo aún no están disponibles. Inténtalo de nuevo más tarde.",
   cxrAnalysisSuccess: "Análisis de radiografía de tórax completado",
   cxrLowConfidenceWarning: "Confianza baja: un médico debe revisar este resultado.",
   cxrPredictedClassLabel: "Clase predicha",

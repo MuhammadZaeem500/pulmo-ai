@@ -1593,6 +1593,8 @@ export const en = {
   cxrUnsupportedFile: "Please choose a PNG, JPEG, WEBP or BMP image.",
   cxrFileTooLarge: "The image must be 10 MB or less.",
   cxrAnalysisFailed: "The chest X-ray analysis failed. Please try again.",
+  cxrDegradedTitle: "Chest X-ray analysis is temporarily unavailable",
+  cxrDegradedMessage: "The AI inference service is running in degraded mode or is unreachable, so no prediction was generated. This can happen while model weights are not yet available. Please try again later.",
   cxrAnalysisSuccess: "Chest X-ray analysis complete",
   cxrLowConfidenceWarning: "Low confidence — this result must be reviewed by a doctor.",
   cxrPredictedClassLabel: "Predicted class",

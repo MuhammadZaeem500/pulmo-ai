@@ -1595,6 +1595,8 @@ export const ur: Record<TranslationKey, string> = {
   cxrUnsupportedFile: "براہ کرم PNG، JPEG، WEBP یا BMP تصویر منتخب کریں۔",
   cxrFileTooLarge: "تصویر کا سائز 10 MB یا اس سے کم ہونا چاہیے۔",
   cxrAnalysisFailed: "چیسٹ ایکس رے کا تجزیہ ناکام ہو گیا۔ براہ کرم دوبارہ کوشش کریں۔",
+  cxrDegradedTitle: "چیسٹ ایکس رے کا تجزیہ عارضی طور پر دستیاب نہیں ہے",
+  cxrDegradedMessage: "AI انفرنس سروس محدود حالت میں چل رہی ہے یا قابل رسائی نہیں، اس لیے کوئی پیش گوئی تیار نہیں کی گئی۔ یہ اس وقت ہو سکتا ہے جب ماڈل کے وزن ابھی دستیاب نہ ہوں۔ براہ کرم بعد میں دوبارہ کوشش کریں۔",
   cxrAnalysisSuccess: "چیسٹ ایکس رے کا تجزیہ مکمل ہو گیا",
   cxrLowConfidenceWarning: "کم اعتماد — اس نتیجے کا ڈاکٹر سے جائزہ لازمی ہے۔",
   cxrPredictedClassLabel: "متوقع صنف",

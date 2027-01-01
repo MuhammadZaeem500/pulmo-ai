@@ -174,6 +174,40 @@ describe("CxrAnalysisPanel", () => {
     });
   });
 
+  it("shows an inline degraded 503 state without rendering a prediction", async () => {
+    const unavailable = Object.assign(new Error("service unavailable"), {
+      isAxiosError: true,
+      response: {
+        status: 503,
+        data: {
+          statusCode: 503,
+          code: "INFERENCE_WEIGHTS_MISSING",
+          message:
+            "[infectious] model weights are missing: no checkpoints are staged.",
+        },
+      },
+    });
+    predictCxrMock.mockRejectedValue(unavailable);
+    render(<CxrAnalysisPanel />);
+
+    expect(screen.getByText(/not a clinical diagnosis/i)).toBeTruthy();
+    chooseFile();
+    fireEvent.click(screen.getByRole("button", { name: "Analyze X-ray" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toMatch(
+        /temporarily unavailable/i,
+      );
+    });
+    expect(screen.getByRole("alert").textContent).toMatch(/degraded mode/i);
+    expect(screen.queryByText("Predicted class")).toBeNull();
+    expect(toastMock.fromError).toHaveBeenCalledWith(
+      unavailable,
+      "cxrAnalysisFailed",
+      "The chest X-ray analysis failed. Please try again.",
+    );
+  });
+
   it("shows the unavailable message when no Grad-CAM was returned", async () => {
     predictCxrMock.mockResolvedValue(
       makePrediction({ gradcamPngBase64: null }),
