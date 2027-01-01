@@ -24,14 +24,18 @@ services:
       context: ../pulmo-ai-backend
     environment:
       PORT: 3000
-      INFERENCE_URL: http://inference:8000
+      INFERENCE_URL: ${INFERENCE_URL:-http://inference:8000}
       INFERENCE_TIMEOUT_MS: ${INFERENCE_TIMEOUT_MS:-60000}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3001,http://localhost:3000}
+      VISION_STORAGE_DIR: ${VISION_STORAGE_DIR:-/app/uploads/vision}
       DATABASE_URL: ${DATABASE_URL:-}
       JWT_SECRET: ${JWT_SECRET:-}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID:-}
       FIREBASE_CLIENT_EMAIL: ${FIREBASE_CLIENT_EMAIL:-}
       FIREBASE_PRIVATE_KEY: ${FIREBASE_PRIVATE_KEY:-}
+    volumes:
+      - backend_uploads:/app/uploads
     depends_on:
       inference:
         condition: service_healthy
@@ -76,3 +80,6 @@ services:
       retries: 3
       start_period: 30s
     restart: unless-stopped
+
+volumes:
+  backend_uploads:

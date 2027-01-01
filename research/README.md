@@ -116,22 +116,35 @@ All four notebooks use ImageNet normalization:
     `thresholds` (derived artifact; thresholds are read into the manifest when
     staged).
 
-## Exporting and validating weights
+## Staging and exporting weights (never committed)
 
-Weights are validated and wired into `pulmo-ai-inference/models/<category>/`
-by `pulmo-ai-inference/scripts/export_models.py`:
+`research/archives/` is the only staging area. It is gitignored in this repo
+(along with `*.pt` and `*.pth`); the inference service also ignores
+`models/*/weights/` and excludes all checkpoints in `.dockerignore`.
 
 ```bash
 cd pulmo-ai-inference
+# 1. Copy loose .pt/.pth files and expected members of fyp_outputs.zip (~/Downloads).
+.venv/bin/python scripts/stage_archives.py --source ~/Downloads
+# 2. Strictly validate the staged archives and write manifests/weights.
 .venv/bin/python scripts/export_models.py \
   --source ../pulmo-ai/research/archives
 ```
 
-The script builds every architecture with `pretrained=False` / `weights=None`,
+Step 1 only copies the expected notebook filenames and extracts zip members by
+basename into `pulmo-ai/research/archives/`, so archive paths cannot escape the
+staging directory. It exits non-zero when required files are still missing.
+Step 2 builds every architecture with `pretrained=False` / `weights=None`,
 checks state-dict keys and shapes, verifies embedded class names and metadata,
-writes `manifest.json`, and copies staged checkpoints to
-`models/<category>/weights/`. It exits non-zero and names the notebook/category
-whose expected `.pt`/`.pth` files are missing or mismatched.
+copies validated checkpoints into `pulmo-ai-inference/models/<category>/weights/`,
+writes `models/<category>/manifest.json` with SHA-256 checksums, and exits
+non-zero naming the notebook/category for any missing or mismatched file.
+
+Keep `PULMO_ALLOW_MISSING_WEIGHTS=false` for real deployments. With the current
+placeholder manifests the inference service fails fast at startup; if an
+operator explicitly starts it with `PULMO_ALLOW_MISSING_WEIGHTS=true` for
+diagnostics, `/health` reports `weights_missing` and `/predict/{category}`
+returns `503` until real checkpoints are exported.
 
 ## Runtime contract
 

@@ -54,10 +54,15 @@ Translations, toasts, theming and auth state are built in-house: React context p
 
 ```text
 .
-├── .github/workflows/ci-cd.yml   # Type check and build on push/PR to main
+├── .github/workflows/ci-cd.yml   # Type check, lint, test and build on push/PR to main
+├── amplify.yml                   # AWS Amplify Next.js SSR build spec
+├── .nvmrc                        # Node 20 for Amplify/local tooling
+├── .env.example                  # NEXT_PUBLIC_* variable template
+├── docker-compose.yml            # inference + backend + frontend local stack
 ├── middleware.ts                 # Cookie-based role check (see Security notes)
 ├── next.config.ts                # Redirects: /help, /privacy-policy, /terms-of-service, /cookie-policy
 ├── public/                       # Static assets (and unused locales/)
+├── research/                     # Reference notebooks + gitignored archives/ for weights
 ├── src/
 │   ├── app/                      # App Router pages
 │   │   ├── admin/                # analytics, clinics, dashboard, doctor-verification,
@@ -91,10 +96,12 @@ Translations, toasts, theming and auth state are built in-house: React context p
 │   ├── i18n/                     # en.ts, es.ts, fr.ts, de.ts, ur.ts, index.ts
 │   ├── lib/                      # firebase.ts, error.ts, markdown.ts, vision.ts
 │   ├── services/                 # One Axios service per feature
+│   ├── test/                     # Vitest setup
 │   └── types/
 ├── eslint.config.mjs
 ├── postcss.config.mjs
 ├── tsconfig.json
+├── vitest.config.ts
 └── package.json
 ```
 
@@ -209,16 +216,18 @@ To create the first admin:
   - `useStatusToasts()` turns a page's inline error and success messages into toasts.
 - **Theme:** `ThemeProvider` stores the light or dark theme and the sidebar width per portal and per user in `localStorage`. In the patient portal, `SettingsProvider` also loads saved preferences from the backend.
 
-## Deployment
+## Deployment (Vercel -> AWS Amplify)
 
-`.github/workflows/ci-cd.yml` runs on pushes and pull requests to `main`: `npm install`, `npx tsc --noEmit` and `npm run build` on Node 20. It does not deploy anything.
+`.github/workflows/ci-cd.yml` runs on pushes and pull requests to `main` with Node 20: `npm ci --ignore-scripts`, `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. It does not deploy anything.
 
-To deploy (for example to Vercel or any Node host):
+The app currently runs on Vercel and is set up to move to **AWS Amplify Hosting** with only environment/origin updates:
 
-1. Set the `NEXT_PUBLIC_*` variables in the host's build environment.
-2. Run `npm run build` and then `npm run start`.
-3. Set the backend's `FRONTEND_URL` to the deployed origin.
-4. Add the domain to Firebase console → Authentication → Settings → Authorized domains, so popup and phone sign-in work.
+1. **Build spec:** `amplify.yml` is checked in. It uses Node 20 (`.nvmrc`), runs `npm ci --ignore-scripts` from the committed `package-lock.json`, then `typecheck`, `lint`, `test` and `build`, and publishes the Next.js SSR `.next` output. Keep dependency versions exact-pinned; do not replace `npm ci` with `npm install`.
+2. **Amplify environment variables:** set the same `NEXT_PUBLIC_*` values as `.env.example` in the Amplify branch build settings. `NEXT_PUBLIC_API_URL` must be the Render backend HTTPS URL (no trailing slash); the shared Axios client in `src/services/api.ts` and `CxrAnalysisPanel` use it, with no hardcoded Vercel or backend URLs. All `NEXT_PUBLIC_*` values are inlined at build time, so re-deploy after changing them.
+3. **Locales:** `CxrAnalysisPanel` strings go through `t(key, fallback)` and the `cxr*` keys exist in all five dictionaries (`src/i18n/{en,es,fr,de,ur}.ts`). The Vitest locale test enforces key parity, and `npm run typecheck` fails if a locale is missing a `TranslationKey`. The UI copy keeps AI output advisory and pending physician review.
+4. **Backend origins while both hosts are live:** the Render backend allows `https://pulmoai.live` and `FRONTEND_URL` by default. Add the Amplify origin (`https://main.<app-id>.amplifyapp.com`) and any current Vercel deployment alias (for example `https://<project>.vercel.app`) to the backend's `CORS_ORIGINS` variable before cutting DNS over.
+5. **DNS/hosting switch:** add the custom domain in Amplify and update DNS; set the backend's `FRONTEND_URL` to the custom domain when ready; add the Amplify/custom domain to Firebase console → Authentication → Settings → Authorized domains so popup and phone sign-in work. Remove the old Vercel alias from `CORS_ORIGINS` after cutover.
+6. **Local/other hosts:** run `npm run build` and `npm run start`, or use `docker-compose.yml` from the repo root; `NEXT_PUBLIC_API_URL` is passed as a build arg and environment variable (default `http://localhost:3000`).
 
 ## Security notes
 
